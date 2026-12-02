@@ -45,7 +45,7 @@ eas submit --platform ios --profile production --latest --non-interactive
 `eas submit`이 **바이너리 업로드 전 단계에서 `"Something went wrong when submitting your app to Apple App Store Connect"`** 로 실패하고 **EAS가 상세 로그를 안 남기면**, 거의 항상 **계정 레벨 게이트**다. (4~5월엔 정상이던 제출이 6월에 갑자기 조용히 실패 → 게이트가 새로 생긴 것.)
 
 > ✅ **2026-06-30 확정된 실제 원인 = License Agreement 미동의.** 5번 연속 동일 실패
-> (`error:null`, 로그 없음)였는데, **Account Holder(jiyong park)가 업데이트된 Apple
+> (`error:null`, 로그 없음)였는데, **Account Holder가 업데이트된 Apple
 > Developer Program License Agreement를 Accept** + DSA trader 선언 완료 후
 > `eas submit --platform ios --profile production --latest` 가 **한 번에 통과**:
 > `"✔ Submitted your app to Apple App Store Connect! Your binary has been successfully
