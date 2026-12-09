@@ -24,7 +24,7 @@ export type Purpose = 'text' | 'vision'
 export interface Price { in: number; out: number }
 export interface RouteNow { model: string; fallbacks: string[]; pinned: boolean }
 
-const NOT_CHAT = /(tts|audio|live|realtime|image|imagen|veo|lyria|banana|embed|aqa|learnlm|gemma|genie|antigravity|robotics|computer-use|translate|transcri|whisper|moderation|search|omni|decision|thinking|preview|exp\b|-exp|nano|-\d{2}-\d{4}$|\d{4}-\d{2}-\d{2}|\d{3,}$)/i
+const NOT_CHAT = /(tts|audio|live|realtime|image|imagen|veo|lyria|banana|embed|aqa|learnlm|genie|antigravity|robotics|computer-use|translate|transcri|whisper|moderation|search|omni|decision|thinking|preview|exp\b|-exp|nano|-\d{2}-\d{4}$|\d{4}-\d{2}-\d{2}|\d{3,}$)/i
 const VERSION_TOKEN = /^v?\d+(\.\d+)*$/i
 
 /** `gemini-3.1-flash-lite` → `gemini-*-flash-lite`; a name without a version is its own family. */
@@ -70,7 +70,7 @@ export function priceFromOpenrouter(pricing: { prompt?: unknown; completion?: un
 }
 
 export interface Eligible { model: string; price: Price; priceSource: 'table' | 'list' | 'carried' }
-export interface Pending { model: string; reason: 'unpriced' | 'pricier' | 'unlisted_but_answering' | 'replacement_pricier'; price?: Price }
+export interface Pending { model: string; reason: 'unpriced' | 'pricier' | 'unlisted_but_answering' | 'replacement_pricier' | 'cheaper'; price?: Price }
 export interface Plan {
   /** keep: nothing to switch (fallbacks may still be tidied) · upgrade · retired: current model gone */
   action: 'keep' | 'upgrade' | 'retired' | 'retired_stuck'
@@ -83,6 +83,12 @@ export interface Plan {
   pending: Pending[]
   /** Live models this purpose will never route to — safe to acknowledge. */
   irrelevant: string[]
+  /**
+   * Other families at least 10% cheaper (and, for image reading, able to take an image): never
+   * taken automatically — quality across families is not something a price can tell — but asked
+   * for, so a cheaper option reaches a person the day it appears.
+   */
+  cheaper: Pending[]
 }
 
 export function planRoute(input: {
@@ -93,8 +99,11 @@ export function planRoute(input: {
   maxIncreasePct: number
   /** Only asked when the current model is missing from the list: did it pass the live check? */
   currentAnswers?: boolean
+  purpose?: Purpose
+  /** Input modalities per model (OpenRouter's catalogue); used to keep image reading on image models. */
+  modalities?: Record<string, string[]>
 }): Plan {
-  const { current, live, prices, listPrices, maxIncreasePct, currentAnswers } = input
+  const { current, live, prices, listPrices, maxIncreasePct, currentAnswers, purpose = 'text', modalities = {} } = input
   const alive = new Set(live)
   const family = modelFamily(current.model)
   const priceOf = (m: string): Eligible | null =>
@@ -122,10 +131,18 @@ export function planRoute(input: {
 
   const now = prices[current.model]
   const withinLimit = (p: Price) => !!now && blendedPrice(p) <= blendedPrice(now) * (1 + maxIncreasePct / 100)
+  const cheaper: Pending[] = !now || current.pinned ? [] : live
+    .filter((m) => m !== current.model && !NOT_CHAT.test(m) && !/-latest$/i.test(m) && modelFamily(m) !== family)
+    .filter((m) => purpose !== 'vision' || (modalities[m] ?? []).includes('image'))
+    .map(priceOf)
+    .filter((e): e is Eligible => !!e && blendedPrice(e.price) < blendedPrice(now) * 0.9)
+    .sort((a, b) => blendedPrice(a.price) - blendedPrice(b.price))
+    .slice(0, 3)
+    .map((e) => ({ model: e.model, reason: 'cheaper' as const, price: e.price }))
 
   // 4. Missing from the list. Still answering → a rename, not a retirement: keep it, say so.
   if (!alive.has(current.model) && currentAnswers) {
-    return { action: 'keep', eligible: [], fallbacks, tidy, pending: [{ model: current.model, reason: 'unlisted_but_answering' }], irrelevant }
+    return { action: 'keep', eligible: [], fallbacks, tidy, pending: [{ model: current.model, reason: 'unlisted_but_answering' }], irrelevant, cheaper }
   }
   if (!alive.has(current.model)) {
     // The renamed tier (`deepseek-flash` for `deepseek-*-flash`) inherits the current price
@@ -142,11 +159,11 @@ export function planRoute(input: {
     const rest = options.filter((o) => !withinLimit(o.price)).sort((a, b) => blendedPrice(a.price) - blendedPrice(b.price))
     const pending: Pending[] = inLimit.length ? [] : rest.slice(0, 1).map((o) => ({ model: o.model, reason: 'replacement_pricier' as const, price: o.price }))
     const eligible = [...inLimit, ...rest]
-    return { action: eligible.length ? 'retired' : 'retired_stuck', eligible, fallbacks, tidy, pending, irrelevant }
+    return { action: eligible.length ? 'retired' : 'retired_stuck', eligible, fallbacks, tidy, pending, irrelevant, cheaper }
   }
 
   // 5. Pinned and alive: a human chose it.
-  if (current.pinned) return { action: 'keep', eligible: [], fallbacks, tidy, pending: [], irrelevant }
+  if (current.pinned) return { action: 'keep', eligible: [], fallbacks, tidy, pending: [], irrelevant, cheaper }
 
   // 3. Newer, priced, not too much dearer.
   const newer = members.filter((m) => compareVersions(modelVersion(m), modelVersion(current.model)) > 0)
@@ -161,24 +178,25 @@ export function planRoute(input: {
     }
     eligible.push(e)
   }
-  return { action: eligible.length ? 'upgrade' : 'keep', eligible, fallbacks, tidy, pending, irrelevant }
+  return { action: eligible.length ? 'upgrade' : 'keep', eligible, fallbacks, tidy, pending, irrelevant, cheaper }
 }
 
-/** 16×16 solid red PNG — the vision check asks for its colour. */
+/** Red card with «47» in white — the vision check asks for the colour AND the number, so it tests
+ *  reading text in an image, which is what card photos need, not just seeing one. */
 export const RED_PNG_DATA_URL =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR4nGP4z8BAEiJN9aiGUQ1DSgMAkPn/Afnh+ngAAAAASUVORK5CYII='
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAmElEQVR42u3bwQnAIAwFUCdx/6G6iw5Q6kFDFPvCv0rwXUIEy1OrDFIQAAIECBAgQIAACaBDgdqr5k5FFSBAgAABArRyscw5DQgQIECAAK20zwQK7wUIECBAgK4Bilo7j+UABAgQIEC/Asp8Bt2y9AICBAgQoGuA9g5jQIAAAQIECBAgQIAAAQLkK4IAAgQIECBAgAABks90uPDq9V6xr0gAAAAASUVORK5CYII='
 
 /** The request body for the live check: tiny, JSON-only, the same shape real calls use. */
 export function smokeRequest(purpose: Purpose, model: string, reasoningEffort?: string): Record<string, unknown> {
   const user = purpose === 'vision'
-    ? [{ type: 'text', text: 'What is the main colour of this image? Answer as JSON {"color": "<one english word>"}.' },
+    ? [{ type: 'text', text: 'What is the background colour of this image, and what number is written on it? Answer as JSON {"color": "<one english word>", "number": <the number>}.' },
        { type: 'image_url', image_url: { url: RED_PNG_DATA_URL } }]
     : 'Add 2 and 3. Answer as JSON {"sum": <number>}.'
   return {
     model,
     messages: [{ role: 'system', content: 'You answer with one JSON object and nothing else.' }, { role: 'user', content: user }],
     response_format: { type: 'json_object' },
-    max_tokens: 60,
+    max_tokens: 80,
     temperature: 0,
     ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
   }
@@ -188,7 +206,7 @@ export function smokeRequest(purpose: Purpose, model: string, reasoningEffort?: 
 export function smokePassed(purpose: Purpose, content: string): boolean {
   try {
     const j = JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/g, '')) as Record<string, unknown>
-    return purpose === 'vision' ? /red/i.test(String(j.color ?? '')) : Number(j.sum) === 5
+    return purpose === 'vision' ? /red/i.test(String(j.color ?? '')) && Number(j.number) === 47 : Number(j.sum) === 5
   } catch {
     return false
   }
