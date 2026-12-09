@@ -193,8 +193,9 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
       report.problems.push({ purpose, provider, error: `${current.model} is no longer listed and no priced replacement passed the live check` })
     }
     if (!applied) {
-      // Keep the model, but drop fallbacks the provider no longer lists.
-      const tidy = plan.fallbacks(current.model)
+      // Keep the model, but drop fallbacks the provider no longer lists. Never add any here: the
+      // chain is the deployment's (or a human's) choice until a switch rebuilds it.
+      const tidy = plan.tidy
       if (tidy.join(',') !== current.fallbacks.join(',')) {
         const { error } = await supabase.rpc('apply_ai_model_route', {
           p_purpose: purpose, p_provider: provider, p_model: current.model, p_fallbacks: tidy,
