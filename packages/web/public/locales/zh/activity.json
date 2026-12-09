@@ -1,0 +1,134 @@
+{
+  "title": "活动分析",
+  "subtitle": "注册用户实际在做什么 — 功能使用、注册后漏斗、按来源的留存、每周同期群、个人时间线。",
+  "days_one": "{{count}}天",
+  "days_other": "{{count}}天",
+  "includeInternal": "包含内部账号",
+  "refresh": "刷新",
+  "loading": "加载中…",
+  "loadFailed": "加载失败。",
+  "empty": "此期间没有记录。",
+  "never": "无",
+  "today": "今天",
+  "daysAgo_one": "{{count}}天前",
+  "daysAgo_other": "{{count}}天前",
+  "internal": "内部",
+  "cardsShort": "张",
+  "prev": "上一页",
+  "next": "下一页",
+  "summary": {
+    "activeUsers": "活跃用户",
+    "activeUsersHint": "登录状态下有任何操作",
+    "learners": "学习用户",
+    "learnersHint": "闪卡·测验·脑力游戏·学习目标·AI生成",
+    "signups": "新注册",
+    "activation": "注册后首次学习",
+    "activationHint": "{{signups}}人中{{activated}}人",
+    "avgActiveDays": "平均活跃天数",
+    "avgActiveDaysHint": "仅限期间内活跃用户",
+    "dormant": "30天沉睡",
+    "dormantHint": "注册满30天且30天未学习（共{{total}}人）"
+  },
+  "daily": {
+    "title": "每日活动",
+    "signups": "注册",
+    "active": "活跃用户",
+    "learners": "学习用户"
+  },
+  "funnel": {
+    "title": "注册后漏斗",
+    "hint": "本期注册用户 · 之后的行为",
+    "signed_up": "注册",
+    "made_deck": "创建/添加卡组",
+    "first_learning": "首次学习",
+    "returned_later": "改天再来",
+    "learned_after_7d": "7天后仍在学习",
+    "checkout_started": "开始付款",
+    "paid": "付款完成",
+    "median": "注册→首次学习中位数 {{value}}分钟"
+  },
+  "features": {
+    "title": "功能使用",
+    "feature": "功能",
+    "users": "人数",
+    "events": "次数",
+    "amount": "数量",
+    "filterHint": "点击仅查看使用该功能的人"
+  },
+  "feature": {
+    "flashcard": "闪卡",
+    "quiz": "测验",
+    "brain": "脑力游戏",
+    "ai_generate": "AI生成",
+    "learning": "学习目标",
+    "deck_created": "创建卡组",
+    "content_read": "阅读文章",
+    "visit": "页面访问"
+  },
+  "amountUnit": {
+    "flashcard": "张",
+    "quiz": "题",
+    "brain": "次",
+    "ai_generate": "张",
+    "learning": "次"
+  },
+  "sources": {
+    "title": "按来源留存",
+    "hint": "按首次接触（UTM·搜索·推荐）统计本期注册用户",
+    "source": "来源",
+    "signups": "注册",
+    "activated": "首次学习",
+    "returned": "回访",
+    "paid": "付款",
+    "landing": "注册用户首先看到的页面"
+  },
+  "sourceKinds": {
+    "utm": "广告/UTM",
+    "search": "搜索",
+    "ai": "AI回答",
+    "referral": "推荐链接",
+    "direct": "直接",
+    "unknown": "无记录"
+  },
+  "cohorts": {
+    "title": "每周同期群留存",
+    "hint": "按注册周，之后每周有学习·创建等活动的比例（仅访问不计）",
+    "week": "注册周",
+    "size": "人数"
+  },
+  "users": {
+    "title_one": "个人活动（{{count}}人）",
+    "title_other": "个人活动（{{count}}人）",
+    "search": "名称或ID前缀",
+    "allFeatures": "全部功能",
+    "sort": {
+      "last_active": "最近活动",
+      "active_days": "活跃天数最多",
+      "events": "活动最多",
+      "signup": "最新注册"
+    },
+    "col": {
+      "name": "名称",
+      "joined": "注册日",
+      "source": "来源",
+      "lastActive": "最后活动",
+      "activeDays": "活跃天数",
+      "flashcard": "闪卡",
+      "quiz": "测验",
+      "brain": "脑力",
+      "ai": "AI",
+      "visits": "访问"
+    }
+  },
+  "panel": {
+    "title": "用户活动",
+    "close": "关闭",
+    "joined": "{{date}} 注册",
+    "last90_one": "最近90天活跃{{count}}天",
+    "last90_other": "最近90天活跃{{count}}天",
+    "totals": "按功能累计",
+    "lastAt": "最后 {{date}}",
+    "attribution": "首次接触原始数据",
+    "timeline": "最近活动（最多200条）"
+  }
+}

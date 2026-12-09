@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { X, Play, Clock, Target, ListChecks, ArrowRight, Home, Shuffle } from 'lucide-react'
+import { X, Play, Clock, Target, ListChecks, ArrowRight, Home, Shuffle, BookOpen } from 'lucide-react'
 import { formatCount } from '@reklue/shared/lib/format-number'
 import { GAME_THEMES, TRAINING_THEME, brainGame, courseStatus, displayLevel, localDayKey, plannedMinutes, weekProgress, type AchievementId, type BrainGameId, type PlanSlot } from '@reklue/shared/lib/brain-games'
 import { useTodaysTraining } from '@reklue/shared/hooks/useTodaysTraining'
@@ -18,6 +18,8 @@ import { sfx } from '../../components/brain/sfx'
 import { useBrainHydrated } from '../../components/brain/useBrainHydrated'
 import { AchievementCards } from '../../components/brain/AchievementsGrid'
 import { TierBadge } from '../../components/brain/TierBadge'
+import { LearnLink, LearnNudge } from '../../components/brain/LearnNudge'
+import { useLearnNudge } from '../../components/brain/useLearnNudge'
 
 /** `/brain/training` — Today's Training. Waits for the player's progress, which plans the session. */
 export function BrainTrainingPage() {
@@ -292,9 +294,23 @@ function SessionEnd({
           <Home className="w-6 h-6" aria-hidden="true" />
           {t('training.backHome')}
         </Link>
+        <LearnLink
+          source="training_end"
+          className="w-full min-h-14 flex items-center justify-center gap-2 rounded-2xl bg-white/10 hover:bg-white/20 border-none text-lg font-semibold text-white no-underline cursor-pointer"
+        >
+          <BookOpen className="w-5 h-5" aria-hidden="true" />
+          {t('nudge.summaryLink')}
+        </LearnLink>
       </div>
+      {done && <SessionEndNudge />}
     </GameCanvas>
   )
+}
+
+/** A finished session is a natural stopping point — the learn card is likelier here (learn-nudge.ts). */
+function SessionEndNudge() {
+  const nudge = useLearnNudge({ sessionEnd: true, delayMs: 2200 })
+  return nudge.kind ? <LearnNudge kind={nudge.kind} onClose={nudge.close} /> : null
 }
 
 function EndStat({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {

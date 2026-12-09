@@ -20,6 +20,21 @@ export const PAGE_ROUTES = [
     extract: (match) => ({ slug: match[1] || null }),
   },
   {
+    pattern: /^\/brain\/?$/,
+    handler: 'brain',
+    extract: () => ({ gameId: null }),
+  },
+  {
+    pattern: /^\/brain\/play\/([A-Za-z]+)\/?$/,
+    handler: 'brain',
+    extract: (match) => ({ gameId: match[1] }),
+  },
+  {
+    pattern: /^\/guide\/?$/,
+    handler: 'guide',
+    extract: () => ({}),
+  },
+  {
     pattern: /^\/d\/([^/]+)\/?$/,
     handler: 'listing',
     extract: (match) => ({ listingId: match[1] }),

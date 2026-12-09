@@ -16,8 +16,9 @@ import {
   buildBreadcrumbJsonLd,
   buildLearningResourceJsonLd,
   buildOrganizationJsonLd,
+  buildFAQJsonLd,
 } from '../json-ld.js'
-import { renderBlocksToHtml } from '../content-renderer.js'
+import { renderBlocksToHtml, faqItemsFromBlocks } from '../content-renderer.js'
 import { withDropOffCtas } from '../../../packages/shared/lib/content-drop-off.ts'
 import { parseDeckFamily, deckListingFilter } from '../../../packages/shared/lib/official-deck-family.ts'
 import { wordListHeading } from '../../../packages/shared/lib/listing-seo.ts'
@@ -130,7 +131,10 @@ export async function handleContentDetailBot(slug, url, env) {
   const feedLinks = `<link rel="alternate" type="application/rss+xml" title="${BRAND_NAME} Learning Insights" href="${SITE_URL}/feed.xml${article.locale !== 'en' ? `?lang=${article.locale}` : ''}">`
   const hreflangTags = buildHreflangTags(`/insight/${escapeHtml(slug)}`, true, availableLocales)
 
-  const jsonLdScripts = renderJsonLd([articleJsonLd, breadcrumbJsonLd, learningResourceJsonLd, buildOrganizationJsonLd()])
+  // An article's FAQ block is visible on the page, so it may also be declared as FAQPage.
+  const faqItems = faqItemsFromBlocks(blocks)
+  const faqJsonLd = faqItems.length ? buildFAQJsonLd(faqItems) : null
+  const jsonLdScripts = renderJsonLd([articleJsonLd, breadcrumbJsonLd, learningResourceJsonLd, faqJsonLd, buildOrganizationJsonLd()])
 
   const head = `${metaTags}
 ${feedLinks}

@@ -805,5 +805,43 @@
     "suggest": "Mấy vòng gần đây kết thúc sớm. Bật thêm thời gian nhé?",
     "turnOn": "Bật thời gian ×1,5",
     "on": "Đã bật thêm thời gian"
+  },
+  "nudge": {
+    "close": "Đóng",
+    "keepPlaying": "Chơi tiếp",
+    "later": "Để sau",
+    "summaryLink": "Dùng sự tập trung này để học từ",
+    "learn": {
+      "title": "Đầu óc đã khởi động — học vài từ nhé?",
+      "body": "Dùng sự tập trung vừa có cho phần ôn tập. Chỉ thẻ đến hạn hôm nay, khoảng 2–3 phút.",
+      "bodyGuest": "Học 10 từ từ bộ chính thức, không cần đăng ký, khoảng 2 phút.",
+      "memberCta": "Bắt đầu ôn hôm nay",
+      "guestCta": "Học 10 từ, không cần đăng ký",
+      "signupLink": "Đăng ký miễn phí để lưu trò chơi và việc học"
+    },
+    "save": {
+      "title_one": "{{count}} lượt chỉ lưu trên trình duyệt này",
+      "title_other": "{{count}} lượt chỉ lưu trên trình duyệt này",
+      "body": "Đăng ký ngay, cấp độ và kỷ lục sẽ chuyển nguyên vẹn vào tài khoản, dùng được trên mọi thiết bị.",
+      "cta": "Đăng ký miễn phí để giữ kỷ lục"
+    },
+    "card": {
+      "title": "Sau trò chơi: học từ vựng",
+      "body": "Sự tập trung đang cao — lúc tốt để ghi nhớ. Vào phần ôn hôm nay.",
+      "bodyGuest": "Học 10 từ từ bộ chính thức — JLPT, TOEIC… Không cần đăng ký.",
+      "cta": "Đi ôn tập",
+      "ctaGuest": "Học 10 từ"
+    }
+  },
+  "guest": {
+    "title": "Đang chơi không cần tài khoản",
+    "body": "Cả 13 trò chơi đều mở. Kỷ lục được lưu trên trình duyệt này.",
+    "bodyPlayed_one": "{{count}} lượt chỉ có trên trình duyệt này. Đăng ký để chuyển vào tài khoản.",
+    "bodyPlayed_other": "{{count}} lượt chỉ có trên trình duyệt này. Đăng ký để chuyển vào tài khoản.",
+    "cta": "Đăng ký miễn phí"
+  },
+  "seo": {
+    "homeDescription": "13 trò chơi trí não miễn phí, không cần đăng ký — bảng Schulte, Stroop, nhớ vị trí, đoán số, mê cung… Thói quen tập trung 5–20 phút mỗi ngày.",
+    "playSuffix": "Chơi miễn phí, không cần đăng ký."
   }
 }

@@ -5,7 +5,6 @@ import { ArrowRight, RotateCcw } from 'lucide-react'
 import { schulte } from '@reklue/shared/lib/brain-games/games/schulte'
 import { createRng } from '@reklue/shared/lib/brain-games/rng'
 import { DEFAULT_CONTEXT } from '@reklue/shared/lib/brain-games/types'
-import { useAuthStore } from '../../stores/auth-store'
 import './brain-training-section.css'
 
 const makeBoard = (seed: number) => schulte.create(1.01, createRng(seed), {
@@ -15,8 +14,9 @@ const makeBoard = (seed: number) => schulte.create(1.01, createRng(seed), {
 /** A local preview of the real number-search board. No scores or account data are saved. */
 export function BrainTrainingSection() {
   const { t } = useTranslation(['landing', 'brain'])
-  const user = useAuthStore(state => state.user)
-  const destination = (path: string) => user ? path : `/auth/login?redirect=${encodeURIComponent(path)}`
+  // The games are open to guests now (records stay in the browser until sign-up), so every link
+  // goes straight to the game.
+  const destination = (path: string) => path
   const [seed, setSeed] = useState(5)
   const [board, setBoard] = useState(() => makeBoard(5))
   const [missed, setMissed] = useState<number | null>(null)

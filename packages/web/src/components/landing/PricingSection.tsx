@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase'
 import { PAYMENTS_ENABLED } from '../../stores/billing-store'
 import { formatProductPrice } from '@reklue/shared/lib/pricing'
 import { STUDY_MODES } from '@reklue/shared/lib/study-validation'
-import { BRAIN_GAMES } from '@reklue/shared/lib/brain-games/catalog'
+import { BRAIN_GAME_COUNT } from '@reklue/shared/lib/brain-games/game-count'
 import './landing-pricing.css'
 
 const UNLIMITED_THRESHOLD = 1_000_000_000
@@ -61,7 +61,7 @@ export function PricingSection() {
     t('pricing.features.cards'),
     t('pricing.features.decks'),
     t('pricing.features.study', { count: STUDY_MODES.length }),
-    t('pricing.features.brain', { count: BRAIN_GAMES.length }),
+    t('pricing.features.brain', { count: BRAIN_GAME_COUNT }),
     t('pricing.features.history'),
     ...(freeAiCardsPerDay != null && freeAiCardsPerDay > 0
       ? [t('pricing.freeAiCards', { count: freeAiCardsPerDay })] : []),

@@ -122,6 +122,7 @@
     "all": "All sources",
     "direct": "Direct / no referrer",
     "search": "Search",
+    "ai": "Respuestas de IA (ChatGPT, etc.)",
     "social": "Social",
     "internal": "Same site",
     "authentication": "Google account sign-in",

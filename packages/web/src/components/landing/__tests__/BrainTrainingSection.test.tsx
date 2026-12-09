@@ -38,11 +38,11 @@ describe('visible brain training section', () => {
     ])
   })
 
-  it('shows brain content without opening a tab and points to active games', () => {
+  it('takes a guest straight to the games too — they play without an account', () => {
     setup()
     expect(screen.getByRole('heading', { name: 'brainLanding.title' })).toBeVisible()
     expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
-      ...['/brain', '/brain/play/memoryGrid', '/brain/play/codeBreak', '/brain/play/schulte'].map(path => `/auth/login?redirect=${encodeURIComponent(path)}`),
+      '/brain', '/brain/play/memoryGrid', '/brain/play/codeBreak', '/brain/play/schulte',
     ])
   })
 })

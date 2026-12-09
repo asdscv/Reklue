@@ -7,6 +7,7 @@ import {
 } from '@reklue/shared/lib/listing-seo'
 import { OfficialBadge } from '../common/OfficialBadge'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
+import { TrialStudy } from './TrialStudy'
 
 type PageLang = Parameters<typeof wordListHeading>[1]
 
@@ -14,10 +15,12 @@ interface OfficialWordListProps {
   listing: PublicListingPreview
   lang: PageLang
   signedIn: boolean
+  /** Open the trial study at once (the page was reached with ?study=1, e.g. from a brain-game card). */
+  autoStudy?: boolean
 }
 
 /** Official deck as a word list in the deck's own language — the same rows the crawler HTML shows. */
-export function OfficialWordList({ listing, lang, signedIn }: OfficialWordListProps) {
+export function OfficialWordList({ listing, lang, signedIn, autoStudy = false }: OfficialWordListProps) {
   const trackEvent = useTrackEvent()
   const rows = wordRows(listing)
   const termLang = wordListTermLanguage(listing)
@@ -65,6 +68,8 @@ export function OfficialWordList({ listing, lang, signedIn }: OfficialWordListPr
           </ul>
         )}
       </div>
+
+      <TrialStudy rows={rows} lang={lang} termLang={termLang} listingId={listing.id} signedIn={signedIn} autoStart={autoStudy} />
 
       <div className="overflow-x-auto rounded-xl border border-border mb-8">
         <table className="w-full text-sm" data-testid="word-list">

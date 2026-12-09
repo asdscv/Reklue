@@ -33,7 +33,8 @@ it('the daily brain topic retries a health claim, saves four linked editions, an
     expect(record.tags).not.toContain('brain-game-setmatch')
     expect(record.target_query).toBe('숫자 야구 하는 법')
     expect(record.deck_family).toBeUndefined()
-    expect(record.content_blocks.at(-1).props.buttonUrl).toContain('redirect=%2Fbrain%2Fplay%2FcodeBreak')
+    // Games need no account: the CTA opens the game directly.
+    expect(record.content_blocks.at(-1).props.buttonUrl).toMatch(/^\/brain\/play\/codeBreak\?/)
     expect(JSON.stringify(record.content_blocks)).not.toContain('dementia')
   }
 })

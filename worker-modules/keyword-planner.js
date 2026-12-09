@@ -288,6 +288,34 @@ export async function planDeckTopic(db) {
   }
 }
 
+// Last fallback before AI-invented topics: «which study app / method should I pick» queries. These
+// are what people ask answer engines, so a page that answers them is worth having. The comparison
+// format already forbids naming or comparing other apps, websites or companies (prompt-builder.js
+// FORMAT_INSTRUCTIONS.comparison) — so these queries are method- and criteria-level only. Pages
+// about a named competitor («X 대안») need the owner's decision first.
+export const COMPARISON_GUIDES = [
+  { query: '단어 암기 앱 고르는 법', queryLocale: 'ko' },
+  { query: 'how to choose a flashcard app', queryLocale: 'en' },
+  { query: '플래시카드 앱 비교 기준', queryLocale: 'ko' },
+  { query: 'spaced repetition vs cramming for exams', queryLocale: 'en' },
+  { query: '単語帳アプリの選び方', queryLocale: 'ja' },
+  { query: 'cách chọn ứng dụng học từ vựng', queryLocale: 'vi' },
+  { query: '무료 영어 단어 앱 체크리스트', queryLocale: 'ko' },
+  { query: 'free vocabulary app checklist', queryLocale: 'en' },
+]
+
+export async function planComparisonTopic(db) {
+  const history = await db.getPlannedArticles()
+  const targeted = new Set(history.map((h) => queryKey(h.target_query)))
+  const next = COMPARISON_GUIDES.find((g) => !targeted.has(queryKey(g.query)))
+  if (!next) return null
+  return {
+    ...topicFromKeyword({ query: next.query, locale: next.queryLocale, format: 'comparison' }),
+    category: 'choosing study methods and learning tools',
+    audience: 'learners deciding which study method or app features they need',
+  }
+}
+
 /**
  * Today's keyword topic, or null when the planner is not configured or nothing qualifies
  * (the pipeline then falls back to AI-generated topics). Throws on GSC/Jev failures.

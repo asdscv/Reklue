@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Star, Crown, RotateCcw, LayoutGrid, Target, Flame, ListChecks, TrendingUp, Timer, Hourglass, Check } from 'lucide-react'
+import { Star, Crown, RotateCcw, LayoutGrid, Target, Flame, ListChecks, TrendingUp, Timer, Hourglass, Check, BookOpen } from 'lucide-react'
 import { formatCount } from '@reklue/shared/lib/format-number'
 import { GAME_THEMES, brainGame, displayLevel, gameHistory, gameProgress, roundStars, type BrainGameId, type GameTheme } from '@reklue/shared/lib/brain-games'
 import type { RoundStats, ScoreParts } from '@reklue/shared/hooks/useBrainRound'
@@ -13,6 +13,8 @@ import { tierLook, tierStanding } from './tier-ui'
 import { TierMedal, TierMeter } from './TierBadge'
 import { AchievementCards } from './AchievementsGrid'
 import { sfx } from './sfx'
+import { LearnLink, LearnNudge } from './LearnNudge'
+import { useLearnNudge } from './useLearnNudge'
 
 /**
  * The end of a free-practice round, on the game's canvas: stars for how the round went, the score
@@ -23,6 +25,7 @@ import { sfx } from './sfx'
 export function RoundSummary({ gameId, stats, onAgain }: { gameId: BrainGameId; stats: RoundStats; onAgain: () => void }) {
   const { t } = useTranslation('brain')
   const theme = GAME_THEMES[gameId]
+  const nudge = useLearnNudge()
   const history = useBrainStore((s) => s.history)
   const progress = useBrainStore((s) => s.progress)
   const meta = useBrainStore((s) => s.meta)
@@ -161,8 +164,16 @@ export function RoundSummary({ gameId, stats, onAgain }: { gameId: BrainGameId; 
             <LayoutGrid className="w-5 h-5" aria-hidden="true" />
             {t('summary.otherGames')}
           </Link>
+          <LearnLink
+            source="summary"
+            className="w-full min-h-12 flex items-center justify-center gap-2 rounded-2xl bg-transparent border border-white/25 hover:bg-white/10 text-base font-semibold text-white no-underline cursor-pointer"
+          >
+            <BookOpen className="w-5 h-5" aria-hidden="true" />
+            {t('nudge.summaryLink')}
+          </LearnLink>
         </div>
       </div>
+      {nudge.kind && <LearnNudge kind={nudge.kind} onClose={nudge.close} />}
     </GameCanvas>
   )
 }

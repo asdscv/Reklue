@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Settings, Play, Trophy, Clock, Shuffle, Sparkles } from 'lucide-react'
+import { Settings, Play, Trophy, Clock, Shuffle, Sparkles, BookOpen, ArrowRight, ShieldCheck } from 'lucide-react'
 import { formatCount } from '@reklue/shared/lib/format-number'
 import {
   BRAIN_GAMES,
@@ -27,6 +27,10 @@ import { TierBadge, TierBar } from '../../components/brain/TierBadge'
 import { AchievementsGrid } from '../../components/brain/AchievementsGrid'
 import { tierStanding } from '../../components/brain/tier-ui'
 import { useBrainHydrated } from '../../components/brain/useBrainHydrated'
+import { LearnLink } from '../../components/brain/LearnNudge'
+import { useAuthStore } from '../../stores/auth-store'
+import { useSEO } from '../../hooks/useSEO'
+import { SEO } from '../../lib/seo-config'
 
 /**
  * `/brain` — Today's Training first (the bounded session the research counts), every game below
@@ -36,6 +40,8 @@ import { useBrainHydrated } from '../../components/brain/useBrainHydrated'
 export function BrainHomePage() {
   const { t } = useTranslation('brain')
   const ready = useBrainHydrated()
+  const guest = useAuthStore((s) => !s.user && !s.loading)
+  useSEO({ title: `${t('title')} | ${SEO.BRAND_NAME}`, description: t('seo.homeDescription'), canonicalUrl: `${SEO.SITE_URL}/brain` })
   const { plan: { focus, slots: plan }, progress, today, shuffle } = useTrainingLineup()
   const history = useBrainStore((s) => s.history)
   const meta = useBrainStore((s) => s.meta)
@@ -74,6 +80,23 @@ export function BrainHomePage() {
           <Settings className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
+
+      {guest && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-brand/30 bg-brand/5 p-4" data-testid="brain-guest-banner">
+          <ShieldCheck className="hidden sm:block w-6 h-6 text-brand shrink-0" aria-hidden="true" />
+          <div className="flex-1 min-w-0">
+            <p className="text-base font-semibold text-foreground">{t('guest.title')}</p>
+            <p className="text-sm text-muted-foreground">{t(progress.totalRounds > 0 ? 'guest.bodyPlayed' : 'guest.body', { count: progress.totalRounds })}</p>
+          </div>
+          <Link
+            to={`/auth/login?redirect=${encodeURIComponent('/brain')}`}
+            className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-brand text-brand-foreground text-sm font-bold no-underline hover:bg-brand-hover shrink-0"
+            data-testid="brain-guest-signup"
+          >
+            {t('guest.cta')}
+          </Link>
+        </div>
+      )}
 
       {/* Today's Training — the hero. */}
       <section
@@ -167,6 +190,24 @@ export function BrainHomePage() {
             {progress.sessions.minutes > 0 ? t('training.minutes', { value: formatCount(progress.sessions.minutes) }) : t('training.dose')}
           </p>
         </div>
+      </section>
+
+      {/* Game → study: the warmed-up attention, spent on a few words. */}
+      <section className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-3xl border border-border bg-card p-5" data-testid="brain-learn-card">
+        <span className="w-12 h-12 rounded-2xl bg-brand/10 text-brand flex items-center justify-center shrink-0" aria-hidden="true">
+          <BookOpen className="w-6 h-6" />
+        </span>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-lg font-bold text-foreground">{t('nudge.card.title')}</h2>
+          <p className="text-sm text-muted-foreground">{t(guest ? 'nudge.card.bodyGuest' : 'nudge.card.body')}</p>
+        </div>
+        <LearnLink
+          source="brain_home"
+          className="inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-2xl bg-brand text-brand-foreground text-base font-bold border-none cursor-pointer no-underline hover:bg-brand-hover shrink-0 disabled:opacity-60"
+        >
+          {t(guest ? 'nudge.card.ctaGuest' : 'nudge.card.cta')}
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </LearnLink>
       </section>
 
       {/* Every game, in its own colours. */}

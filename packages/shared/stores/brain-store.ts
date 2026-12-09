@@ -51,6 +51,12 @@ export interface BrainStorage {
   key: string
   /** The account this storage belongs to. The cloud save is fetched and pushed for it only. */
   userId?: string
+  /**
+   * A guest playing without an account: the record stays on this device and is never pushed to
+   * whichever account signs in later from this browser (that move is an explicit merge — web's
+   * adoptGuestBrain — not a side effect of a sync that happened to see a session).
+   */
+  deviceOnly?: boolean
   load(): string | null
   save(raw: string): void
   /** Recent rounds per game (history.ts), kept in a value of its own. */
@@ -316,6 +322,10 @@ export const useBrainStore = create<BrainStore>((set, get) => {
     const g = gen
     const c = cloud
     if (!storage || !c) return
+    if (storage.deviceOnly) {
+      setStatus('off')
+      return markReady()
+    }
     if (stopped || Date.now() < disabledUntil) return markReady()
 
     const uid = await c.currentUserId()
@@ -492,10 +502,10 @@ export const useBrainStore = create<BrainStore>((set, get) => {
         meta: parseMeta(rawMeta),
         trainingDraft: null,
         storageKey: next.key,
-        cloudReady: !cloud,
-        cloudStatus: cloud ? 'loading' : 'off',
+        cloudReady: !cloud || !!next.deviceOnly,
+        cloudStatus: cloud && !next.deviceOnly ? 'loading' : 'off',
       })
-      if (cloud) void runSync(true)
+      if (cloud && !next.deviceOnly) void runSync(true)
     },
     beginRound(id) {
       activeGame = id

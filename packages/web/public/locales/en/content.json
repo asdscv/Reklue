@@ -42,5 +42,8 @@
       "meta": "Free word list · example sentences · decks in 7 languages",
       "button": "See the word list"
     }
+  },
+  "faq": {
+    "title": "Frequently asked questions"
   }
 }
