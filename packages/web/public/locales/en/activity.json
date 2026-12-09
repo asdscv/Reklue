@@ -1,0 +1,134 @@
+{
+  "title": "Activity",
+  "subtitle": "What signed-up people actually do — feature usage, post-signup funnel, activation by source, weekly cohorts and per-person timelines.",
+  "days_one": "{{count}} day",
+  "days_other": "{{count}} days",
+  "includeInternal": "Include internal",
+  "refresh": "Refresh",
+  "loading": "Loading…",
+  "loadFailed": "Could not load.",
+  "empty": "No records in this period.",
+  "never": "Never",
+  "today": "Today",
+  "daysAgo_one": "{{count}} day ago",
+  "daysAgo_other": "{{count}} days ago",
+  "internal": "internal",
+  "cardsShort": " cards",
+  "prev": "Previous",
+  "next": "Next",
+  "summary": {
+    "activeUsers": "Active users",
+    "activeUsersHint": "Did anything while signed in",
+    "learners": "Learners",
+    "learnersHint": "Flashcards, quizzes, brain games, goals, AI generation",
+    "signups": "New signups",
+    "activation": "First learning after signup",
+    "activationHint": "{{activated}} of {{signups}}",
+    "avgActiveDays": "Avg active days",
+    "avgActiveDaysHint": "Among people active in the period",
+    "dormant": "Dormant 30d",
+    "dormantHint": "Signed up 30+ days ago, no learning for 30 days (of {{total}})"
+  },
+  "daily": {
+    "title": "Daily activity",
+    "signups": "Signups",
+    "active": "Active users",
+    "learners": "Learners"
+  },
+  "funnel": {
+    "title": "Post-signup funnel",
+    "hint": "People who signed up in this period · their behavior since",
+    "signed_up": "Signed up",
+    "made_deck": "Made or added a deck",
+    "first_learning": "First learning",
+    "returned_later": "Came back another day",
+    "learned_after_7d": "Still learning after 7 days",
+    "checkout_started": "Started checkout",
+    "paid": "Paid",
+    "median": "Median signup → first learning: {{value}} min"
+  },
+  "features": {
+    "title": "Feature usage",
+    "feature": "Feature",
+    "users": "People",
+    "events": "Times",
+    "amount": "Volume",
+    "filterHint": "Click to list only people who used this"
+  },
+  "feature": {
+    "flashcard": "Flashcards",
+    "quiz": "Quiz",
+    "brain": "Brain games",
+    "ai_generate": "AI generation",
+    "learning": "Learning goals",
+    "deck_created": "Deck created",
+    "content_read": "Article read",
+    "visit": "Screen visit"
+  },
+  "amountUnit": {
+    "flashcard": "cards",
+    "quiz": "answers",
+    "brain": "trials",
+    "ai_generate": "cards",
+    "learning": "attempts"
+  },
+  "sources": {
+    "title": "Activation by source",
+    "hint": "Signups in this period by first touch (UTM, search, referral)",
+    "source": "Source",
+    "signups": "Signups",
+    "activated": "Learned",
+    "returned": "Returned",
+    "paid": "Paid",
+    "landing": "First page signups saw"
+  },
+  "sourceKinds": {
+    "utm": "Ads/UTM",
+    "search": "Search",
+    "ai": "AI answer",
+    "referral": "Referral",
+    "direct": "Direct",
+    "unknown": "Not recorded"
+  },
+  "cohorts": {
+    "title": "Weekly cohort retention",
+    "hint": "By signup week: share active (learning, creating — not just visiting) in each later week",
+    "week": "Signup week",
+    "size": "Size"
+  },
+  "users": {
+    "search": "Name or ID prefix",
+    "allFeatures": "All features",
+    "sort": {
+      "last_active": "Most recent activity",
+      "active_days": "Most active days",
+      "events": "Most activity",
+      "signup": "Newest signups"
+    },
+    "col": {
+      "name": "Name",
+      "joined": "Joined",
+      "source": "Source",
+      "lastActive": "Last active",
+      "activeDays": "Active days",
+      "flashcard": "Flashcards",
+      "quiz": "Quiz",
+      "brain": "Brain",
+      "ai": "AI",
+      "visits": "Visits"
+    },
+    "title_one": "Per-person activity ({{count}})",
+    "title_other": "Per-person activity ({{count}})"
+  },
+  "panel": {
+    "title": "User activity",
+    "close": "Close",
+    "joined": "Joined {{date}}",
+    "last90_one": "Active {{count}} of the last 90 days",
+    "last90_other": "Active {{count}} of the last 90 days",
+    "totals": "All-time by feature",
+    "lastAt": "last {{date}}",
+    "attribution": "Raw first touch",
+    "timeline": "Recent activity (up to 200)"
+  }
+}

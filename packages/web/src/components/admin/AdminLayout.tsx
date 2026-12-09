@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 const TABS = [
   { key: 'overview', path: '/admin', end: true },
   { key: 'users', path: '/admin/users', end: false },
+  { key: 'activity', path: '/admin/activity', end: false },
   { key: 'study', path: '/admin/study', end: false },
   { key: 'market', path: '/admin/market', end: false },
   { key: 'official', path: '/admin/official', end: false },
