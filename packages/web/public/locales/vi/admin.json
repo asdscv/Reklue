@@ -537,5 +537,35 @@
   },
   "retry": "Thử lại",
   "noData": "Không có dữ liệu",
-  "loading": "Đang tải..."
+  "loading": "Đang tải...",
+  "autopilot": {
+    "title": "Tự động quản lý mô hình AI",
+    "subtitle": "Mỗi ngày xem danh sách mô hình của từng nhà cung cấp và tự chuyển sang phiên bản mới cùng dòng — chỉ khi biết giá, mức tăng giá trong giới hạn và qua kiểm tra gọi thật. Nếu mô hình hiện tại biến mất, chuyển ngay sang ứng viên tiếp theo.",
+    "on": "Tự động",
+    "off": "Tắt",
+    "noRoutes": "Chưa kiểm tra lần đầu (hằng ngày 09:00).",
+    "purpose": {
+      "text": "Tạo văn bản & chấm điểm",
+      "vision": "Đọc hình ảnh"
+    },
+    "unpin": "Bỏ ghim",
+    "price": "vào {{in}} · ra {{out}} / 1 triệu token",
+    "fallbacks": "Dự phòng",
+    "changed": "đổi lúc {{date}}",
+    "checked": "kiểm tra {{date}}",
+    "maxIncrease": "Mức tăng giá tối đa cho chuyển tự động (%)",
+    "maxIncreaseHint": "Vượt quá thì chỉ báo cáo, không chuyển",
+    "save": "Lưu",
+    "turnOff": "Tắt tự động",
+    "turnOn": "Bật tự động",
+    "invalidPct": "Nhập số nguyên từ 0 đến 500",
+    "log": "Thay đổi gần đây",
+    "noLog": "Chưa có thay đổi",
+    "actor": {
+      "auto": "tự động",
+      "admin": "quản trị"
+    },
+    "unacknowledged_one": "{{count}} mô hình mới chưa xem (mô hình khác dòng được tự xác nhận)",
+    "unacknowledged_other": "{{count}} mô hình mới chưa xem (mô hình khác dòng được tự xác nhận)"
+  }
 }

@@ -537,5 +537,35 @@
   },
   "retry": "重试",
   "noData": "暂无数据",
-  "loading": "加载中..."
+  "loading": "加载中...",
+  "autopilot": {
+    "title": "AI模型自动管理",
+    "subtitle": "每天查看各提供商的模型列表，自动切换到同系列的新版本——仅在价格已知、涨幅在上限内且实际调用检查通过时。当前模型消失时立即切换到下一个候选。",
+    "on": "自动",
+    "off": "关闭",
+    "noRoutes": "尚未进行首次检查（每天09:00）。",
+    "purpose": {
+      "text": "文本生成与评分",
+      "vision": "图像识别"
+    },
+    "unpin": "取消固定",
+    "price": "输入 {{in}} · 输出 {{out}} / 百万token",
+    "fallbacks": "备选",
+    "changed": "变更于 {{date}}",
+    "checked": "检查于 {{date}}",
+    "maxIncrease": "自动切换允许的涨价幅度(%)",
+    "maxIncreaseHint": "超过则不切换，仅报告",
+    "save": "保存",
+    "turnOff": "关闭自动",
+    "turnOn": "开启自动",
+    "invalidPct": "请输入0到500之间的整数",
+    "log": "最近变更",
+    "noLog": "暂无变更",
+    "actor": {
+      "auto": "自动",
+      "admin": "管理员"
+    },
+    "unacknowledged_one": "{{count}}个新模型待查看（系列外模型自动确认）",
+    "unacknowledged_other": "{{count}}个新模型待查看（系列外模型自动确认）"
+  }
 }

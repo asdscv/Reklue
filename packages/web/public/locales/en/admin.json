@@ -537,5 +537,35 @@
   },
   "retry": "Retry",
   "noData": "No data available",
-  "loading": "Loading..."
+  "loading": "Loading...",
+  "autopilot": {
+    "title": "AI model autopilot",
+    "subtitle": "Checks each provider's model list daily and moves to a newer version in the same family by itself — only when its price is known, the increase is within the limit and a live check passes. If the current model disappears, it moves to the next one at once.",
+    "on": "Automatic",
+    "off": "Off",
+    "noRoutes": "Not checked yet (daily at 09:00 KST).",
+    "purpose": {
+      "text": "Text & grading",
+      "vision": "Image reading"
+    },
+    "unpin": "Unpin",
+    "price": "in {{in}} · out {{out}} / 1M tokens",
+    "fallbacks": "Fallbacks",
+    "changed": "changed {{date}}",
+    "checked": "checked {{date}}",
+    "maxIncrease": "Max price increase for automatic upgrades (%)",
+    "maxIncreaseHint": "Above it, the upgrade is reported, not applied",
+    "save": "Save",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "invalidPct": "Enter a whole number from 0 to 500",
+    "log": "Recent changes",
+    "noLog": "No changes yet",
+    "actor": {
+      "auto": "auto",
+      "admin": "admin"
+    },
+    "unacknowledged_one": "{{count}} new model not yet reviewed (models outside the family are acknowledged automatically)",
+    "unacknowledged_other": "{{count}} new models not yet reviewed (models outside the family are acknowledged automatically)"
+  }
 }

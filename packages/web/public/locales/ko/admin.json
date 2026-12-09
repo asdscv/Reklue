@@ -537,5 +537,35 @@
   },
   "retry": "재시도",
   "noData": "데이터가 없습니다",
-  "loading": "로딩 중..."
+  "loading": "로딩 중...",
+  "autopilot": {
+    "title": "AI 모델 자동 관리",
+    "subtitle": "매일 공급자 모델 목록을 보고 같은 계열의 새 버전으로 스스로 바꿉니다 — 단가를 알 수 있고, 가격 상승이 한도 안이며, 실제 호출 점검을 통과할 때만. 지금 모델이 사라지면 즉시 다음 후보로 옮깁니다.",
+    "on": "자동",
+    "off": "꺼짐",
+    "noRoutes": "아직 첫 점검 전입니다(매일 09:00).",
+    "purpose": {
+      "text": "글 생성·채점",
+      "vision": "이미지 읽기"
+    },
+    "unpin": "고정 풀기",
+    "price": "입력 {{in}} · 출력 {{out}} / 100만 토큰",
+    "fallbacks": "대체",
+    "changed": "바뀐 때 {{date}}",
+    "checked": "점검 {{date}}",
+    "maxIncrease": "자동 교체 허용 가격 상승(%)",
+    "maxIncreaseHint": "넘으면 바꾸지 않고 보고만 합니다",
+    "save": "저장",
+    "turnOff": "자동 끄기",
+    "turnOn": "자동 켜기",
+    "invalidPct": "0~500 사이 정수로 입력하세요",
+    "log": "최근 변경",
+    "noLog": "변경 기록이 없습니다",
+    "actor": {
+      "auto": "자동",
+      "admin": "관리자"
+    },
+    "unacknowledged_one": "확인 안 된 새 모델 {{count}}개(계열 밖 모델은 자동으로 확인 처리)",
+    "unacknowledged_other": "확인 안 된 새 모델 {{count}}개(계열 밖 모델은 자동으로 확인 처리)"
+  }
 }
