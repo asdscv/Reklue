@@ -1,4 +1,5 @@
-# Watch every AI provider's model list, and open an issue when something new appears.
+# Watch every AI provider's model list, let the autopilot move routes (mig 295), and report what it
+# did — plus what it would not do on its own — on one running issue.
 #
 # Three times a model has moved under this app and it was found out the expensive way: two Gemini
 # models answered 404 "no longer available" while still ahead of a working one in the fallback
@@ -47,45 +48,50 @@ jobs:
             -H "Content-Type: application/json" -d '{}')
           echo "$RESPONSE" > watch.json
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
+          import json, datetime
           d = json.load(open('watch.json'))
-          added = d.get('added') or []
-          fails = d.get('failures') or []
-          print(f"added={len(added)}")
-          print(f"failures={len(fails)}")
-          # A provider that could not be reached is worth saying out loud: a silent watcher that
-          # has stopped watching is worse than no watcher.
-          lines = [f"- **{a['provider']}** `{a['model']}`" for a in added]
-          for f in fails:
-              lines.append(f"- ⚠️ **{f['provider']}** could not be checked: {f['error']}")
-          body = "\n".join(lines) or "_nothing new_"
+          ap = d.get('autopilot') or {}
+          switched = ap.get('switched') or []
+          decisions = ap.get('decisions') or []
+          problems = (ap.get('problems') or []) + [{'purpose': '-', 'provider': f['provider'], 'error': f['error']} for f in (d.get('failures') or [])]
+          lines = []
+          if switched:
+              lines.append('### 자동으로 바꾼 모델')
+              lines += [f"- **{x['purpose']}** ({x['provider']}): `{x['from']}` → `{x['to']}` — {x['reason']}" for x in switched]
+          if problems:
+              lines.append('### 문제')
+              lines += [f"- ⚠️ **{x['purpose']}** ({x['provider']}): {x['error']}" for x in problems]
+          # Decisions repeat every day until someone acts; say them on Mondays (or with other news).
+          monday = datetime.datetime.utcnow().weekday() == 0
+          if decisions and (switched or problems or monday):
+              lines.append('### 사람이 정할 것 (자동으로 바꾸지 않음)')
+              why = {'unpriced': '단가를 알 수 없음', 'pricier': '설정한 가격 상승 한도 초과', 'failed live check': '실제 호출 점검 실패', 'unlisted_but_answering': '목록엔 없지만 지금도 정상 응답(이름 변경으로 보임) — 그대로 사용 중', 'replacement_pricier': '지금 모델이 멈춰 한도보다 비싼 후보로 옮김'}
+              lines += [f"- **{x['purpose']}** ({x['provider']}) `{x['model']}` — {why.get(x['reason'], x['reason'])}" for x in decisions]
+          print(f"report={'true' if lines else 'false'}")
+          body = "\n".join(lines)
           print("body<<EOF"); print(body); print("EOF")
           PY
 
       - name: Say so
-        if: steps.watch.outputs.skipped != 'true' && (steps.watch.outputs.added != '0' || steps.watch.outputs.failures != '0')
+        if: steps.watch.outputs.skipped != 'true' && steps.watch.outputs.report == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          BODY: ${{ steps.watch.outputs.body }}
         run: |
           set -euo pipefail
-          cat > issue.md <<'EOF'
-          A provider's model list changed since the last check.
-
-          ${{ steps.watch.outputs.body }}
-
-          ---
-
-          What to do with it:
-
-          - a cheaper or newer model in the tier we use → consider `AI_GENERATION_MODEL` /
-            `AI_VISION_MODEL`, and add a rate row to `ai_pricing_config` so margin reporting stays
-            honest
-          - anything **retired** → check `PROVIDERS` in `supabase/functions/_shared/ai-providers.ts`;
-            a retired model left in a fallback chain is a 404 the learner sees
-          - nothing worth acting on → `UPDATE ai_known_models SET acknowledged = true WHERE …`,
-            which is what stops it being reported again
-
-          Raised by `.github/workflows/ai-model-watch.yml`.
-          EOF
-          gh issue create --title "AI model watch: $(date -u +%Y-%m-%d)" --body-file issue.md \
-            --label "ai" || gh issue create --title "AI model watch: $(date -u +%Y-%m-%d)" --body-file issue.md
+          {
+            echo "AI 모델 자동 관리 $(date -u +%Y-%m-%d)"
+            echo
+            printf '%s\n' "$BODY"
+            echo
+            echo "---"
+            echo "고정(pin)·자동 끄기·가격 상승 한도는 관리자 → 시스템 → «AI 모델 자동 관리»에서. 기록: \`ai_model_route_log\`."
+          } > report.md
+          # One running issue instead of one per day.
+          NUM=$(gh issue list --state open --label ai-autopilot --json number -q '.[0].number' 2>/dev/null || true)
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body-file report.md
+          else
+            gh label create ai-autopilot --color 5319E7 --description "AI model autopilot reports" 2>/dev/null || true
+            gh issue create --title "AI 모델 자동 관리 보고" --body-file report.md --label ai-autopilot
+          fi
