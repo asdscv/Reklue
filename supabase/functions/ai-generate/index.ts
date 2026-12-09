@@ -24,6 +24,7 @@ import {
 } from '../_shared/ai-prompts.ts'
 import { resolveModel, resolveModelChain, routeEnv, type ModelRoute, type ResolvedModel } from '../_shared/ai-providers.ts'
 import { opsGate } from '../_shared/ops-gate.ts'
+import { modelJsonText } from '../_shared/model-json.ts'
 import { buildRemediationPrompt, compareGroundingError, parseRemediationRefs, validateRemediationResult } from '../_shared/ai-remediation.ts'
 import {
   buildDiagnosisPrompt, diagnosisGroundingError, validateDiagnosis,
@@ -397,12 +398,10 @@ async function verifyUser(authHeader: string | null): Promise<string | null> {
 }
 
 // ── Provider call (port base-openai retry + callAI json-retry) ──
+// Fences, a model's visible reasoning (`<thought>…</thought>`, gemma-4) and stray sentences are all
+// removed by the shared reader, so every model's answer parses the same way.
 function stripMarkdownFences(text: string): string {
-  let cleaned = text.trim()
-  if (cleaned.startsWith('```')) {
-    cleaned = cleaned.replace(/^```(?:json)?\s*\n?/, '').replace(/\n?```\s*$/, '')
-  }
-  return cleaned.trim()
+  return modelJsonText(text)
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
