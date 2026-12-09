@@ -1,0 +1,134 @@
+{
+  "title": "활동 분석",
+  "subtitle": "가입한 사람이 실제로 무엇을 하는지 — 기능별 사용, 가입 후 퍼널, 유입원별 정착, 주간 코호트, 사람별 타임라인.",
+  "days_one": "{{count}}일",
+  "days_other": "{{count}}일",
+  "includeInternal": "운영진 포함",
+  "refresh": "새로고침",
+  "loading": "불러오는 중…",
+  "loadFailed": "불러오지 못했습니다.",
+  "empty": "이 기간에 기록이 없습니다.",
+  "never": "없음",
+  "today": "오늘",
+  "daysAgo_one": "{{count}}일 전",
+  "daysAgo_other": "{{count}}일 전",
+  "internal": "운영",
+  "cardsShort": "장",
+  "prev": "이전",
+  "next": "다음",
+  "summary": {
+    "activeUsers": "활동 사용자",
+    "activeUsersHint": "로그인 상태로 무엇이든 한 사람",
+    "learners": "학습한 사람",
+    "learnersHint": "플래시카드·퀴즈·두뇌 게임·학습 목표·AI 생성",
+    "signups": "신규 가입",
+    "activation": "가입 후 첫 학습",
+    "activationHint": "{{signups}}명 중 {{activated}}명",
+    "avgActiveDays": "평균 활동일",
+    "avgActiveDaysHint": "기간 안에 활동한 사람 기준",
+    "dormant": "30일 휴면",
+    "dormantHint": "가입 30일 지난 사람 중 30일간 학습 없음 (전체 {{total}}명)"
+  },
+  "daily": {
+    "title": "일별 활동",
+    "signups": "가입",
+    "active": "활동 사용자",
+    "learners": "학습한 사람"
+  },
+  "funnel": {
+    "title": "가입 후 퍼널",
+    "hint": "이 기간 가입자 기준 · 이후 전 기간 행동",
+    "signed_up": "가입",
+    "made_deck": "덱 만들기/가져오기",
+    "first_learning": "첫 학습",
+    "returned_later": "다른 날 다시 옴",
+    "learned_after_7d": "7일 뒤에도 학습",
+    "checkout_started": "결제 시작",
+    "paid": "결제 완료",
+    "median": "가입 → 첫 학습 중앙값 {{value}}분"
+  },
+  "features": {
+    "title": "기능별 사용",
+    "feature": "기능",
+    "users": "사람",
+    "events": "횟수",
+    "amount": "양",
+    "filterHint": "눌러서 이 기능을 쓴 사람만 보기"
+  },
+  "feature": {
+    "flashcard": "플래시카드",
+    "quiz": "퀴즈",
+    "brain": "두뇌 게임",
+    "ai_generate": "AI 생성",
+    "learning": "학습 목표",
+    "deck_created": "덱 생성",
+    "content_read": "글 읽기",
+    "visit": "화면 방문"
+  },
+  "amountUnit": {
+    "flashcard": "장",
+    "quiz": "문항",
+    "brain": "시도",
+    "ai_generate": "장",
+    "learning": "시도"
+  },
+  "sources": {
+    "title": "유입원별 정착",
+    "hint": "첫 접점(UTM·검색·추천) 기준 이 기간 가입자",
+    "source": "유입원",
+    "signups": "가입",
+    "activated": "첫 학습",
+    "returned": "재방문",
+    "paid": "결제",
+    "landing": "가입자가 처음 본 페이지"
+  },
+  "sourceKinds": {
+    "utm": "광고/UTM",
+    "search": "검색",
+    "ai": "AI 답변",
+    "referral": "추천 링크",
+    "direct": "직접",
+    "unknown": "기록 없음"
+  },
+  "cohorts": {
+    "title": "주간 코호트 유지율",
+    "hint": "가입 주별로, 그 뒤 몇 주차에 학습·생성 등 활동이 있었는지 (방문만은 제외)",
+    "week": "가입 주",
+    "size": "인원"
+  },
+  "users": {
+    "search": "이름 또는 ID 앞자리",
+    "allFeatures": "모든 기능",
+    "sort": {
+      "last_active": "최근 활동순",
+      "active_days": "활동일 많은순",
+      "events": "활동 많은순",
+      "signup": "최근 가입순"
+    },
+    "col": {
+      "name": "이름",
+      "joined": "가입일",
+      "source": "유입원",
+      "lastActive": "마지막 활동",
+      "activeDays": "활동일",
+      "flashcard": "플래시카드",
+      "quiz": "퀴즈",
+      "brain": "두뇌",
+      "ai": "AI",
+      "visits": "방문"
+    },
+    "title_one": "사용자별 활동 ({{count}}명)",
+    "title_other": "사용자별 활동 ({{count}}명)"
+  },
+  "panel": {
+    "title": "사용자 활동",
+    "close": "닫기",
+    "joined": "{{date}} 가입",
+    "last90_one": "최근 90일 중 {{count}}일 활동",
+    "last90_other": "최근 90일 중 {{count}}일 활동",
+    "totals": "기능별 누적",
+    "lastAt": "마지막 {{date}}",
+    "attribution": "첫 접점 원본",
+    "timeline": "최근 활동 (최대 200건)"
+  }
+}

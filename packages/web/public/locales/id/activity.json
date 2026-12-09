@@ -1,0 +1,134 @@
+{
+  "title": "Aktivitas",
+  "subtitle": "Apa yang benar-benar dilakukan pengguna terdaftar — penggunaan fitur, funnel setelah daftar, aktivasi per sumber, kohort mingguan, linimasa per orang.",
+  "days_one": "{{count}} hari",
+  "days_other": "{{count}} hari",
+  "includeInternal": "Sertakan internal",
+  "refresh": "Muat ulang",
+  "loading": "Memuat…",
+  "loadFailed": "Gagal memuat.",
+  "empty": "Tidak ada catatan di periode ini.",
+  "never": "Belum pernah",
+  "today": "Hari ini",
+  "daysAgo_one": "{{count}} hari lalu",
+  "daysAgo_other": "{{count}} hari lalu",
+  "internal": "internal",
+  "cardsShort": " kartu",
+  "prev": "Sebelumnya",
+  "next": "Berikutnya",
+  "summary": {
+    "activeUsers": "Pengguna aktif",
+    "activeUsersHint": "Melakukan sesuatu saat masuk",
+    "learners": "Yang belajar",
+    "learnersHint": "Flashcard, kuis, game otak, target, AI",
+    "signups": "Pendaftar baru",
+    "activation": "Belajar pertama setelah daftar",
+    "activationHint": "{{activated}} dari {{signups}}",
+    "avgActiveDays": "Rata-rata hari aktif",
+    "avgActiveDaysHint": "Di antara yang aktif",
+    "dormant": "Tidak aktif 30 hari",
+    "dormantHint": "Daftar 30+ hari lalu, tidak belajar 30 hari (dari {{total}})"
+  },
+  "daily": {
+    "title": "Aktivitas harian",
+    "signups": "Daftar",
+    "active": "Aktif",
+    "learners": "Yang belajar"
+  },
+  "funnel": {
+    "title": "Funnel setelah daftar",
+    "hint": "Pendaftar periode ini · perilaku sesudahnya",
+    "signed_up": "Daftar",
+    "made_deck": "Buat/tambah dek",
+    "first_learning": "Belajar pertama",
+    "returned_later": "Kembali di hari lain",
+    "learned_after_7d": "Masih belajar setelah 7 hari",
+    "checkout_started": "Mulai bayar",
+    "paid": "Sudah bayar",
+    "median": "Median daftar → belajar pertama: {{value}} menit"
+  },
+  "features": {
+    "title": "Penggunaan fitur",
+    "feature": "Fitur",
+    "users": "Orang",
+    "events": "Kali",
+    "amount": "Volume",
+    "filterHint": "Klik untuk menampilkan hanya pengguna fitur ini"
+  },
+  "feature": {
+    "flashcard": "Flashcard",
+    "quiz": "Kuis",
+    "brain": "Game otak",
+    "ai_generate": "Buat dengan AI",
+    "learning": "Target belajar",
+    "deck_created": "Dek dibuat",
+    "content_read": "Baca artikel",
+    "visit": "Kunjungan layar"
+  },
+  "amountUnit": {
+    "flashcard": "kartu",
+    "quiz": "jawaban",
+    "brain": "percobaan",
+    "ai_generate": "kartu",
+    "learning": "percobaan"
+  },
+  "sources": {
+    "title": "Aktivasi per sumber",
+    "hint": "Pendaftar periode ini menurut sentuhan pertama (UTM, pencarian, rujukan)",
+    "source": "Sumber",
+    "signups": "Daftar",
+    "activated": "Belajar",
+    "returned": "Kembali",
+    "paid": "Bayar",
+    "landing": "Halaman pertama yang dilihat pendaftar"
+  },
+  "sourceKinds": {
+    "utm": "Iklan/UTM",
+    "search": "Pencarian",
+    "ai": "Jawaban AI",
+    "referral": "Rujukan",
+    "direct": "Langsung",
+    "unknown": "Tidak tercatat"
+  },
+  "cohorts": {
+    "title": "Retensi kohort mingguan",
+    "hint": "Per minggu daftar: persentase aktif (belajar, membuat — bukan sekadar berkunjung) di tiap minggu berikutnya",
+    "week": "Minggu daftar",
+    "size": "Jumlah"
+  },
+  "users": {
+    "title_one": "Aktivitas per orang ({{count}})",
+    "title_other": "Aktivitas per orang ({{count}})",
+    "search": "Nama atau awalan ID",
+    "allFeatures": "Semua fitur",
+    "sort": {
+      "last_active": "Aktivitas terbaru",
+      "active_days": "Hari aktif terbanyak",
+      "events": "Aktivitas terbanyak",
+      "signup": "Pendaftar terbaru"
+    },
+    "col": {
+      "name": "Nama",
+      "joined": "Daftar",
+      "source": "Sumber",
+      "lastActive": "Aktif terakhir",
+      "activeDays": "Hari aktif",
+      "flashcard": "Flashcard",
+      "quiz": "Kuis",
+      "brain": "Otak",
+      "ai": "AI",
+      "visits": "Kunjungan"
+    }
+  },
+  "panel": {
+    "title": "Aktivitas pengguna",
+    "close": "Tutup",
+    "joined": "Daftar {{date}}",
+    "last90_one": "Aktif {{count}} dari 90 hari terakhir",
+    "last90_other": "Aktif {{count}} dari 90 hari terakhir",
+    "totals": "Total per fitur",
+    "lastAt": "terakhir {{date}}",
+    "attribution": "Sentuhan pertama (asli)",
+    "timeline": "Aktivitas terbaru (maks. 200)"
+  }
+}

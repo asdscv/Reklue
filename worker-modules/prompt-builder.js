@@ -54,7 +54,12 @@ Each block has "type" and "props":
 7. **divider**
    - props: {}
 
-8. **cta** (MUST be last block)
+8. **faq** (exactly one, placed right before the cta)
+   - props: { "title": "Frequently asked questions (in the article's language)", "items": [{ "question": "A question a searcher would type", "answer": "A self-contained answer in 1-3 sentences" }] }
+   - 3 to 5 items. Draw the questions from the search intent of this topic (what people ask next), not from the headings above.
+   - Each answer must make sense on its own when quoted by a search or AI answer box. Plain text only — no markdown.
+
+9. **cta** (MUST be last block)
    - props: { "title": "CTA heading", "description": "CTA text", "buttonText": "Button label", "buttonUrl": "/auth/login" }
    - buttonUrl MUST always be "/auth/login"
 
@@ -62,6 +67,8 @@ Each block has "type" and "props":
 
 - Generate 10 to 15 blocks total
 - First block MUST be "hero", last block MUST be "cta"
+- The block right after the hero MUST be a "paragraph" whose first 1-2 sentences directly answer the topic's main question (the answer first, then context)
+- Include exactly one "faq" block (3-5 questions) immediately before the "cta"
 - Do NOT use "image", "blockquote", or "statistics" block types
 - **bold** and *italic* markdown is ONLY allowed inside "paragraph" blocks. All other block types must use plain text without any markdown formatting.
 - Mix different block types for visual variety

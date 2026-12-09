@@ -1,5 +1,8 @@
 import { Aperture, Compass, Heart, LayoutGrid, Layers, Lock, Repeat, Copy, Hash, Eye, Droplet, PlusCircle, Target, TrendingUp, type LucideIcon } from 'lucide-react'
-import { INK_COLORS, maxRowsFor, type CellInk } from '@reklue/shared/lib/brain-games'
+import {
+  INK_COLORS, maxRowsFor, mergeDocs, parseHistory, parseMeta, parseProgress, serializeHistory, serializeMeta, serializeProgress,
+  type CellInk,
+} from '@reklue/shared/lib/brain-games'
 import type { BrainStorage } from '@reklue/shared/stores/brain-store'
 import type { PlatformContext } from '@reklue/shared/hooks/useBrainRound'
 
@@ -48,54 +51,82 @@ export function boardHeight(): number {
 /** The row above a grid (badge, chip, waves, budget) with its margin: kept out of the cells' height. */
 export const BOARD_STRIP_H = 44
 
-export function brainStorageFor(userId: string): BrainStorage {
-  const key = `reeeeecall-brain:${userId}`
+function localBrainStorage(key: string, userId?: string): BrainStorage {
+  const read = (k: string) => {
+    try {
+      return localStorage.getItem(k)
+    } catch {
+      return null
+    }
+  }
+  const write = (k: string, raw: string) => {
+    try {
+      localStorage.setItem(k, raw)
+    } catch {
+      // Private mode or full storage: the session still plays, progress just is not kept.
+    }
+  }
   return {
     key,
     userId,
-    load: () => {
-      try {
-        return localStorage.getItem(key)
-      } catch {
-        return null
-      }
-    },
-    save: (raw) => {
-      try {
-        localStorage.setItem(key, raw)
-      } catch {
-        // Private mode or full storage: the session still plays, progress just is not kept.
-      }
-    },
-    loadHistory: () => {
-      try {
-        return localStorage.getItem(`${key}:history`)
-      } catch {
-        return null
-      }
-    },
-    saveHistory: (raw) => {
-      try {
-        localStorage.setItem(`${key}:history`, raw)
-      } catch {
-        // Same as progress.
-      }
-    },
-    loadMeta: () => {
-      try {
-        return localStorage.getItem(`${key}:meta`)
-      } catch {
-        return null
-      }
-    },
-    saveMeta: (raw) => {
-      try {
-        localStorage.setItem(`${key}:meta`, raw)
-      } catch {
-        // Same as progress.
-      }
-    },
+    load: () => read(key),
+    save: (raw) => write(key, raw),
+    loadHistory: () => read(`${key}:history`),
+    saveHistory: (raw) => write(`${key}:history`, raw),
+    loadMeta: () => read(`${key}:meta`),
+    saveMeta: (raw) => write(`${key}:meta`, raw),
   }
+}
+
+export function brainStorageFor(userId: string): BrainStorage {
+  return localBrainStorage(`reeeeecall-brain:${userId}`, userId)
+}
+
+/** Where a visitor without an account plays: this browser only, never synced. */
+export const GUEST_BRAIN_KEY = 'reeeeecall-brain:guest'
+export function guestBrainStorage(): BrainStorage {
+  return { ...localBrainStorage(GUEST_BRAIN_KEY), deviceOnly: true }
+}
+
+/** True when this browser holds rounds a guest played. */
+export function hasGuestBrain(): boolean {
+  const g = guestBrainStorage()
+  return parseProgress(g.load()).totalRounds > 0
+}
+
+/**
+ * The guest signed in (or up): their device record joins the account's, game by game, the same
+ * merge two devices get — so the levels reached before signing up are not lost. Runs before the
+ * account's storage is hydrated; the account's cloud copy merges in after, as usual.
+ * Returns whether anything was moved.
+ */
+export function adoptGuestBrain(userId: string): boolean {
+  const guest = guestBrainStorage()
+  const guestDocs = {
+    progress: parseProgress(guest.load()),
+    history: parseHistory(guest.loadHistory?.()),
+    meta: parseMeta(guest.loadMeta?.()),
+  }
+  if (guestDocs.progress.totalRounds <= 0) return false
+  const account = brainStorageFor(userId)
+  const raw = account.load()
+  const merged = raw
+    ? mergeDocs(
+        { progress: parseProgress(raw), history: parseHistory(account.loadHistory?.()), meta: parseMeta(account.loadMeta?.()) },
+        guestDocs,
+      )
+    : guestDocs
+  account.save(serializeProgress(merged.progress))
+  account.saveHistory?.(serializeHistory(merged.history))
+  account.saveMeta?.(serializeMeta(merged.meta))
+  for (const k of [GUEST_BRAIN_KEY, `${GUEST_BRAIN_KEY}:history`, `${GUEST_BRAIN_KEY}:meta`]) {
+    try {
+      localStorage.removeItem(k)
+    } catch {
+      // Blocked storage: nothing was kept there either.
+    }
+  }
+  return true
 }
 
 /** The account was deleted: its brain record leaves this browser too (the server row goes with the account). */

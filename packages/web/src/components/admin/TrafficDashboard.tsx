@@ -115,7 +115,7 @@ export function TrafficDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Filter label={t('classification')} value={draft.classification} options={classes} name={key => t(`classes.${key}`)} onChange={v => setDraft({ ...draft, classification: v as TrafficClass })} />
         <Filter label={t('kind')} value={draft.kind} options={kindKeys} name={key => t(`kinds.${key}`)} onChange={v => setDraft({ ...draft, kind: v as TrafficKind })} />
-        <Filter label={t('source')} value={draft.source} options={['all','direct','search','social','internal','authentication','development','other']} name={key => t(`sources.${key}`)} onChange={v => setDraft({ ...draft, source: v })} />
+        <Filter label={t('source')} value={draft.source} options={['all','direct','search','ai','social','internal','authentication','development','other']} name={key => t(`sources.${key}`)} onChange={v => setDraft({ ...draft, source: v })} />
         <Filter label={t('device')} value={draft.device} options={['all','desktop','mobile','tablet','unknown']} name={key => t(`devices.${key}`)} onChange={v => setDraft({ ...draft, device: v })} />
         <Filter label={t('environment')} value={draft.environment} options={['all','production','development','preview','unknown']} name={key => t(`environments.${key}`)} onChange={v => setDraft({ ...draft, environment: v })} />
         <label className="grid gap-1 text-xs">{t('account')}<select className={control} value={draft.account} onChange={e => setDraft({ ...draft, account: e.target.value })}><option value="">{t('classes.all')}</option>

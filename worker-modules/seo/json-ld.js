@@ -8,6 +8,11 @@ import {
   INDEXABLE_LOCALES,
 } from './constants.js'
 import { buildPublisherJsonLd, localizedUrl } from './helpers.js'
+import { APP_STORE_URL, PLAY_STORE_URL } from '../../packages/shared/lib/app-store-links.ts'
+
+// Profiles that are verifiably ours (packages/shared/lib/app-store-links.ts). Add a social profile
+// here only once it exists — an invented sameAs is worse than none.
+export const ORGANIZATION_SAME_AS = [APP_STORE_URL, PLAY_STORE_URL]
 
 export function buildOrganizationJsonLd() {
   return {
@@ -16,7 +21,7 @@ export function buildOrganizationJsonLd() {
     name: BRAND_NAME,
     url: SITE_URL,
     logo: { '@type': 'ImageObject', url: DEFAULT_OG_IMAGE, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT },
-    sameAs: [],
+    sameAs: ORGANIZATION_SAME_AS,
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer service',
@@ -33,6 +38,48 @@ export function buildWebSiteJsonLd() {
     name: BRAND_NAME,
     url: SITE_URL,
     inLanguage: INDEXABLE_LOCALES,
+    // The public sections an answer engine can cite: games, word lists, articles.
+    hasPart: [
+      { '@type': 'CollectionPage', name: 'Brain Training games', url: `${SITE_URL}/brain` },
+      { '@type': 'CollectionPage', name: 'Free English vocabulary lists', url: `${SITE_URL}/vocabulary` },
+      { '@type': 'CollectionPage', name: 'Learning Insights', url: `${SITE_URL}/insight` },
+    ],
+  }
+}
+
+/** One playable brain game. Free, in the browser, no account required. */
+export function buildBrainGameJsonLd({ name, description, url, lang }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name,
+    description,
+    url,
+    applicationCategory: 'GameApplication',
+    applicationSubCategory: 'Puzzle game',
+    genre: 'Puzzle',
+    operatingSystem: 'Web, iOS, Android',
+    browserRequirements: 'Requires JavaScript',
+    inLanguage: lang,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    image: { '@type': 'ImageObject', url: DEFAULT_OG_IMAGE, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT },
+    isPartOf: { '@type': 'WebSite', name: BRAND_NAME, url: SITE_URL },
+    publisher: buildPublisherJsonLd(),
+  }
+}
+
+/** The brain hub's list of games, in display order. */
+export function buildBrainGameListJsonLd(items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: items.map((it, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      url: it.url,
+      name: it.name,
+    })),
   }
 }
 
@@ -206,7 +253,7 @@ export function buildProfilePageJsonLd(desc, lang) {
       url: SITE_URL,
       description: desc,
       logo: DEFAULT_OG_IMAGE,
-      sameAs: [],
+      sameAs: ORGANIZATION_SAME_AS,
     },
     hasPart: [
       { '@type': 'Article', url: `${SITE_URL}/insight`, name: lang === 'ko' ? '학습 인사이트' : 'Learning Insights' },
@@ -233,5 +280,25 @@ export function buildDatasetJsonLd(listing, listingId, lang) {
     datePublished: listing.created_at,
     inLanguage: lang,
     isAccessibleForFree: true,
+  }
+}
+
+/**
+ * A word list as a glossary: each word with its meaning. Answer engines read DefinedTerm pairs as
+ * «X means Y» facts they can quote with the page as the source (GEO).
+ */
+export function buildDefinedTermSetJsonLd({ name, url, inLanguage, rows }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTermSet',
+    name,
+    url,
+    ...(inLanguage ? { inLanguage } : {}),
+    hasDefinedTerm: rows.slice(0, 50).map((r) => ({
+      '@type': 'DefinedTerm',
+      name: r.term,
+      description: r.meaning,
+      inDefinedTermSet: url,
+    })),
   }
 }

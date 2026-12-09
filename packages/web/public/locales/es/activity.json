@@ -1,0 +1,134 @@
+{
+  "title": "Actividad",
+  "subtitle": "Lo que hacen realmente las personas registradas: uso por función, embudo tras el registro, activación por fuente, cohortes semanales y cronologías.",
+  "days_one": "{{count}} día",
+  "days_other": "{{count}} días",
+  "includeInternal": "Incluir internos",
+  "refresh": "Actualizar",
+  "loading": "Cargando…",
+  "loadFailed": "No se pudo cargar.",
+  "empty": "No hay registros en este período.",
+  "never": "Nunca",
+  "today": "Hoy",
+  "daysAgo_one": "hace {{count}} día",
+  "daysAgo_other": "hace {{count}} días",
+  "internal": "interno",
+  "cardsShort": " tarjetas",
+  "prev": "Anterior",
+  "next": "Siguiente",
+  "summary": {
+    "activeUsers": "Usuarios activos",
+    "activeUsersHint": "Hicieron algo con sesión iniciada",
+    "learners": "Aprendieron",
+    "learnersHint": "Tarjetas, quiz, juegos mentales, metas, IA",
+    "signups": "Registros nuevos",
+    "activation": "Primer estudio tras registrarse",
+    "activationHint": "{{activated}} de {{signups}}",
+    "avgActiveDays": "Días activos promedio",
+    "avgActiveDaysHint": "Entre quienes estuvieron activos",
+    "dormant": "Inactivos 30 días",
+    "dormantHint": "Registrados hace 30+ días, sin estudiar en 30 días (de {{total}})"
+  },
+  "daily": {
+    "title": "Actividad diaria",
+    "signups": "Registros",
+    "active": "Activos",
+    "learners": "Aprendieron"
+  },
+  "funnel": {
+    "title": "Embudo tras el registro",
+    "hint": "Registrados en este período · su conducta desde entonces",
+    "signed_up": "Registro",
+    "made_deck": "Creó o añadió un mazo",
+    "first_learning": "Primer estudio",
+    "returned_later": "Volvió otro día",
+    "learned_after_7d": "Sigue estudiando tras 7 días",
+    "checkout_started": "Inició pago",
+    "paid": "Pagó",
+    "median": "Mediana registro → primer estudio: {{value}} min"
+  },
+  "features": {
+    "title": "Uso por función",
+    "feature": "Función",
+    "users": "Personas",
+    "events": "Veces",
+    "amount": "Volumen",
+    "filterHint": "Haz clic para ver solo quienes la usaron"
+  },
+  "feature": {
+    "flashcard": "Tarjetas",
+    "quiz": "Quiz",
+    "brain": "Juegos mentales",
+    "ai_generate": "Generación IA",
+    "learning": "Metas de estudio",
+    "deck_created": "Mazo creado",
+    "content_read": "Artículo leído",
+    "visit": "Visita"
+  },
+  "amountUnit": {
+    "flashcard": "tarjetas",
+    "quiz": "respuestas",
+    "brain": "intentos",
+    "ai_generate": "tarjetas",
+    "learning": "intentos"
+  },
+  "sources": {
+    "title": "Activación por fuente",
+    "hint": "Registros del período según primer contacto (UTM, búsqueda, referencia)",
+    "source": "Fuente",
+    "signups": "Registros",
+    "activated": "Estudiaron",
+    "returned": "Volvieron",
+    "paid": "Pagaron",
+    "landing": "Primera página vista"
+  },
+  "sourceKinds": {
+    "utm": "Anuncios/UTM",
+    "search": "Búsqueda",
+    "ai": "Respuesta de IA",
+    "referral": "Referencia",
+    "direct": "Directo",
+    "unknown": "Sin registro"
+  },
+  "cohorts": {
+    "title": "Retención por cohorte semanal",
+    "hint": "Por semana de registro: % activo (estudiar, crear; no solo visitar) en cada semana posterior",
+    "week": "Semana de registro",
+    "size": "Tamaño"
+  },
+  "users": {
+    "title_one": "Actividad por persona ({{count}})",
+    "title_other": "Actividad por persona ({{count}})",
+    "search": "Nombre o inicio del ID",
+    "allFeatures": "Todas las funciones",
+    "sort": {
+      "last_active": "Actividad más reciente",
+      "active_days": "Más días activos",
+      "events": "Más actividad",
+      "signup": "Registros más nuevos"
+    },
+    "col": {
+      "name": "Nombre",
+      "joined": "Registro",
+      "source": "Fuente",
+      "lastActive": "Última actividad",
+      "activeDays": "Días activos",
+      "flashcard": "Tarjetas",
+      "quiz": "Quiz",
+      "brain": "Mental",
+      "ai": "IA",
+      "visits": "Visitas"
+    }
+  },
+  "panel": {
+    "title": "Actividad del usuario",
+    "close": "Cerrar",
+    "joined": "Registro {{date}}",
+    "last90_one": "Activo {{count}} de los últimos 90 días",
+    "last90_other": "Activo {{count}} de los últimos 90 días",
+    "totals": "Total por función",
+    "lastAt": "último {{date}}",
+    "attribution": "Primer contacto (original)",
+    "timeline": "Actividad reciente (hasta 200)"
+  }
+}

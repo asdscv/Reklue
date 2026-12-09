@@ -1,0 +1,134 @@
+{
+  "title": "Phân tích hoạt động",
+  "subtitle": "Người đã đăng ký thực sự làm gì — dùng theo tính năng, phễu sau đăng ký, kích hoạt theo nguồn, nhóm theo tuần, dòng thời gian từng người.",
+  "days_one": "{{count}} ngày",
+  "days_other": "{{count}} ngày",
+  "includeInternal": "Gồm tài khoản nội bộ",
+  "refresh": "Làm mới",
+  "loading": "Đang tải…",
+  "loadFailed": "Không tải được.",
+  "empty": "Không có dữ liệu trong khoảng này.",
+  "never": "Chưa có",
+  "today": "Hôm nay",
+  "daysAgo_one": "{{count}} ngày trước",
+  "daysAgo_other": "{{count}} ngày trước",
+  "internal": "nội bộ",
+  "cardsShort": " thẻ",
+  "prev": "Trước",
+  "next": "Sau",
+  "summary": {
+    "activeUsers": "Người dùng hoạt động",
+    "activeUsersHint": "Làm bất cứ gì khi đã đăng nhập",
+    "learners": "Người học",
+    "learnersHint": "Thẻ, quiz, trò chơi trí não, mục tiêu, AI",
+    "signups": "Đăng ký mới",
+    "activation": "Học lần đầu sau đăng ký",
+    "activationHint": "{{activated}}/{{signups}}",
+    "avgActiveDays": "Ngày hoạt động TB",
+    "avgActiveDaysHint": "Chỉ tính người có hoạt động",
+    "dormant": "Ngủ đông 30 ngày",
+    "dormantHint": "Đăng ký trên 30 ngày, 30 ngày không học (trên {{total}})"
+  },
+  "daily": {
+    "title": "Hoạt động theo ngày",
+    "signups": "Đăng ký",
+    "active": "Hoạt động",
+    "learners": "Người học"
+  },
+  "funnel": {
+    "title": "Phễu sau đăng ký",
+    "hint": "Người đăng ký trong kỳ · hành vi sau đó",
+    "signed_up": "Đăng ký",
+    "made_deck": "Tạo/thêm bộ thẻ",
+    "first_learning": "Học lần đầu",
+    "returned_later": "Quay lại ngày khác",
+    "learned_after_7d": "Vẫn học sau 7 ngày",
+    "checkout_started": "Bắt đầu thanh toán",
+    "paid": "Đã thanh toán",
+    "median": "Trung vị đăng ký → học lần đầu: {{value}} phút"
+  },
+  "features": {
+    "title": "Dùng theo tính năng",
+    "feature": "Tính năng",
+    "users": "Người",
+    "events": "Lần",
+    "amount": "Khối lượng",
+    "filterHint": "Bấm để chỉ xem người dùng tính năng này"
+  },
+  "feature": {
+    "flashcard": "Thẻ ghi nhớ",
+    "quiz": "Quiz",
+    "brain": "Trò chơi trí não",
+    "ai_generate": "Tạo bằng AI",
+    "learning": "Mục tiêu học",
+    "deck_created": "Tạo bộ thẻ",
+    "content_read": "Đọc bài",
+    "visit": "Truy cập màn hình"
+  },
+  "amountUnit": {
+    "flashcard": "thẻ",
+    "quiz": "câu",
+    "brain": "lượt",
+    "ai_generate": "thẻ",
+    "learning": "lượt"
+  },
+  "sources": {
+    "title": "Kích hoạt theo nguồn",
+    "hint": "Người đăng ký trong kỳ theo điểm chạm đầu (UTM, tìm kiếm, giới thiệu)",
+    "source": "Nguồn",
+    "signups": "Đăng ký",
+    "activated": "Đã học",
+    "returned": "Quay lại",
+    "paid": "Thanh toán",
+    "landing": "Trang đầu tiên người đăng ký thấy"
+  },
+  "sourceKinds": {
+    "utm": "Quảng cáo/UTM",
+    "search": "Tìm kiếm",
+    "ai": "Câu trả lời AI",
+    "referral": "Giới thiệu",
+    "direct": "Trực tiếp",
+    "unknown": "Không có dữ liệu"
+  },
+  "cohorts": {
+    "title": "Giữ chân theo nhóm tuần",
+    "hint": "Theo tuần đăng ký: tỉ lệ có hoạt động (học, tạo — không chỉ truy cập) ở mỗi tuần sau",
+    "week": "Tuần đăng ký",
+    "size": "Số người"
+  },
+  "users": {
+    "title_one": "Hoạt động từng người ({{count}})",
+    "title_other": "Hoạt động từng người ({{count}})",
+    "search": "Tên hoặc đầu ID",
+    "allFeatures": "Mọi tính năng",
+    "sort": {
+      "last_active": "Hoạt động gần nhất",
+      "active_days": "Nhiều ngày hoạt động nhất",
+      "events": "Hoạt động nhiều nhất",
+      "signup": "Đăng ký mới nhất"
+    },
+    "col": {
+      "name": "Tên",
+      "joined": "Ngày đăng ký",
+      "source": "Nguồn",
+      "lastActive": "Hoạt động cuối",
+      "activeDays": "Ngày hoạt động",
+      "flashcard": "Thẻ",
+      "quiz": "Quiz",
+      "brain": "Trí não",
+      "ai": "AI",
+      "visits": "Truy cập"
+    }
+  },
+  "panel": {
+    "title": "Hoạt động người dùng",
+    "close": "Đóng",
+    "joined": "Đăng ký {{date}}",
+    "last90_one": "Hoạt động {{count}}/90 ngày gần đây",
+    "last90_other": "Hoạt động {{count}}/90 ngày gần đây",
+    "totals": "Tổng theo tính năng",
+    "lastAt": "lần cuối {{date}}",
+    "attribution": "Điểm chạm đầu (gốc)",
+    "timeline": "Hoạt động gần đây (tối đa 200)"
+  }
+}

@@ -805,5 +805,43 @@
     "suggest": "Beberapa ronde terakhirmu cepat berakhir. Mau tambah waktu?",
     "turnOn": "Aktifkan waktu 1,5×",
     "on": "Waktu tambahan aktif"
+  },
+  "nudge": {
+    "close": "Tutup",
+    "keepPlaying": "Lanjut main",
+    "later": "Nanti",
+    "summaryLink": "Pakai fokus ini untuk belajar kata",
+    "learn": {
+      "title": "Otak sudah panas — hafalkan beberapa kata?",
+      "body": "Gunakan fokus yang baru terbangun untuk mengulang. Hanya kartu hari ini, sekitar 2–3 menit.",
+      "bodyGuest": "Hafalkan 10 kata dari dek resmi tanpa daftar, sekitar 2 menit.",
+      "memberCta": "Mulai ulasan hari ini",
+      "guestCta": "Hafalkan 10 kata tanpa daftar",
+      "signupLink": "Daftar gratis untuk menyimpan game dan belajar"
+    },
+    "save": {
+      "title_one": "Rekor {{count}} ronde hanya ada di browser ini",
+      "title_other": "Rekor {{count}} ronde hanya ada di browser ini",
+      "body": "Daftar sekarang, level dan rekormu pindah utuh ke akunmu dan bisa dilanjutkan di perangkat mana pun.",
+      "cta": "Daftar gratis dan simpan rekor"
+    },
+    "card": {
+      "title": "Setelah main: belajar kata",
+      "body": "Fokusmu sedang tinggi — saat yang pas untuk menghafal. Lanjut ke ulasan hari ini.",
+      "bodyGuest": "Hafalkan 10 kata dari dek resmi — JLPT, TOEIC, dan lainnya. Tanpa daftar.",
+      "cta": "Ke ulasan",
+      "ctaGuest": "Hafalkan 10 kata"
+    }
+  },
+  "guest": {
+    "title": "Bermain tanpa akun",
+    "body": "Ke-13 game terbuka. Rekormu disimpan di browser ini.",
+    "bodyPlayed_one": "Rekor {{count}} ronde hanya ada di browser ini. Daftar agar pindah ke akunmu.",
+    "bodyPlayed_other": "Rekor {{count}} ronde hanya ada di browser ini. Daftar agar pindah ke akunmu.",
+    "cta": "Daftar gratis"
+  },
+  "seo": {
+    "homeDescription": "13 game otak gratis tanpa daftar — tabel Schulte, Stroop, ingat posisi, tebak kode, labirin, dan lainnya. Kebiasaan fokus 5–20 menit sehari.",
+    "playSuffix": "Main gratis, tanpa daftar."
   }
 }

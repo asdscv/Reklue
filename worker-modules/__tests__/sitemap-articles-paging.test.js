@@ -43,8 +43,9 @@ describe('article sitemap completeness', () => {
 
   it('lists the landing and insight canonical of every indexable language separately', async () => {
     const xml = await (await handleSitemapStatic()).text()
-    // 8 landing/insight (en, ko, ja, vi) + /vocabulary + 7 language indexes + 15 exam hubs
-    expect(xml.match(/<url>/g)).toHaveLength(31)
+    // 8 landing/insight (en, ko, ja, vi) + 60 brain hub/13 games/guide (15 paths × 4)
+    // + /vocabulary + 7 language indexes + 15 exam hubs
+    expect(xml.match(/<url>/g)).toHaveLength(91)
     expect(xml).toContain('/landing?lang=ja</loc>')
     expect(xml).toContain('/insight?lang=vi</loc>')
     expect(xml).toContain('/vocabulary/toeic-800</loc>')

@@ -34,10 +34,19 @@ describe('official deck page = word list in the deck language', () => {
     expect(html).toContain('<link rel="canonical" href="https://reklue.com/d/deck-ko">')
     expect(html).toContain('hreflang="ko" href="https://reklue.com/d/deck-ko"')
     expect(html).toContain('hreflang="ja" href="https://reklue.com/d/deck-ja"')
-    expect(html).not.toContain('?lang=')
+    // The page itself has one URL (no ?lang editions); only the site menu links other pages' language editions.
+    expect(html.replace(/<header>[\s\S]*?<\/header>/, '')).not.toContain('?lang=')
+    expect(html).toContain('<header><nav aria-label="site"><a href="https://reklue.com/landing?lang=ko">Reklue</a> · <a href="https://reklue.com/brain?lang=ko">두뇌 게임</a>')
     expect((html.match(/<tr><td lang="en">/g) || []).length).toBe(50)
     expect(html).toContain('나머지 1,450개는 간격 반복으로 학습하기')
     expect(html).toContain('redirect=%2Fmarketplace%2Fdeck-ko')
+    // The no-account trial and the glossary structured data (word → meaning facts for answer engines).
+    expect(html).toContain('href="https://reklue.com/d/deck-ko?study=1">가입 없이 10개 외워보기</a>')
+    const lds = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))
+    const terms = lds.find((ld) => ld['@type'] === 'DefinedTermSet')
+    expect(terms.url).toBe('https://reklue.com/d/deck-ko')
+    expect(terms.hasDefinedTerm).toHaveLength(50)
+    expect(terms.hasDefinedTerm[0]).toMatchObject({ '@type': 'DefinedTerm', name: 'word0', description: '뜻0' })
   })
 
   it('escapes card text', async () => {
@@ -45,6 +54,25 @@ describe('official deck page = word list in the deck language', () => {
     const html = await (await handleListingBotRequest('deck-ko', new URL('https://reklue.com/d/deck-ko'), env)).text()
     expect(html).toContain('Example 0 &lt;b&gt;.')
     expect(html).not.toContain('Example 0 <b>.')
+  })
+
+  it('serves Japanese words and links their English translations from the Korean edition', async () => {
+    stubPreview(official({
+      title: 'JLPT N5 일본어 기초 동사 (일본어 → 한국어)', category: 'beginner', card_count: 60,
+      tags: ['source:ja', 'target:ko', 'learning_language:ja', 'level:jlpt-n5-verbs'],
+      siblings: [{ id: 'deck-en', native_language: 'en' }],
+      sample_fields: [{ field_values: {
+        front: '行く', reading: 'いく', back: '가다',
+        example_front: '明日、学校へ行きます。', example_back: '내일 학교에 가요.',
+      } }],
+    }))
+    const html = await (await handleListingBotRequest('deck-ko', new URL('https://reklue.com/d/deck-ko'), env)).text()
+    expect(html).toContain('<td lang="ja"><strong>行く（いく）</strong></td>')
+    expect(html).toContain('<span lang="ja">明日、学校へ行きます。</span>')
+    expect(html).toContain('내일 학교에 가요.')
+    expect(html).toContain('<link rel="alternate" hreflang="en" href="https://reklue.com/d/deck-en">')
+    expect(html).toContain('<a href="https://reklue.com/d/deck-en" hreflang="en" lang="en">English</a>')
+    expect(html.indexOf('60장 모두 무료로 학습하기')).toBeLessThan(html.indexOf('<table>'))
   })
 
   it('keeps the old layout for decks published by users', async () => {

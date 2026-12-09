@@ -1,0 +1,134 @@
+{
+  "title": "利用分析",
+  "subtitle": "登録した人が実際に何をしているか — 機能別利用、登録後ファネル、流入元別の定着、週次コホート、個人別タイムライン。",
+  "days_one": "{{count}}日",
+  "days_other": "{{count}}日",
+  "includeInternal": "運営を含める",
+  "refresh": "更新",
+  "loading": "読み込み中…",
+  "loadFailed": "読み込めませんでした。",
+  "empty": "この期間の記録はありません。",
+  "never": "なし",
+  "today": "今日",
+  "daysAgo_one": "{{count}}日前",
+  "daysAgo_other": "{{count}}日前",
+  "internal": "運営",
+  "cardsShort": "枚",
+  "prev": "前へ",
+  "next": "次へ",
+  "summary": {
+    "activeUsers": "アクティブユーザー",
+    "activeUsersHint": "ログイン中に何かをした人",
+    "learners": "学習した人",
+    "learnersHint": "フラッシュカード・クイズ・脳トレ・学習目標・AI生成",
+    "signups": "新規登録",
+    "activation": "登録後の初学習",
+    "activationHint": "{{signups}}人中{{activated}}人",
+    "avgActiveDays": "平均活動日数",
+    "avgActiveDaysHint": "期間内に活動した人のみ",
+    "dormant": "30日休眠",
+    "dormantHint": "登録30日以上で30日間学習なし（全{{total}}人）"
+  },
+  "daily": {
+    "title": "日別活動",
+    "signups": "登録",
+    "active": "アクティブ",
+    "learners": "学習した人"
+  },
+  "funnel": {
+    "title": "登録後ファネル",
+    "hint": "この期間の登録者・その後の行動",
+    "signed_up": "登録",
+    "made_deck": "デッキ作成/追加",
+    "first_learning": "初学習",
+    "returned_later": "別の日に再訪",
+    "learned_after_7d": "7日後も学習",
+    "checkout_started": "決済開始",
+    "paid": "決済完了",
+    "median": "登録→初学習の中央値 {{value}}分"
+  },
+  "features": {
+    "title": "機能別利用",
+    "feature": "機能",
+    "users": "人数",
+    "events": "回数",
+    "amount": "量",
+    "filterHint": "クリックでこの機能を使った人だけ表示"
+  },
+  "feature": {
+    "flashcard": "フラッシュカード",
+    "quiz": "クイズ",
+    "brain": "脳トレ",
+    "ai_generate": "AI生成",
+    "learning": "学習目標",
+    "deck_created": "デッキ作成",
+    "content_read": "記事閲覧",
+    "visit": "画面訪問"
+  },
+  "amountUnit": {
+    "flashcard": "枚",
+    "quiz": "問",
+    "brain": "試行",
+    "ai_generate": "枚",
+    "learning": "試行"
+  },
+  "sources": {
+    "title": "流入元別の定着",
+    "hint": "初回接点（UTM・検索・紹介）別のこの期間の登録者",
+    "source": "流入元",
+    "signups": "登録",
+    "activated": "初学習",
+    "returned": "再訪",
+    "paid": "決済",
+    "landing": "登録者が最初に見たページ"
+  },
+  "sourceKinds": {
+    "utm": "広告/UTM",
+    "search": "検索",
+    "ai": "AI回答",
+    "referral": "紹介リンク",
+    "direct": "直接",
+    "unknown": "記録なし"
+  },
+  "cohorts": {
+    "title": "週次コホート継続率",
+    "hint": "登録週ごとに、その後の各週に学習・作成など活動があった割合（訪問のみは除く）",
+    "week": "登録週",
+    "size": "人数"
+  },
+  "users": {
+    "title_one": "個人別活動（{{count}}人）",
+    "title_other": "個人別活動（{{count}}人）",
+    "search": "名前またはIDの先頭",
+    "allFeatures": "すべての機能",
+    "sort": {
+      "last_active": "最近の活動順",
+      "active_days": "活動日数順",
+      "events": "活動量順",
+      "signup": "新しい登録順"
+    },
+    "col": {
+      "name": "名前",
+      "joined": "登録日",
+      "source": "流入元",
+      "lastActive": "最終活動",
+      "activeDays": "活動日数",
+      "flashcard": "フラッシュカード",
+      "quiz": "クイズ",
+      "brain": "脳トレ",
+      "ai": "AI",
+      "visits": "訪問"
+    }
+  },
+  "panel": {
+    "title": "ユーザー活動",
+    "close": "閉じる",
+    "joined": "{{date}} 登録",
+    "last90_one": "直近90日中{{count}}日活動",
+    "last90_other": "直近90日中{{count}}日活動",
+    "totals": "機能別累計",
+    "lastAt": "最終 {{date}}",
+    "attribution": "初回接点の原本",
+    "timeline": "最近の活動（最大200件）"
+  }
+}

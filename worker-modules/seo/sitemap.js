@@ -4,6 +4,8 @@ import { VOCAB_HUBS, VOCAB_INDEX_PATH, vocabHubPath, vocabLanguageIndexPath } fr
 import { DECK_NATIVE_LANGUAGES } from '../../packages/shared/lib/official-deck-family.ts'
 import { escapeHtml, getSupabaseRestUrl, getSupabaseAnonKey, localizedUrl } from './helpers.js'
 import { isIndexable } from '../locale-policy.js'
+import { brainSeoPaths } from './brain-pages.js'
+import { GUIDE_PATH } from './handlers/guide.js'
 
 const URLSET_HEADER = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -36,9 +38,17 @@ export async function handleSitemap() {
   return xmlResponse(xml)
 }
 
+/** Every URL /sitemap-static.xml lists — also what the cron tells IndexNow about when it changes. */
+export function staticSitemapUrls() {
+  const localized = ['/landing', '/insight', ...brainSeoPaths(), GUIDE_PATH].flatMap((path) => INDEXABLE_LOCALES.map((locale) => localizedUrl(path, locale)))
+  const vocabulary = [VOCAB_INDEX_PATH, ...DECK_NATIVE_LANGUAGES.map(vocabLanguageIndexPath), ...VOCAB_HUBS.map(vocabHubPath)].map((path) => `${SITE_URL}${path}`)
+  return [...localized, ...vocabulary]
+}
+
 // Static pages — /sitemap-static.xml
 export async function handleSitemapStatic() {
-  const entries = ['/landing', '/insight'].flatMap((path) => INDEXABLE_LOCALES.map((locale) => `  <url>
+  // Pages with a crawler edition in every indexable locale (?lang=xx).
+  const entries = ['/landing', '/insight', ...brainSeoPaths(), GUIDE_PATH].flatMap((path) => INDEXABLE_LOCALES.map((locale) => `  <url>
     <loc>${escapeHtml(localizedUrl(path, locale))}</loc>
 ${INDEXABLE_LOCALES.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${escapeHtml(localizedUrl(path, l))}"/>`).join('\n')}
     <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${path}"/>
