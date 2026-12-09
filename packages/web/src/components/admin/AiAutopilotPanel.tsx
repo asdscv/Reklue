@@ -9,7 +9,7 @@ interface Route {
 }
 interface LogRow { id: number; at: string; purpose: string; provider: string; from_model: string | null; to_model: string; actor: 'auto' | 'admin'; reason: string }
 interface Candidate {
-  purpose: 'text' | 'vision'; provider: string; model: string; reason: 'pricier' | 'unpriced'
+  purpose: 'text' | 'vision'; provider: string; model: string; reason: 'pricier' | 'unpriced' | 'cheaper'
   price: { in: number; out: number } | null; current_model: string | null; current_price: { in: number; out: number } | null
   status: 'pending' | 'approved' | 'rejected' | 'applied' | 'failed' | 'superseded'; first_seen: string; note: string | null
 }
@@ -134,6 +134,7 @@ export function AiAutopilotPanel() {
                             pct: Math.round(((c.price.in * 0.75 + c.price.out * 0.25) / (c.current_price.in * 0.75 + c.current_price.out * 0.25) - 1) * 100) })
                         : t('autopilot.unpricedHint')}
                     </p>
+                    {c.reason === 'cheaper' && <p className="text-xs text-muted-foreground">{t('autopilot.cheaperHint')}</p>}
                     {c.note && <p className="text-xs text-muted-foreground">{c.note}</p>}
                   </li>
                 ))}

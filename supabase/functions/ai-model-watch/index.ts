@@ -59,23 +59,32 @@ async function listModels(baseUrl: string, apiKey: string): Promise<string[]> {
 
 const ENV = (k: string) => Deno.env.get(k) ?? undefined
 
-/** OpenRouter's public catalogue: list prices for models our own table has not priced yet. */
-async function openrouterPrices(provider: string, models: string[]): Promise<Record<string, Price>> {
+/**
+ * OpenRouter's public catalogue: list prices for models our own table has not priced yet, and
+ * every listed model's input modalities (image reading must stay on models that take images).
+ */
+async function openrouterCatalogue(provider: string, models: string[], priced: Record<string, Price>):
+  Promise<{ prices: Record<string, Price>; modalities: Record<string, string[]> }> {
+  const out = { prices: {} as Record<string, Price>, modalities: {} as Record<string, string[]> }
   try {
     const res = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(20_000) })
-    if (!res.ok) return {}
-    const body = await res.json() as { data?: Array<{ id?: string; pricing?: { prompt?: unknown; completion?: unknown } }> }
-    const byId = new Map((body.data ?? []).map((m) => [m.id ?? '', m.pricing]))
-    const out: Record<string, Price> = {}
+    if (!res.ok) return out
+    const body = await res.json() as { data?: Array<{ id?: string; pricing?: { prompt?: unknown; completion?: unknown }; architecture?: { input_modalities?: string[] } }> }
+    const byId = new Map((body.data ?? []).map((m) => [m.id ?? '', m]))
     for (const m of models) {
       const id = openrouterId(provider, m)
-      const p = id ? priceFromOpenrouter(byId.get(id)) : null
-      if (p) out[m] = p
+      const entry = id ? byId.get(id) : undefined
+      if (!entry) continue
+      if (Array.isArray(entry.architecture?.input_modalities)) out.modalities[m] = entry.architecture!.input_modalities!
+      if (!priced[m]) {
+        const p = priceFromOpenrouter(entry.pricing)
+        if (p) out.prices[m] = p
+      }
     }
-    return out
   } catch {
-    return {}
+    // The catalogue is a convenience: without it nothing new is priced, and nothing breaks.
   }
+  return out
 }
 
 /**
@@ -149,13 +158,19 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
     }
 
     const def = PROVIDERS[provider]
-    const listPrices = await openrouterPrices(provider, live.filter((m) => !prices[m]))
-    // Missing from the list is not the same as gone — providers rename and keep the old name
-    // answering. Ask the model itself before treating it as retired.
-    const currentAnswers = live.includes(current.model)
-      ? undefined
-      : (await smoke(purpose, base.baseUrl, base.apiKey, current.model, def?.reasoningEffort)) === null
-    const plan = planRoute({ current, live, prices, listPrices, maxIncreasePct: settings.max_price_increase_pct, currentAnswers })
+    const { prices: listPrices, modalities } = await openrouterCatalogue(provider, live, prices)
+    // The daily health check: the model in use gets the same live check a candidate does. Missing
+    // from the list is not the same as gone (providers rename and keep the old name answering), and
+    // listed is not the same as usable (Google lists gemini-2.5-flash-lite but refuses it to new
+    // users) — so the model itself is asked, every day.
+    const health = await smoke(purpose, base.baseUrl, base.apiKey, current.model, def?.reasoningEffort)
+    if (health && live.includes(current.model)) {
+      report.problems.push({ purpose, provider, error: `the current model ${current.model} failed today's live check — ${health}` })
+    }
+    const currentAnswers = live.includes(current.model) ? undefined : health === null
+    const plan = planRoute({
+      current, live, prices, listPrices, maxIncreasePct: settings.max_price_increase_pct, currentAnswers, purpose, modalities,
+    })
     for (const m of plan.irrelevant) {
       if (!irrelevant.has(provider)) irrelevant.set(provider, new Set())
       irrelevant.get(provider)!.add(m)
@@ -169,7 +184,7 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
     }
 
     // Requests: newer models it will not take by itself. Recorded every day, asked once (mig 296).
-    const askable = plan.pending.filter((p) => p.reason === 'pricier' || p.reason === 'unpriced')
+    const askable = [...plan.pending.filter((p) => p.reason === 'pricier' || p.reason === 'unpriced'), ...plan.cheaper]
     if (askable.length) {
       const { data: fresh, error } = await supabase.rpc('record_ai_model_candidates', {
         p_purpose: purpose, p_provider: provider,

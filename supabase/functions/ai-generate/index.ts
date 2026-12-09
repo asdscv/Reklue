@@ -667,7 +667,12 @@ async function generate(
       // down for the rest of the day — quiz generation, card generation, the paid
       // explanation — while a model that worked sat one entry further along.
       const isFallback = i > 0
-      if (!dailyExhausted && !modelGone && !isFallback) throw e
+      // Image reading runs on the cheapest model that passed the live check (gemma-4-26b since
+      // 2026-12-09), which is less proven than the text chain. When it fails for any reason but a
+      // bad key, the next model reads the image instead of the learner seeing an error. Text
+      // keeps the narrower rule: its fallback is the 2x-priced tier.
+      const imageWalk = !!imageUrls?.length && !msg.startsWith('PROVIDER_AUTH')
+      if (!dailyExhausted && !modelGone && !imageWalk && !isFallback) throw e
       if (isFallback) console.warn(`[ai-generate] fallback ${m.model} failed: ${msg.slice(0, 120)}`)
     }
   }

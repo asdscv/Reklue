@@ -101,7 +101,10 @@ describe('prices and the live check', () => {
     expect(smokeRequest('text', 'm', 'none')).toMatchObject({ model: 'm', response_format: { type: 'json_object' }, reasoning_effort: 'none' })
     expect(smokePassed('text', '{"sum": 5}')).toBe(true)
     expect(smokePassed('text', '{"sum": 6}')).toBe(false)
-    expect(smokePassed('vision', '```json\n{"color":"Red"}\n```')).toBe(true)
+    expect(smokePassed('vision', '```json\n{"color":"Red","number":47}\n```')).toBe(true)
+    // Seeing the colour is not enough — it has to read the number written on the card.
+    expect(smokePassed('vision', '{"color":"red","number":41}')).toBe(false)
+    expect(smokePassed('vision', '{"color":"red"}')).toBe(false)
     expect(smokePassed('vision', 'not json')).toBe(false)
   })
 })
@@ -168,5 +171,37 @@ describe('tidy (no switch)', () => {
     })
     expect(plan.action).toBe('keep')
     expect(plan.tidy).toEqual(['gemini-flash-lite-latest'])
+  })
+})
+
+describe('image reading on gemma, cheaper options (production 2026-12-09)', () => {
+  const gemma = { in: 90000, out: 270000 }
+  const live = ['gemma-4-26b-a4b-it', 'gemma-4-31b-it', 'gemma-5-26b-a4b-it', 'gemini-3.1-flash-lite', 'gemma-6-2b-it', 'gemini-3.5-flash-lite-tts']
+  const current = { model: 'gemma-4-26b-a4b-it', fallbacks: ['gemini-3.1-flash-lite'], pinned: false }
+
+  it('gemma is a normal family now: a newer 26b-a4b at a similar price is taken automatically', () => {
+    const plan = planRoute({ current, live, prices: { 'gemma-4-26b-a4b-it': gemma, 'gemini-3.1-flash-lite': lite },
+      listPrices: { 'gemma-5-26b-a4b-it': { in: 100000, out: 300000 } }, maxIncreasePct: 30, purpose: 'vision' })
+    expect(plan.action).toBe('upgrade')
+    expect(plan.eligible[0].model).toBe('gemma-5-26b-a4b-it')
+  })
+
+  it('asks about a cheaper model from another family only when it can read images', () => {
+    const listPrices = { 'gemma-6-2b-it': { in: 20000, out: 40000 }, 'gemma-4-31b-it': { in: 200000, out: 400000 } }
+    const withImage = planRoute({ current, live, prices: { 'gemma-4-26b-a4b-it': gemma, 'gemini-3.1-flash-lite': lite }, listPrices,
+      maxIncreasePct: 30, purpose: 'vision', modalities: { 'gemma-6-2b-it': ['text', 'image'] } })
+    expect(withImage.cheaper).toEqual([{ model: 'gemma-6-2b-it', reason: 'cheaper', price: { in: 20000, out: 40000 } }])
+    // Same model without image input: not offered for image reading.
+    const textOnly = planRoute({ current, live, prices: { 'gemma-4-26b-a4b-it': gemma }, listPrices,
+      maxIncreasePct: 30, purpose: 'vision', modalities: { 'gemma-6-2b-it': ['text'] } })
+    expect(textOnly.cheaper).toEqual([])
+    // Dearer ones are never «cheaper».
+    expect(withImage.cheaper.some((c) => c.model === 'gemma-4-31b-it')).toBe(false)
+  })
+
+  it('a pinned route is not offered cheaper alternatives', () => {
+    const plan = planRoute({ current: { ...current, pinned: true }, live, prices: { 'gemma-4-26b-a4b-it': gemma },
+      listPrices: { 'gemma-6-2b-it': { in: 20000, out: 40000 } }, maxIncreasePct: 30, purpose: 'vision', modalities: { 'gemma-6-2b-it': ['image'] } })
+    expect(plan.cheaper).toEqual([])
   })
 })
