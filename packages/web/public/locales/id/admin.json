@@ -566,6 +566,19 @@
       "admin": "admin"
     },
     "unacknowledged_one": "{{count}} model baru belum ditinjau (model di luar keluarga dikonfirmasi otomatis)",
-    "unacknowledged_other": "{{count}} model baru belum ditinjau (model di luar keluarga dikonfirmasi otomatis)"
+    "unacknowledged_other": "{{count}} model baru belum ditinjau (model di luar keluarga dikonfirmasi otomatis)",
+    "requests": "Permintaan persetujuan",
+    "approve": "Setujui dan terapkan",
+    "reject": "Tolak",
+    "priceChange": "harga {{from}} → {{to}} (masuk/keluar per 1 jt token, tertimbang {{pct}}%)",
+    "unpricedHint": "Harga belum diketahui, belum bisa disetujui — akan ditanyakan lagi setelah diketahui",
+    "status": {
+      "pending": "menunggu",
+      "approved": "disetujui (diterapkan)",
+      "rejected": "ditolak",
+      "applied": "diterapkan",
+      "failed": "gagal",
+      "superseded": "digantikan"
+    }
   }
 }

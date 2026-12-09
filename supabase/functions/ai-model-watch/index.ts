@@ -17,7 +17,7 @@ import {
   openrouterId, planRoute, priceFromOpenrouter, smokePassed, smokeRequest, type Price,
 } from '../_shared/ai-model-autopilot.ts'
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type' }
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info' }
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
@@ -102,13 +102,15 @@ interface AutopilotReport {
   switched: Array<{ purpose: Purpose; provider: string; from: string; to: string; reason: string }>
   decisions: Array<{ purpose: Purpose; provider: string; model: string; reason: string; price?: Price }>
   problems: Array<{ purpose: Purpose; provider: string; error: string }>
+  /** Newer models the autopilot would not take on its own, asked for the first time today (mig 296). */
+  requests: Array<{ purpose: Purpose; provider: string; model: string; reason: string; price?: Price; current: string; currentPrice?: Price }>
   acknowledged: number
 }
 
 /** Decide and apply each purpose's route from the lists just fetched (mig 295). */
 // deno-lint-ignore no-explicit-any
 async function runAutopilot(supabase: any, found: Record<string, string[]>): Promise<AutopilotReport> {
-  const report: AutopilotReport = { switched: [], decisions: [], problems: [], acknowledged: 0 }
+  const report: AutopilotReport = { switched: [], decisions: [], problems: [], requests: [], acknowledged: 0 }
   const irrelevant = new Map<string, Set<string>>()
   const relevant = new Map<string, Set<string>>()
 
@@ -160,8 +162,57 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
       report.decisions.push({ purpose, provider, model: p.model, reason: p.reason, price: p.price })
     }
 
-    const mayAct = settings.enabled || plan.action === 'retired'
+    // Requests: newer models it will not take by itself. Recorded every day, asked once (mig 296).
+    const askable = plan.pending.filter((p) => p.reason === 'pricier' || p.reason === 'unpriced')
+    if (askable.length) {
+      const { data: fresh, error } = await supabase.rpc('record_ai_model_candidates', {
+        p_purpose: purpose, p_provider: provider,
+        p_items: askable.map((p) => ({
+          model: p.model, reason: p.reason,
+          price: p.price ? { ...p.price, source: prices[p.model] ? 'table' : 'list' } : null,
+          current_model: current.model, current_price: prices[current.model] ?? null,
+        })),
+      })
+      if (error) report.problems.push({ purpose, provider, error: error.message })
+      for (const r of (fresh ?? []) as Array<{ model: string; reason: string; price: (Price & { source?: string }) | null }>) {
+        report.requests.push({ purpose, provider, model: r.model, reason: r.reason, price: r.price ?? undefined,
+          current: current.model, currentPrice: prices[current.model] })
+      }
+    }
+
     let applied = false
+    // Approved by an admin: price limit waived, live check and pricing rule still apply.
+    const { data: approvedRows } = await supabase.rpc('ai_approved_candidates', { p_purpose: purpose, p_provider: provider })
+    for (const a of (approvedRows ?? []) as Array<{ model: string; price: (Price & { source?: string }) | null }>) {
+      if (applied) break
+      const mark = (status: string, note: string) => supabase.rpc('mark_ai_model_candidate',
+        { p_purpose: purpose, p_provider: provider, p_model: a.model, p_status: status, p_note: note })
+      if (a.model === current.model) { await mark('applied', 'already the current model'); continue }
+      if (!live.includes(a.model)) { await mark('failed', `${provider} no longer lists it`); continue }
+      if (!(await smoke(purpose, base.baseUrl, base.apiKey, a.model, def?.reasoningEffort))) {
+        await mark('failed', 'failed the live check')
+        report.problems.push({ purpose, provider, error: `approved ${a.model} failed the live check` })
+        continue
+      }
+      const reason = `approved: ${a.model} approved by an admin (above the automatic price limit), live check passed`
+      const { data, error } = await supabase.rpc('apply_ai_model_route', {
+        p_purpose: purpose, p_provider: provider, p_model: a.model, p_fallbacks: plan.fallbacks(a.model),
+        p_reason: reason, p_actor: 'admin',
+        p_price: !prices[a.model] && a.price
+          ? { in: a.price.in, out: a.price.out, note: `auto: OpenRouter list price, approved ${new Date().toISOString().slice(0, 10)}` }
+          : null,
+      })
+      if (error) { await mark('failed', error.message); report.problems.push({ purpose, provider, error: error.message }); continue }
+      if (data?.applied) {
+        await mark('applied', 'applied after approval')
+        report.switched.push({ purpose, provider, from: current.model, to: a.model, reason })
+        applied = true
+      } else {
+        await mark('failed', String(data?.reason ?? 'not applied'))
+      }
+    }
+
+    const mayAct = (settings.enabled || plan.action === 'retired') && !applied
     if (mayAct && (plan.action === 'upgrade' || plan.action === 'retired')) {
       for (const e of plan.eligible) {
         if (!(await smoke(purpose, base.baseUrl, base.apiKey, e.model, def?.reasoningEffort))) {
@@ -257,9 +308,22 @@ Deno.serve(async (req) => {
     return json({ error: 'Service role or watch token required' }, 403)
   }
 
+  // A THIRD door, for the admin panel's «apply now»: a signed-in admin's own JWT. The database says
+  // whether the caller is an admin (same rule as every admin RPC); only then does the function use
+  // the service role it already holds. Anyone else falls through to the old path and is refused by
+  // `record_ai_models`.
+  let elevated = viaToken
+  if (!viaToken) {
+    const asCaller = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
+      global: { headers: { Authorization: auth } }, auth: { persistSession: false },
+    })
+    const { data: isAdmin } = await asCaller.rpc('is_admin_caller')
+    elevated = isAdmin === true
+  }
+
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
-    viaToken
+    elevated
       ? (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
       : auth.slice('Bearer '.length),
     { auth: { persistSession: false } },
@@ -293,7 +357,7 @@ Deno.serve(async (req) => {
 
   // A non-service caller recorded nothing above; the autopilot would only fail the same way.
   const autopilot = Object.keys(found).length ? await runAutopilot(supabase, found)
-    : { switched: [], decisions: [], problems: [], acknowledged: 0 }
+    : { switched: [], decisions: [], problems: [], requests: [], acknowledged: 0 }
 
   const { data: pending, error: pendingError } = await supabase.rpc('unacknowledged_ai_models')
   // A caller without the service role gets here having recorded nothing, and this is where it

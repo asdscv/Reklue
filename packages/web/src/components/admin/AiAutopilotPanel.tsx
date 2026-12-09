@@ -8,9 +8,14 @@ interface Route {
   price: { in: number; out: number } | null
 }
 interface LogRow { id: number; at: string; purpose: string; provider: string; from_model: string | null; to_model: string; actor: 'auto' | 'admin'; reason: string }
+interface Candidate {
+  purpose: 'text' | 'vision'; provider: string; model: string; reason: 'pricier' | 'unpriced'
+  price: { in: number; out: number } | null; current_model: string | null; current_price: { in: number; out: number } | null
+  status: 'pending' | 'approved' | 'rejected' | 'applied' | 'failed' | 'superseded'; first_seen: string; note: string | null
+}
 interface State {
   settings: { enabled: boolean; max_price_increase_pct: number }
-  routes: Route[]; log: LogRow[]; unacknowledged: number
+  routes: Route[]; log: LogRow[]; candidates?: Candidate[]; unacknowledged: number
 }
 
 const box = 'bg-card rounded-xl border border-border p-4 sm:p-5'
@@ -53,6 +58,20 @@ export function AiAutopilotPanel() {
     setBusy(false)
     if (e) setError(e.message); else load()
   }
+  /** Runs the daily check now (admin JWT → the function's admin door, mig 296) so an approval applies at once. */
+  const runNow = async () => {
+    const { error: e } = await supabase.functions.invoke('ai-model-watch', { body: {} })
+    if (e) setError(e.message)
+  }
+  const decide = async (c: Candidate, approve: boolean) => {
+    setBusy(true)
+    const { error: e } = await supabase.rpc('admin_decide_ai_model_candidate', {
+      p_purpose: c.purpose, p_provider: c.provider, p_model: c.model, p_approve: approve,
+    })
+    if (!e && approve) await runNow()
+    setBusy(false)
+    if (e) setError(e.message); else load()
+  }
   const unpin = async (purpose: string) => {
     setBusy(true)
     const { error: e } = await supabase.rpc('admin_unpin_ai_model_route', { p_purpose: purpose })
@@ -92,6 +111,35 @@ export function AiAutopilotPanel() {
               </div>
             ))}
           </div>
+
+          {(state.candidates ?? []).length > 0 && (
+            <div data-testid="ai-autopilot-candidates">
+              <h4 className="text-xs font-medium text-muted-foreground mb-1">{t('autopilot.requests')}</h4>
+              <ul className="space-y-2">
+                {(state.candidates ?? []).map((c) => (
+                  <li key={`${c.purpose}-${c.model}`} className="rounded-lg border border-border p-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs text-muted-foreground">{t(`autopilot.purpose.${c.purpose}`)} · {c.provider} · {t(`autopilot.status.${c.status}`)}</span>
+                      {(c.status === 'pending' || c.status === 'failed') && (
+                        <span className="flex gap-1">
+                          <button type="button" className={btn} disabled={busy || !c.price} onClick={() => decide(c, true)}>{t('autopilot.approve')}</button>
+                          <button type="button" className={btn} disabled={busy} onClick={() => decide(c, false)}>{t('autopilot.reject')}</button>
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-mono mt-1 break-all">{c.current_model ?? '?'} → <span className="font-semibold">{c.model}</span></p>
+                    <p className="text-xs text-muted-foreground">
+                      {c.price && c.current_price
+                        ? t('autopilot.priceChange', { from: `${usd(c.current_price.in)}/${usd(c.current_price.out)}`, to: `${usd(c.price.in)}/${usd(c.price.out)}`,
+                            pct: Math.round(((c.price.in * 0.75 + c.price.out * 0.25) / (c.current_price.in * 0.75 + c.current_price.out * 0.25) - 1) * 100) })
+                        : t('autopilot.unpricedHint')}
+                    </p>
+                    {c.note && <p className="text-xs text-muted-foreground">{c.note}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-end gap-2">
             <label className="grid gap-1 text-xs text-muted-foreground">
