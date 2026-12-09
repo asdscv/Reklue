@@ -537,5 +537,35 @@
   },
   "retry": "Reintentar",
   "noData": "Sin datos disponibles",
-  "loading": "Cargando..."
+  "loading": "Cargando...",
+  "autopilot": {
+    "title": "Piloto automático de modelos de IA",
+    "subtitle": "Revisa a diario la lista de modelos de cada proveedor y pasa sola a una versión más nueva de la misma familia — solo si se conoce su precio, la subida está dentro del límite y supera una prueba real. Si el modelo actual desaparece, cambia al siguiente al instante.",
+    "on": "Automático",
+    "off": "Apagado",
+    "noRoutes": "Aún sin revisar (a diario a las 09:00 KST).",
+    "purpose": {
+      "text": "Texto y corrección",
+      "vision": "Lectura de imágenes"
+    },
+    "unpin": "Desfijar",
+    "price": "entrada {{in}} · salida {{out}} / 1M tokens",
+    "fallbacks": "Respaldo",
+    "changed": "cambiado {{date}}",
+    "checked": "revisado {{date}}",
+    "maxIncrease": "Subida de precio máxima para cambios automáticos (%)",
+    "maxIncreaseHint": "Por encima, se informa sin aplicar",
+    "save": "Guardar",
+    "turnOff": "Apagar",
+    "turnOn": "Encender",
+    "invalidPct": "Introduce un entero de 0 a 500",
+    "log": "Cambios recientes",
+    "noLog": "Sin cambios todavía",
+    "actor": {
+      "auto": "auto",
+      "admin": "admin"
+    },
+    "unacknowledged_one": "{{count}} modelo nuevo sin revisar (los de otras familias se marcan solos)",
+    "unacknowledged_other": "{{count}} modelos nuevos sin revisar (los de otras familias se marcan solos)"
+  }
 }

@@ -22,7 +22,7 @@ import {
   type FieldHint,
   type GeneratedTemplateField,
 } from '../_shared/ai-prompts.ts'
-import { resolveModel, resolveModelChain, type ResolvedModel } from '../_shared/ai-providers.ts'
+import { resolveModel, resolveModelChain, routeEnv, type ModelRoute, type ResolvedModel } from '../_shared/ai-providers.ts'
 import { opsGate } from '../_shared/ops-gate.ts'
 import { buildRemediationPrompt, compareGroundingError, parseRemediationRefs, validateRemediationResult } from '../_shared/ai-remediation.ts'
 import {
@@ -109,6 +109,24 @@ function sbServiceRole() {
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   )
+}
+
+// The models the autopilot chose (mig 295), laid over the deployment's env. Read at most once a
+// minute per isolate; any failure keeps the last good answer, and with none the env alone decides
+// — exactly the behaviour before routes existed. Short timeout: this sits in front of every call.
+const ROUTE_TTL_MS = 60_000
+let routeCache: { at: number; routes: ModelRoute[] } = { at: 0, routes: [] }
+async function modelEnv(): Promise<(k: string) => string | undefined> {
+  if (Date.now() - routeCache.at > ROUTE_TTL_MS) {
+    try {
+      const { data, error } = await sbServiceRole().rpc('get_ai_model_routes').abortSignal(AbortSignal.timeout(1500))
+      if (!error && Array.isArray(data)) routeCache = { at: Date.now(), routes: data as ModelRoute[] }
+      else routeCache = { ...routeCache, at: Date.now() }
+    } catch {
+      routeCache = { ...routeCache, at: Date.now() }
+    }
+  }
+  return routeEnv(ENV, routeCache.routes)
 }
 
 // Release a RESERVED job when generation FAILS (metered billing, mig 114). Nothing
@@ -635,6 +653,10 @@ async function generate(
       lastError = e
       const msg = e instanceof Error ? e.message : ''
       const dailyExhausted = msg.startsWith('PROVIDER_LIMIT') && /PerDay|per day/i.test(msg)
+      // The model itself is gone (retired between two autopilot runs): the next one in the chain
+      // is the answer, not an error for the learner.
+      const modelGone = /^PROVIDER_FAIL:(404|400)\b/.test(msg)
+        && /not[ _-]?found|no longer available|does not exist|unknown model|invalid model|model_not_found|is not supported/i.test(msg)
       // Walk on for a daily quota — that is what the chain is for. And walk on for ANY
       // failure of a FALLBACK: those are models we chose to try after the primary was
       // already spent, so aborting on one of them throws away the remaining options.
@@ -645,7 +667,7 @@ async function generate(
       // down for the rest of the day — quiz generation, card generation, the paid
       // explanation — while a model that worked sat one entry further along.
       const isFallback = i > 0
-      if (!dailyExhausted && !isFallback) throw e
+      if (!dailyExhausted && !modelGone && !isFallback) throw e
       if (isFallback) console.warn(`[ai-generate] fallback ${m.model} failed: ${msg.slice(0, 120)}`)
     }
   }
@@ -793,8 +815,9 @@ Deno.serve(async (req) => {
     // Resolve provider+model by purpose (vision for image kinds, text otherwise).
     const purpose = (kind === 'image' || kind === 'image_deck') ? 'vision' : 'text'
     // The chain, not a single model: one model's DAILY quota must not take the feature down.
-    const chain = resolveModelChain(purpose, ENV)
-    const model = chain[0] ?? resolveModel(purpose, ENV)
+    const env = await modelEnv()
+    const chain = resolveModelChain(purpose, env)
+    const model = chain[0] ?? resolveModel(purpose, env)
     if (!model) {
       console.error('[ai-generate] no provider configured (set AI_GENERATION_PROVIDER_KEY)')
       return json({ error: 'Server not configured', code: 'AI_NOT_CONFIGURED' }, 503, cors)
@@ -1041,7 +1064,7 @@ Deno.serve(async (req) => {
       if (templates.length === 0) return json({ content: { resolved: 0 } }, 200, cors)
 
       const service = sbServiceRole()
-      const chain = resolveModelChain('text', ENV)
+      const chain = resolveModelChain('text', await modelEnv())
       let resolved = 0
       const decisions: Array<{ template: string; key: string }> = []
 

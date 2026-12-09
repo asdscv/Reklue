@@ -12,7 +12,10 @@
 //
 // Service-role only. It reads nothing about any learner and writes nothing they can see.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { PROVIDERS } from '../_shared/ai-providers.ts'
+import { PROVIDERS, providerFor, resolveModel, resolveModelChain, type Purpose } from '../_shared/ai-providers.ts'
+import {
+  openrouterId, planRoute, priceFromOpenrouter, smokePassed, smokeRequest, type Price,
+} from '../_shared/ai-model-autopilot.ts'
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type' }
 const json = (body: unknown, status = 200) =>
@@ -51,6 +54,167 @@ async function listModels(baseUrl: string, apiKey: string): Promise<string[]> {
   return (body.data ?? [])
     .map((m) => (typeof m.id === 'string' ? m.id.replace(/^models\//, '') : ''))
     .filter(Boolean)
+}
+
+
+const ENV = (k: string) => Deno.env.get(k) ?? undefined
+
+/** OpenRouter's public catalogue: list prices for models our own table has not priced yet. */
+async function openrouterPrices(provider: string, models: string[]): Promise<Record<string, Price>> {
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(20_000) })
+    if (!res.ok) return {}
+    const body = await res.json() as { data?: Array<{ id?: string; pricing?: { prompt?: unknown; completion?: unknown } }> }
+    const byId = new Map((body.data ?? []).map((m) => [m.id ?? '', m.pricing]))
+    const out: Record<string, Price> = {}
+    for (const m of models) {
+      const id = openrouterId(provider, m)
+      const p = id ? priceFromOpenrouter(byId.get(id)) : null
+      if (p) out[m] = p
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
+/** The live check: the same endpoint, key and response format a real call uses. Twice. */
+async function smoke(purpose: Purpose, baseUrl: string, apiKey: string, model: string, reasoningEffort?: string): Promise<boolean> {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(smokeRequest(purpose, model, reasoningEffort)),
+        signal: AbortSignal.timeout(45_000),
+      })
+      if (!res.ok) return false
+      const body = await res.json() as { choices?: Array<{ message?: { content?: string } }> }
+      if (!smokePassed(purpose, body.choices?.[0]?.message?.content ?? '')) return false
+    } catch {
+      return false
+    }
+  }
+  return true
+}
+
+interface AutopilotReport {
+  switched: Array<{ purpose: Purpose; provider: string; from: string; to: string; reason: string }>
+  decisions: Array<{ purpose: Purpose; provider: string; model: string; reason: string; price?: Price }>
+  problems: Array<{ purpose: Purpose; provider: string; error: string }>
+  acknowledged: number
+}
+
+/** Decide and apply each purpose's route from the lists just fetched (mig 295). */
+// deno-lint-ignore no-explicit-any
+async function runAutopilot(supabase: any, found: Record<string, string[]>): Promise<AutopilotReport> {
+  const report: AutopilotReport = { switched: [], decisions: [], problems: [], acknowledged: 0 }
+  const irrelevant = new Map<string, Set<string>>()
+  const relevant = new Map<string, Set<string>>()
+
+  for (const purpose of ['text', 'vision'] as Purpose[]) {
+    const base = resolveModel(purpose, ENV)
+    if (!base) continue
+    const provider = providerFor(purpose, ENV)
+    const live = found[provider]
+    if (!live) { report.problems.push({ purpose, provider, error: 'model list unavailable' }); continue }
+
+    const { data: state, error: stateError } = await supabase.rpc('ai_autopilot_state', { p_provider: provider })
+    if (stateError) { report.problems.push({ purpose, provider, error: stateError.message }); continue }
+    const prices = (state?.prices ?? {}) as Record<string, Price>
+    const settings = state?.settings ?? { enabled: true, max_price_increase_pct: 30 }
+    const route = ((state?.routes ?? []) as Array<{ purpose: string; provider: string; model: string; fallbacks: string[]; pinned: boolean }>)
+      .find((r) => r.purpose === purpose && r.provider === provider)
+
+    // First run: what the deployment runs today becomes the route, so nothing changes by itself.
+    const current = route ?? {
+      model: base.model,
+      fallbacks: resolveModelChain(purpose, ENV).slice(1).map((m) => m.model),
+      pinned: false,
+    }
+    if (!route) {
+      const { error } = await supabase.rpc('apply_ai_model_route', {
+        p_purpose: purpose, p_provider: provider, p_model: current.model, p_fallbacks: current.fallbacks,
+        p_reason: 'baseline: the deployment settings at the first autopilot run',
+      })
+      if (error) { report.problems.push({ purpose, provider, error: error.message }); continue }
+    }
+
+    const def = PROVIDERS[provider]
+    const listPrices = await openrouterPrices(provider, live.filter((m) => !prices[m]))
+    // Missing from the list is not the same as gone — providers rename and keep the old name
+    // answering. Ask the model itself before treating it as retired.
+    const currentAnswers = live.includes(current.model)
+      ? undefined
+      : await smoke(purpose, base.baseUrl, base.apiKey, current.model, def?.reasoningEffort)
+    const plan = planRoute({ current, live, prices, listPrices, maxIncreasePct: settings.max_price_increase_pct, currentAnswers })
+    for (const m of plan.irrelevant) {
+      if (!irrelevant.has(provider)) irrelevant.set(provider, new Set())
+      irrelevant.get(provider)!.add(m)
+    }
+    if (!relevant.has(provider)) relevant.set(provider, new Set())
+    for (const m of [current.model, ...current.fallbacks, ...plan.eligible.map((e) => e.model), ...plan.pending.map((p) => p.model)]) {
+      relevant.get(provider)!.add(m)
+    }
+    for (const p of plan.pending) {
+      report.decisions.push({ purpose, provider, model: p.model, reason: p.reason, price: p.price })
+    }
+
+    const mayAct = settings.enabled || plan.action === 'retired'
+    let applied = false
+    if (mayAct && (plan.action === 'upgrade' || plan.action === 'retired')) {
+      for (const e of plan.eligible) {
+        if (!(await smoke(purpose, base.baseUrl, base.apiKey, e.model, def?.reasoningEffort))) {
+          report.decisions.push({ purpose, provider, model: e.model, reason: 'failed live check' })
+          continue
+        }
+        const priceWord = e.priceSource === 'list' ? 'from the public list' : e.priceSource === 'carried' ? `carried from ${current.model} (renamed tier)` : 'on file'
+        const reason = plan.action === 'retired'
+          ? `retired: ${current.model} is no longer listed by ${provider} and failed the live check; ${e.model} passed, price ${priceWord}`
+          : `upgrade: newer ${provider} model in the same family, price ${priceWord}, live check passed`
+        const { data, error } = await supabase.rpc('apply_ai_model_route', {
+          p_purpose: purpose, p_provider: provider, p_model: e.model, p_fallbacks: plan.fallbacks(e.model),
+          p_reason: reason,
+          p_price: e.priceSource === 'list'
+            ? { in: e.price.in, out: e.price.out, note: `auto: OpenRouter list price ${new Date().toISOString().slice(0, 10)}` }
+            : e.priceSource === 'carried'
+              ? { in: e.price.in, out: e.price.out, note: `auto: carried from ${current.model} — renamed tier, verify against the invoice` }
+              : null,
+        })
+        if (error) { report.problems.push({ purpose, provider, error: error.message }); continue }
+        if (data?.applied) {
+          report.switched.push({ purpose, provider, from: current.model, to: e.model, reason })
+          applied = true
+        }
+        break
+      }
+    }
+    if (plan.action === 'retired_stuck' || (plan.action === 'retired' && !applied)) {
+      report.problems.push({ purpose, provider, error: `${current.model} is no longer listed and no priced replacement passed the live check` })
+    }
+    if (!applied) {
+      // Keep the model, but drop fallbacks the provider no longer lists.
+      const tidy = plan.fallbacks(current.model)
+      if (tidy.join(',') !== current.fallbacks.join(',')) {
+        const { error } = await supabase.rpc('apply_ai_model_route', {
+          p_purpose: purpose, p_provider: provider, p_model: current.model, p_fallbacks: tidy,
+          p_reason: 'tidy: fallbacks the provider no longer lists were dropped',
+        })
+        if (error) report.problems.push({ purpose, provider, error: error.message })
+      }
+    }
+  }
+
+  // Models no route will ever use (TTS, live, image generation, other tiers): acknowledged, so the
+  // daily report carries only what a person could act on.
+  for (const [provider, models] of irrelevant) {
+    const keep = relevant.get(provider) ?? new Set()
+    const ack = [...models].filter((m) => !keep.has(m))
+    if (!ack.length) continue
+    const { data } = await supabase.rpc('auto_acknowledge_ai_models', { p_provider: provider, p_models: ack })
+    report.acknowledged += Number(data ?? 0)
+  }
+  return report
 }
 
 /** Constant-time string compare. Equal lengths are checked by the caller. */
@@ -126,6 +290,10 @@ Deno.serve(async (req) => {
     }
   }
 
+  // A non-service caller recorded nothing above; the autopilot would only fail the same way.
+  const autopilot = Object.keys(found).length ? await runAutopilot(supabase, found)
+    : { switched: [], decisions: [], problems: [], acknowledged: 0 }
+
   const { data: pending, error: pendingError } = await supabase.rpc('unacknowledged_ai_models')
   // A caller without the service role gets here having recorded nothing, and this is where it
   // shows: say so plainly rather than returning an empty, successful-looking report.
@@ -137,6 +305,7 @@ Deno.serve(async (req) => {
     // Everything nobody has looked at yet, not just today's additions: a run that adds nothing
     // should still report a model that appeared last week and was never triaged.
     unacknowledged: pending ?? [],
+    autopilot,
     failures,
   }, failures.length && !Object.keys(found).length ? 502 : 200)
 })

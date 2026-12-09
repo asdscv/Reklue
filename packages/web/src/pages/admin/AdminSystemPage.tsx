@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAdminStore } from '../../stores/admin-store'
 import { AdminStatCard } from '../../components/admin/AdminStatCard'
 import { AdminErrorState } from '../../components/admin/AdminErrorState'
+import { AiAutopilotPanel } from '../../components/admin/AiAutopilotPanel'
 import { computeConversionRate } from '../../lib/admin-stats'
 import { formatUsdMicro } from '@reklue/shared/lib/ai/server-client'
 
@@ -101,6 +102,9 @@ export function AdminSystemPage() {
 
       {/* Config-ized growth levers (mig 154 setters + mig 177 read path) */}
       <GrowthLeversPanel />
+
+      {/* Which AI model each purpose runs on — moved daily by the autopilot (mig 295) */}
+      <AiAutopilotPanel />
 
       {/* System Health */}
       {healthChecks.length > 0 && (

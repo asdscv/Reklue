@@ -194,7 +194,7 @@ export function resolveModelChain(purpose: Purpose, env: EnvGetter): ResolvedMod
  * `AI_VISION_PROVIDER` falls back to the text provider when unset, so a deployment that has never
  * heard of this behaves exactly as it did.
  */
-function providerFor(purpose: Purpose, env: EnvGetter): string {
+export function providerFor(purpose: Purpose, env: EnvGetter): string {
   const text = (env('AI_GENERATION_PROVIDER') || DEFAULT_PROVIDER).trim()
   if (purpose !== 'vision') return text
   return (env('AI_VISION_PROVIDER') || text).trim()
@@ -225,4 +225,27 @@ export function resolveModel(purpose: Purpose, env: EnvGetter): ResolvedModel | 
 
   if (!apiKey || !baseUrl || !model) return null
   return { apiKey, baseUrl, model, provider, timeoutMs, reasoningEffort: def?.reasoningEffort }
+}
+
+/** A route the autopilot keeps in `ai_model_routes` (mig 295). */
+export interface ModelRoute { purpose: Purpose; provider: string; model: string; fallbacks: string[] }
+
+/**
+ * The deployment's env, with the model names the autopilot chose laid over it.
+ *
+ * Only the MODEL keys are overlaid, and only when the route is for the provider the env actually
+ * configures for that purpose — the key, base URL and provider stay the deployment's own, so a
+ * route can never send one provider's key to another, and an empty or unreachable route table
+ * means exactly the old behaviour.
+ */
+export function routeEnv(env: EnvGetter, routes: ModelRoute[]): EnvGetter {
+  const text = routes.find((r) => r.purpose === 'text' && r.provider === providerFor('text', env))
+  const vision = routes.find((r) => r.purpose === 'vision' && r.provider === providerFor('vision', env))
+  return (k: string) => {
+    if (text && k === 'AI_GENERATION_MODEL') return text.model
+    if (text && k === 'AI_GENERATION_MODEL_FALLBACKS') return text.fallbacks.join(',')
+    if (vision && k === 'AI_VISION_MODEL') return vision.model
+    if (vision && k === 'AI_VISION_MODEL_FALLBACKS') return vision.fallbacks.join(',')
+    return env(k)
+  }
 }

@@ -537,5 +537,35 @@
   },
   "retry": "Coba Lagi",
   "noData": "Tidak ada data tersedia",
-  "loading": "Memuat..."
+  "loading": "Memuat...",
+  "autopilot": {
+    "title": "Autopilot model AI",
+    "subtitle": "Setiap hari memeriksa daftar model tiap penyedia dan pindah sendiri ke versi lebih baru di keluarga yang sama — hanya jika harganya diketahui, kenaikan di bawah batas, dan lolos uji panggilan nyata. Jika model saat ini hilang, langsung pindah ke kandidat berikutnya.",
+    "on": "Otomatis",
+    "off": "Mati",
+    "noRoutes": "Belum diperiksa (setiap hari 09:00 KST).",
+    "purpose": {
+      "text": "Teks & penilaian",
+      "vision": "Membaca gambar"
+    },
+    "unpin": "Lepas sematan",
+    "price": "masuk {{in}} · keluar {{out}} / 1 jt token",
+    "fallbacks": "Cadangan",
+    "changed": "diubah {{date}}",
+    "checked": "diperiksa {{date}}",
+    "maxIncrease": "Kenaikan harga maksimum untuk pindah otomatis (%)",
+    "maxIncreaseHint": "Di atasnya hanya dilaporkan, tidak diterapkan",
+    "save": "Simpan",
+    "turnOff": "Matikan",
+    "turnOn": "Nyalakan",
+    "invalidPct": "Masukkan bilangan bulat 0 sampai 500",
+    "log": "Perubahan terbaru",
+    "noLog": "Belum ada perubahan",
+    "actor": {
+      "auto": "otomatis",
+      "admin": "admin"
+    },
+    "unacknowledged_one": "{{count}} model baru belum ditinjau (model di luar keluarga dikonfirmasi otomatis)",
+    "unacknowledged_other": "{{count}} model baru belum ditinjau (model di luar keluarga dikonfirmasi otomatis)"
+  }
 }
