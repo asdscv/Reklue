@@ -78,8 +78,13 @@ async function openrouterPrices(provider: string, models: string[]): Promise<Rec
   }
 }
 
-/** The live check: the same endpoint, key and response format a real call uses. Twice. */
-async function smoke(purpose: Purpose, baseUrl: string, apiKey: string, model: string, reasoningEffort?: string): Promise<boolean> {
+/**
+ * The live check: the same endpoint, key and response format a real call uses. Twice.
+ * Returns null when it passed, otherwise WHY — an HTTP status with the start of the provider's
+ * error, or what the model answered — so a failed check can be acted on instead of guessed at.
+ * (The first approval, gemini-2.5-flash-lite on 2026-12-09, failed with no reason recorded.)
+ */
+async function smoke(purpose: Purpose, baseUrl: string, apiKey: string, model: string, reasoningEffort?: string): Promise<string | null> {
   for (let i = 0; i < 2; i++) {
     try {
       const res = await fetch(`${baseUrl}/chat/completions`, {
@@ -88,14 +93,15 @@ async function smoke(purpose: Purpose, baseUrl: string, apiKey: string, model: s
         body: JSON.stringify(smokeRequest(purpose, model, reasoningEffort)),
         signal: AbortSignal.timeout(45_000),
       })
-      if (!res.ok) return false
+      if (!res.ok) return `HTTP ${res.status}: ${(await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200)}`
       const body = await res.json() as { choices?: Array<{ message?: { content?: string } }> }
-      if (!smokePassed(purpose, body.choices?.[0]?.message?.content ?? '')) return false
-    } catch {
-      return false
+      const content = body.choices?.[0]?.message?.content ?? ''
+      if (!smokePassed(purpose, content)) return `unexpected answer: ${content.replace(/\s+/g, ' ').slice(0, 120) || '(empty)'}`
+    } catch (e) {
+      return `request failed: ${e instanceof Error ? e.message.slice(0, 120) : String(e)}`
     }
   }
-  return true
+  return null
 }
 
 interface AutopilotReport {
@@ -148,7 +154,7 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
     // answering. Ask the model itself before treating it as retired.
     const currentAnswers = live.includes(current.model)
       ? undefined
-      : await smoke(purpose, base.baseUrl, base.apiKey, current.model, def?.reasoningEffort)
+      : (await smoke(purpose, base.baseUrl, base.apiKey, current.model, def?.reasoningEffort)) === null
     const plan = planRoute({ current, live, prices, listPrices, maxIncreasePct: settings.max_price_increase_pct, currentAnswers })
     for (const m of plan.irrelevant) {
       if (!irrelevant.has(provider)) irrelevant.set(provider, new Set())
@@ -189,12 +195,13 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
         { p_purpose: purpose, p_provider: provider, p_model: a.model, p_status: status, p_note: note })
       if (a.model === current.model) { await mark('applied', 'already the current model'); continue }
       if (!live.includes(a.model)) { await mark('failed', `${provider} no longer lists it`); continue }
-      if (!(await smoke(purpose, base.baseUrl, base.apiKey, a.model, def?.reasoningEffort))) {
-        await mark('failed', 'failed the live check')
-        report.problems.push({ purpose, provider, error: `approved ${a.model} failed the live check` })
+      const why = await smoke(purpose, base.baseUrl, base.apiKey, a.model, def?.reasoningEffort)
+      if (why) {
+        await mark('failed', `failed the live check — ${why}`)
+        report.problems.push({ purpose, provider, error: `approved ${a.model} failed the live check — ${why}` })
         continue
       }
-      const reason = `approved: ${a.model} approved by an admin (above the automatic price limit), live check passed`
+      const reason = `approved: ${a.model} approved by an admin, live check passed`
       const { data, error } = await supabase.rpc('apply_ai_model_route', {
         p_purpose: purpose, p_provider: provider, p_model: a.model, p_fallbacks: plan.fallbacks(a.model),
         p_reason: reason, p_actor: 'admin',
@@ -215,8 +222,9 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
     const mayAct = (settings.enabled || plan.action === 'retired') && !applied
     if (mayAct && (plan.action === 'upgrade' || plan.action === 'retired')) {
       for (const e of plan.eligible) {
-        if (!(await smoke(purpose, base.baseUrl, base.apiKey, e.model, def?.reasoningEffort))) {
-          report.decisions.push({ purpose, provider, model: e.model, reason: 'failed live check' })
+        const why = await smoke(purpose, base.baseUrl, base.apiKey, e.model, def?.reasoningEffort)
+        if (why) {
+          report.decisions.push({ purpose, provider, model: e.model, reason: `failed live check — ${why}` })
           continue
         }
         const priceWord = e.priceSource === 'list' ? 'from the public list' : e.priceSource === 'carried' ? `carried from ${current.model} (renamed tier)` : 'on file'
