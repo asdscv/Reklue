@@ -354,6 +354,11 @@ verify_jwt = false
 [functions.toss-webhook]
 verify_jwt = false
 
+# ops-audit is called by the ops-watchdog Cloudflare worker (machine caller), gated by
+# OPS_AUDIT_TOKEN in the x-ops-token header — not a user JWT. Read-only permission audit.
+[functions.ops-audit]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.
