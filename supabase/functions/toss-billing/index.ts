@@ -14,6 +14,7 @@
 // Idempotent: an already-activated intent (status='paid') returns ok without re-charging.
 // Deploy: default verify_jwt=true. Secret: TOSS_SECRET_KEY.
 
+import { opsAlert, opsAlertLater } from '../_shared/ops-alert.ts'
 import { createClient } from '@supabase/supabase-js'
 import { tossIssueBillingKey, tossChargeBilling } from '../_shared/toss.ts'
 
@@ -168,6 +169,7 @@ Deno.serve(async (req) => {
   })
   if (actErr) {
     console.error('[toss-billing] activate failed after charge:', actErr.message, 'order', merchantUid)
+    await opsAlert('critical', 'toss-billing.charged-not-activated', '구독 첫 결제는 됐는데 구독 활성화 실패', { 주문: merchantUid, 오류: actErr.message })
     return json({ error: 'Activation failed', code: 'ACTIVATE_FAILED' }, 500, cors)
   }
 
@@ -185,7 +187,10 @@ Deno.serve(async (req) => {
     p_currency: 'krw',
     p_amount_krw: it.amount_krw,
   }).then((r: { error?: { message?: string } }) => {
-    if (r?.error) console.error('[toss-billing] invoice record failed:', r.error.message)
+    if (r?.error) {
+      console.error('[toss-billing] invoice record failed:', r.error.message)
+      opsAlertLater('warning', 'toss-billing.invoice-record', '구독 영수증 기록 실패(구독은 정상)', { 주문: merchantUid, 오류: r.error.message })
+    }
   })
 
   return json({ ok: true, subscription: activated }, 200, cors)
