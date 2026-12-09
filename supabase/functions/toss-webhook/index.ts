@@ -12,6 +12,7 @@
 //
 // Deploy WITH verify_jwt=false (Toss, not a user, calls this). Secret: TOSS_SECRET_KEY.
 
+import { opsAlert } from '../_shared/ops-alert.ts'
 import { createClient } from '@supabase/supabase-js'
 import { tossGetPayment } from '../_shared/toss.ts'
 
@@ -84,7 +85,10 @@ Deno.serve(async (req) => {
       p_provider: 'toss',
       p_provider_subscription_id: subId,
     })
-    if (error) console.error('[toss-webhook] revoke failed:', error.message)
+    if (error) {
+      console.error('[toss-webhook] revoke failed:', error.message)
+      await opsAlert('critical', 'toss-webhook.revoke', '토스 환불·취소를 받았는데 구독 회수 실패(돈은 돌려줬는데 권한이 남음)', { 구독: subId, 오류: error.message })
+    }
     return json({ received: true, action: 'revoked_subscription' }, 200)
   }
 
@@ -99,7 +103,10 @@ Deno.serve(async (req) => {
   if (it && it.kind === 'credit_pack' && (it.status === 'paid' || it.status === 'refunded')) {
     if (isFullCancel) {
       const { error } = await svc.rpc('clawback_credits', { p_merchant_uid: it.merchant_uid })
-      if (error) console.error('[toss-webhook] clawback failed:', error.message)
+      if (error) {
+        console.error('[toss-webhook] clawback failed:', error.message)
+        await opsAlert('critical', 'toss-webhook.clawback', '토스 환불을 받았는데 크레딧 회수 실패', { 결제: paymentKey, 오류: error.message })
+      }
       return json({ received: true, action: 'clawed_back_credits' }, 200)
     }
     // Partial credit-pack refund → reverse ONLY the refunded portion, idempotent per cancel key.
@@ -113,7 +120,10 @@ Deno.serve(async (req) => {
       p_amount_micro: refundedMicro,
       p_ref: it.merchant_uid + ':' + cancelKey,
     })
-    if (error) console.error('[toss-webhook] partial clawback failed:', error.message)
+    if (error) {
+      console.error('[toss-webhook] partial clawback failed:', error.message)
+      await opsAlert('critical', 'toss-webhook.partial-clawback', '토스 부분 환불을 받았는데 크레딧 부분 회수 실패', { 결제: paymentKey, 오류: error.message })
+    }
     return json({ received: true, action: 'clawed_back_credits_partial', clawed_micro: refundedMicro }, 200)
   }
 

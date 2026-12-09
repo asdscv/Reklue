@@ -12,6 +12,7 @@
 //   200 : { content: <parsed JSON>, remainingFree?: number, balance?: number }
 //   401 unauth · 400 bad request · 429 quota · 502 provider · 503 not configured
 
+import { opsAlert } from '../_shared/ops-alert.ts'
 import { createClient } from '@supabase/supabase-js'
 import {
   buildTemplatePrompt,
@@ -824,6 +825,7 @@ Deno.serve(async (req) => {
     const model = chain[0] ?? resolveModel(purpose, env)
     if (!model) {
       console.error('[ai-generate] no provider configured (set AI_GENERATION_PROVIDER_KEY)')
+      await opsAlert('critical', 'ai.not-configured', 'AI 생성: 공급자 키가 설정돼 있지 않음 — 생성 기능 전부 실패', { 용도: purpose })
       return json({ error: 'Server not configured', code: 'AI_NOT_CONFIGURED' }, 503, cors)
     }
 
@@ -1937,6 +1939,8 @@ Write them again, obeying those rules exactly.`
     } catch (e) {
       const msg = (e as Error).message
       console.error('[ai-generate] provider failure:', msg)
+      if (msg === 'PROVIDER_AUTH') await opsAlert('critical', 'ai.provider-auth', 'AI 생성: 공급자가 키를 거부함(만료·잘못된 키) — 생성 실패 중', { 모델: model?.model ?? '-', 확인: '관리자 › 시스템 › AI 모델 / AI_GENERATION_PROVIDER_KEY' })
+      else if (msg.startsWith('PROVIDER_LIMIT')) await opsAlert('warning', 'ai.provider-limit', 'AI 생성: 공급자 하루 한도 소진(대체 모델까지)', { 모델: model?.model ?? '-', 내용: msg.slice(15, 200) }, { throttleMs: 60 * 60 * 1000 })
       // Nothing was charged pre-gen (charge is post-gen) — just release the
       // reservation so the failed gen doesn't burn the daily free allowance.
       // Best-effort (don't mask the 502). Net-zero.

@@ -108,6 +108,7 @@
 // Deploy: config.toml sets verify_jwt = false (RevenueCat, not a user JWT, calls this);
 // the shared bearer token is the auth. Until REVENUECAT_WEBHOOK_AUTH is set → 503.
 
+import { opsAlert, opsAlertLater } from '../_shared/ops-alert.ts'
 import { createClient } from '@supabase/supabase-js'
 
 const ENV = (k: string) => Deno.env.get(k)
@@ -236,6 +237,7 @@ function ackNoSubKey(type: string): Response {
 function rpcErrorResponse(tag: string, msg: string): Response {
   const badRef = /invalid_parameter_value|Unknown (product|payment)|not a subscription/i.test(msg)
   console.error(`[revenuecat-webhook] ${tag}:`, msg)
+  opsAlertLater('critical', `rc.${tag}`, `앱 결제(RevenueCat) 처리 실패: ${tag}`, { 오류: msg })
   return badRef
     ? json({ error: 'Unknown or invalid reference', code: 'BAD_REQUEST' }, 400)
     : json({ error: 'Grant failed', code: 'GRANT_ERROR' }, 500)
@@ -248,10 +250,12 @@ Deno.serve(async (req) => {
   const token = ENV('REVENUECAT_WEBHOOK_AUTH')
   if (!token) {
     console.error('[revenuecat-webhook] REVENUECAT_WEBHOOK_AUTH unset — refusing to grant')
+    await opsAlert('critical', 'rc.not-configured', 'RevenueCat 웹훅 비밀값 없음 — 앱 결제 지급 거부 중', {})
     return json({ error: 'Webhook not configured', code: 'NOT_CONFIGURED' }, 503)
   }
   if (!verifyAuth(req.headers.get('authorization'), token)) {
     console.error('[revenuecat-webhook] invalid Authorization token')
+    await opsAlert('security', 'rc.bad-auth', '위조 의심 앱 결제 웹훅 차단(RevenueCat 인증 불일치)', { 보낸곳: req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? '-', UA: req.headers.get('user-agent') ?? '-', 처리: '401로 거절, 지급 없음' })
     return json({ error: 'Invalid authorization', code: 'BAD_AUTH' }, 401)
   }
 
@@ -399,6 +403,7 @@ Deno.serve(async (req) => {
     const ourProductId = await resolveOurProduct(sb, event.store, storeProductId)
     if (!ourProductId) {
       console.error('[revenuecat-webhook]', type, 'unmapped product:', storeProductId)
+      await opsAlert('critical', 'rc.unmapped', '앱 결제 상품이 매핑돼 있지 않음 — 지급 못 함', { 이벤트: type, 스토어상품: storeProductId })
       return json({ error: 'Unmapped product', code: 'BAD_REQUEST' }, 400)
     }
     // Server catalog decides kind + credit amount — never the webhook body.
@@ -515,6 +520,7 @@ Deno.serve(async (req) => {
     })
     if (receiptErr) {
       console.error('[revenuecat-webhook] record_store_payment failed (grant stands):', receiptErr.message)
+      await opsAlert('warning', 'rc.receipt', '앱 결제 영수증 기록 실패(지급은 정상)', { 오류: receiptErr.message })
     }
 
     return json({ received: true, type, kind: 'subscription', platform, environment, ...(data ?? {}) }, 200)

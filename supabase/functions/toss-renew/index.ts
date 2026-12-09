@@ -16,6 +16,7 @@
 // Deploy WITH verify_jwt=false (config.toml) — machine caller gated by TOSS_RENEW_SECRET
 // (constant-time compared). Secrets: TOSS_SECRET_KEY, TOSS_RENEW_SECRET.
 
+import { opsAlert } from '../_shared/ops-alert.ts'
 import { createClient } from '@supabase/supabase-js'
 import { tossChargeBilling } from '../_shared/toss.ts'
 
@@ -105,6 +106,7 @@ Deno.serve(async (req) => {
         // replays the SAME captured payment (Idempotency-Key) and extends then. Never
         // records a paid invoice for a period that wasn't actually granted.
         console.error('[toss-renew] CHARGED but sync failed:', r.provider_subscription_id, syncErr?.message ?? JSON.stringify(syncRes))
+        await opsAlert('critical', 'toss-renew.charged-not-extended', '정기결제: 카드는 청구됐는데 구독 기간 연장 실패', { 구독: r.provider_subscription_id, 오류: syncErr?.message ?? JSON.stringify(syncRes), 처리: '다음 실행이 같은 결제로 다시 연장 시도(중복 청구 없음). 계속되면 sync_subscription 확인' })
         failed++
         continue
       }
@@ -139,6 +141,9 @@ Deno.serve(async (req) => {
     }
   }
 
+  if (failed > 0) {
+    await opsAlert('warning', 'toss-renew.failed', `정기결제 갱신 실패 ${failed}건`, { 대상: rows.length, 성공: renewed, 실패: failed, 확인: 'Supabase › Edge Functions › toss-renew › Logs' }, { throttleMs: 60 * 60 * 1000 })
+  }
   const { data: expired } = await svc.rpc('expire_ended_toss_subscriptions')
 
   return json({ ok: true, due: rows.length, renewed, failed, expired: expired ?? 0 }, 200)
