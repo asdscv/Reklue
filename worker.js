@@ -14,6 +14,7 @@ import { handleLlmsTxt, handleLlmsFullTxt } from './worker-modules/seo/llms.js'
 import { handleBotNotFound } from './worker-modules/seo/handlers/not-found.js'
 import { handleSitemap, handleSitemapStatic, handleSitemapArticles, handleSitemapListings } from './worker-modules/seo/sitemap.js'
 import { handleRobots } from './worker-modules/seo/robots.js'
+import { submitStaticUrlsIfChanged } from './worker-modules/indexnow-static.js'
 import { handleRSSFeed } from './worker-modules/seo/feeds.js'
 import { getSupabaseAnonKey } from './worker-modules/seo/helpers.js'
 import { isUiLocale, isIndexable } from './worker-modules/locale-policy.js'
@@ -40,6 +41,8 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runContentPipeline(env, event.cron))
     ctx.waitUntil(sendReminders(env))
+    // New or renamed static pages (games, hubs) reach Bing — and so ChatGPT search — the day they ship.
+    ctx.waitUntil(submitStaticUrlsIfChanged(env))
   },
 
   async fetch(request, env, ctx) {

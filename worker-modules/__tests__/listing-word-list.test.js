@@ -34,7 +34,9 @@ describe('official deck page = word list in the deck language', () => {
     expect(html).toContain('<link rel="canonical" href="https://reklue.com/d/deck-ko">')
     expect(html).toContain('hreflang="ko" href="https://reklue.com/d/deck-ko"')
     expect(html).toContain('hreflang="ja" href="https://reklue.com/d/deck-ja"')
-    expect(html).not.toContain('?lang=')
+    // The page itself has one URL (no ?lang editions); only the site menu links other pages' language editions.
+    expect(html.replace(/<header>[\s\S]*?<\/header>/, '')).not.toContain('?lang=')
+    expect(html).toContain('<header><nav aria-label="site"><a href="https://reklue.com/landing?lang=ko">Reklue</a> · <a href="https://reklue.com/brain?lang=ko">두뇌 게임</a>')
     expect((html.match(/<tr><td lang="en">/g) || []).length).toBe(50)
     expect(html).toContain('나머지 1,450개는 간격 반복으로 학습하기')
     expect(html).toContain('redirect=%2Fmarketplace%2Fdeck-ko')

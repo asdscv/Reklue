@@ -13,7 +13,36 @@ import {
   buildHreflangTags,
   buildOgLocaleAlternates,
   buildCommonHead,
+  localizedUrl,
 } from './helpers.js'
+import { isIndexable } from '../locale-policy.js'
+
+// One menu on every crawler page: each hub is a click from anywhere, so crawlers (and answer
+// engines that follow links) reach the games, word lists and articles from whichever page they
+// landed on. Labels follow the page language; links keep ?lang= only for indexable locales.
+const SITE_NAV_LABELS = {
+  en: ['Reklue', 'Brain games', 'Vocabulary lists', 'Study insights', 'How to use'],
+  ko: ['Reklue', '두뇌 게임', '단어장', '학습 인사이트', '사용 가이드'],
+  ja: ['Reklue', '脳トレゲーム', '単語帳', '学習インサイト', '使い方'],
+  vi: ['Reklue', 'Trò chơi trí não', 'Danh sách từ vựng', 'Góc học tập', 'Hướng dẫn'],
+  zh: ['Reklue', '脑力游戏', '词汇表', '学习洞察', '使用指南'],
+  th: ['Reklue', 'เกมฝึกสมอง', 'รายการคำศัพท์', 'บทความการเรียน', 'วิธีใช้'],
+  id: ['Reklue', 'Game otak', 'Daftar kosakata', 'Wawasan belajar', 'Cara pakai'],
+  es: ['Reklue', 'Juegos mentales', 'Listas de vocabulario', 'Ideas de estudio', 'Cómo usar'],
+}
+
+export function buildSiteNav(lang) {
+  const labels = SITE_NAV_LABELS[lang] || SITE_NAV_LABELS.en
+  const loc = isIndexable(lang) ? lang : 'en'
+  const links = [
+    [localizedUrl('/landing', loc), labels[0]],
+    [localizedUrl('/brain', loc), labels[1]],
+    [`${SITE_URL}/vocabulary`, labels[2]],
+    [localizedUrl('/insight', loc), labels[3]],
+    [localizedUrl('/guide', loc), labels[4]],
+  ]
+  return `<header><nav aria-label="site">${links.map(([href, label]) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`).join(' · ')}</nav></header>`
+}
 
 export function buildHtmlDocument({ lang, head, body, robots = ROBOTS_INDEX }) {
   return `<!DOCTYPE html>
@@ -23,6 +52,7 @@ ${buildCommonHead(lang, robots)}
 ${head}
 </head>
 <body>
+${buildSiteNav(lang)}
 ${body}
 </body>
 </html>`

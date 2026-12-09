@@ -38,6 +38,13 @@ export async function handleSitemap() {
   return xmlResponse(xml)
 }
 
+/** Every URL /sitemap-static.xml lists — also what the cron tells IndexNow about when it changes. */
+export function staticSitemapUrls() {
+  const localized = ['/landing', '/insight', ...brainSeoPaths(), GUIDE_PATH].flatMap((path) => INDEXABLE_LOCALES.map((locale) => localizedUrl(path, locale)))
+  const vocabulary = [VOCAB_INDEX_PATH, ...DECK_NATIVE_LANGUAGES.map(vocabLanguageIndexPath), ...VOCAB_HUBS.map(vocabHubPath)].map((path) => `${SITE_URL}${path}`)
+  return [...localized, ...vocabulary]
+}
+
 // Static pages — /sitemap-static.xml
 export async function handleSitemapStatic() {
   // Pages with a crawler edition in every indexable locale (?lang=xx).

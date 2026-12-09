@@ -4,9 +4,7 @@ import { Toaster } from 'sonner'
 import { useAuthStore } from './stores/auth-store'
 import { useSubscriptionStore } from './stores/subscription-store'
 import { SessionKickedOverlay } from './components/auth/SessionKickedOverlay'
-import { LoginPage } from './components/auth/LoginPage'
 import { AuthCallback } from './components/auth/AuthCallback'
-import { ResetPasswordPage } from './components/auth/ResetPasswordPage'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { AdminRoute } from './components/auth/AdminRoute'
 import { Layout } from './components/common/Layout'
@@ -18,8 +16,6 @@ import { useTheme } from './hooks/useTheme'
 import { useOnboardingStore } from './stores/onboarding-store'
 import { ensureStarterSubscriptions } from '@reklue/shared/stores/starter-decks'
 import i18n from './i18n'
-import { OnboardingOverlay } from './components/onboarding/OnboardingOverlay'
-import { LevelUpCelebration } from './components/common/LevelUpCelebration'
 import { GlobalConfirmDialog } from './components/common/GlobalConfirmDialog'
 import { captureAttribution } from './lib/attribution'
 
@@ -28,6 +24,10 @@ import { captureAttribution } from './lib/attribution'
 /* ------------------------------------------------------------------ */
 
 // Study
+const ResetPasswordPage = lazy(() => import('./components/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })))
+const OnboardingOverlay = lazy(() => import('./components/onboarding/OnboardingOverlay').then((m) => ({ default: m.OnboardingOverlay })))
+const LevelUpCelebration = lazy(() => import('./components/common/LevelUpCelebration').then((m) => ({ default: m.LevelUpCelebration })))
+const LoginPage = lazy(() => import('./components/auth/LoginPage').then((m) => ({ default: m.LoginPage })))
 // Every page but the landing loads on demand: a guest's first visit should not download the
 // dashboard, decks, settings and the rest of the signed-in app (the main bundle was 2.1 MB).
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
@@ -435,8 +435,11 @@ function App() {
             <Route path="*" element={<Navigate to={user ? '/dashboard' : '/'} replace />} />
           </Routes>
         </Suspense>
-        {showOnboarding && <OnboardingOverlay />}
-        {user && <LevelUpCelebration />}
+        {/* Signed-in only, so loaded on demand — a guest's landing never downloads them. */}
+        <Suspense fallback={null}>
+          {showOnboarding && <OnboardingOverlay />}
+          {user && <LevelUpCelebration />}
+        </Suspense>
       </ErrorBoundary>
     </BrowserRouter>
   )
