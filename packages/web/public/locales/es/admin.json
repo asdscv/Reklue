@@ -566,6 +566,19 @@
       "admin": "admin"
     },
     "unacknowledged_one": "{{count}} modelo nuevo sin revisar (los de otras familias se marcan solos)",
-    "unacknowledged_other": "{{count}} modelos nuevos sin revisar (los de otras familias se marcan solos)"
+    "unacknowledged_other": "{{count}} modelos nuevos sin revisar (los de otras familias se marcan solos)",
+    "requests": "Solicitudes de aprobación",
+    "approve": "Aprobar y aplicar",
+    "reject": "Rechazar",
+    "priceChange": "precio {{from}} → {{to}} (entrada/salida por 1M tokens, ponderado {{pct}}%)",
+    "unpricedHint": "Aún sin precio, no se puede aprobar — se pedirá de nuevo cuando se conozca",
+    "status": {
+      "pending": "pendiente",
+      "approved": "aprobado (aplicando)",
+      "rejected": "rechazado",
+      "applied": "aplicado",
+      "failed": "falló",
+      "superseded": "reemplazado"
+    }
   }
 }
