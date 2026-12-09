@@ -24,6 +24,7 @@ import {
 } from '../_shared/ai-prompts.ts'
 import { resolveModel, resolveModelChain, routeEnv, type ModelRoute, type ResolvedModel } from '../_shared/ai-providers.ts'
 import { opsGate } from '../_shared/ops-gate.ts'
+import { modelJsonText } from '../_shared/model-json.ts'
 import { buildRemediationPrompt, compareGroundingError, parseRemediationRefs, validateRemediationResult } from '../_shared/ai-remediation.ts'
 import {
   buildDiagnosisPrompt, diagnosisGroundingError, validateDiagnosis,
@@ -397,12 +398,10 @@ async function verifyUser(authHeader: string | null): Promise<string | null> {
 }
 
 // ── Provider call (port base-openai retry + callAI json-retry) ──
+// Fences, a model's visible reasoning (`<thought>…</thought>`, gemma-4) and stray sentences are all
+// removed by the shared reader, so every model's answer parses the same way.
 function stripMarkdownFences(text: string): string {
-  let cleaned = text.trim()
-  if (cleaned.startsWith('```')) {
-    cleaned = cleaned.replace(/^```(?:json)?\s*\n?/, '').replace(/\n?```\s*$/, '')
-  }
-  return cleaned.trim()
+  return modelJsonText(text)
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -667,7 +666,12 @@ async function generate(
       // down for the rest of the day — quiz generation, card generation, the paid
       // explanation — while a model that worked sat one entry further along.
       const isFallback = i > 0
-      if (!dailyExhausted && !modelGone && !isFallback) throw e
+      // Image reading runs on the cheapest model that passed the live check (gemma-4-26b since
+      // 2026-12-09), which is less proven than the text chain. When it fails for any reason but a
+      // bad key, the next model reads the image instead of the learner seeing an error. Text
+      // keeps the narrower rule: its fallback is the 2x-priced tier.
+      const imageWalk = !!imageUrls?.length && !msg.startsWith('PROVIDER_AUTH')
+      if (!dailyExhausted && !modelGone && !imageWalk && !isFallback) throw e
       if (isFallback) console.warn(`[ai-generate] fallback ${m.model} failed: ${msg.slice(0, 120)}`)
     }
   }

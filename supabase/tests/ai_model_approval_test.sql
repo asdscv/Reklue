@@ -26,6 +26,10 @@ BEGIN
   SELECT count(*) INTO n FROM record_ai_model_candidates('vision', 'gemini',
     '[{"model":"gemini-3.9-flash-lite","reason":"pricier","price":{"in":400000,"out":3000000}}]');
   ASSERT n = 1, 'priced-now request asked again';
+  -- mig 297: a cheaper model from another family is a request too.
+  SELECT count(*) INTO n FROM record_ai_model_candidates('vision', 'gemini',
+    '[{"model":"gemma-9-4b-it","reason":"cheaper","price":{"in":10000,"out":20000},"current_model":"gemma-4-26b-a4b-it"}]');
+  ASSERT n = 1, 'cheaper request recorded and asked';
 END $$;
 
 -- Plain user: no.
@@ -49,7 +53,7 @@ BEGIN
   BEGIN PERFORM admin_decide_ai_model_candidate('vision', 'gemini', 'gemini-3.5-flash-lite', true); RAISE EXCEPTION 'decided twice';
   EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'Already decided' THEN RAISE; END IF; END;
   r := admin_ai_autopilot();
-  ASSERT jsonb_array_length(r->'candidates') = 2, format('panel candidates %s', r->'candidates');
+  ASSERT jsonb_array_length(r->'candidates') = 3, format('panel candidates %s', r->'candidates');
 END $$;
 
 -- Watcher: sees the approval, applies, supersedes the rest; a rejected model is not asked again.

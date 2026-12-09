@@ -59,27 +59,41 @@ async function listModels(baseUrl: string, apiKey: string): Promise<string[]> {
 
 const ENV = (k: string) => Deno.env.get(k) ?? undefined
 
-/** OpenRouter's public catalogue: list prices for models our own table has not priced yet. */
-async function openrouterPrices(provider: string, models: string[]): Promise<Record<string, Price>> {
+/**
+ * OpenRouter's public catalogue: list prices for models our own table has not priced yet, and
+ * every listed model's input modalities (image reading must stay on models that take images).
+ */
+async function openrouterCatalogue(provider: string, models: string[], priced: Record<string, Price>):
+  Promise<{ prices: Record<string, Price>; modalities: Record<string, string[]> }> {
+  const out = { prices: {} as Record<string, Price>, modalities: {} as Record<string, string[]> }
   try {
     const res = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(20_000) })
-    if (!res.ok) return {}
-    const body = await res.json() as { data?: Array<{ id?: string; pricing?: { prompt?: unknown; completion?: unknown } }> }
-    const byId = new Map((body.data ?? []).map((m) => [m.id ?? '', m.pricing]))
-    const out: Record<string, Price> = {}
+    if (!res.ok) return out
+    const body = await res.json() as { data?: Array<{ id?: string; pricing?: { prompt?: unknown; completion?: unknown }; architecture?: { input_modalities?: string[] } }> }
+    const byId = new Map((body.data ?? []).map((m) => [m.id ?? '', m]))
     for (const m of models) {
       const id = openrouterId(provider, m)
-      const p = id ? priceFromOpenrouter(byId.get(id)) : null
-      if (p) out[m] = p
+      const entry = id ? byId.get(id) : undefined
+      if (!entry) continue
+      if (Array.isArray(entry.architecture?.input_modalities)) out.modalities[m] = entry.architecture!.input_modalities!
+      if (!priced[m]) {
+        const p = priceFromOpenrouter(entry.pricing)
+        if (p) out.prices[m] = p
+      }
     }
-    return out
   } catch {
-    return {}
+    // The catalogue is a convenience: without it nothing new is priced, and nothing breaks.
   }
+  return out
 }
 
-/** The live check: the same endpoint, key and response format a real call uses. Twice. */
-async function smoke(purpose: Purpose, baseUrl: string, apiKey: string, model: string, reasoningEffort?: string): Promise<boolean> {
+/**
+ * The live check: the same endpoint, key and response format a real call uses. Twice.
+ * Returns null when it passed, otherwise WHY — an HTTP status with the start of the provider's
+ * error, or what the model answered — so a failed check can be acted on instead of guessed at.
+ * (The first approval, gemini-2.5-flash-lite on 2026-12-09, failed with no reason recorded.)
+ */
+async function smoke(purpose: Purpose, baseUrl: string, apiKey: string, model: string, reasoningEffort?: string): Promise<string | null> {
   for (let i = 0; i < 2; i++) {
     try {
       const res = await fetch(`${baseUrl}/chat/completions`, {
@@ -88,14 +102,15 @@ async function smoke(purpose: Purpose, baseUrl: string, apiKey: string, model: s
         body: JSON.stringify(smokeRequest(purpose, model, reasoningEffort)),
         signal: AbortSignal.timeout(45_000),
       })
-      if (!res.ok) return false
+      if (!res.ok) return `HTTP ${res.status}: ${(await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200)}`
       const body = await res.json() as { choices?: Array<{ message?: { content?: string } }> }
-      if (!smokePassed(purpose, body.choices?.[0]?.message?.content ?? '')) return false
-    } catch {
-      return false
+      const content = body.choices?.[0]?.message?.content ?? ''
+      if (!smokePassed(purpose, content)) return `unexpected answer: ${content.replace(/\s+/g, ' ').slice(0, 120) || '(empty)'}`
+    } catch (e) {
+      return `request failed: ${e instanceof Error ? e.message.slice(0, 120) : String(e)}`
     }
   }
-  return true
+  return null
 }
 
 interface AutopilotReport {
@@ -143,13 +158,19 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
     }
 
     const def = PROVIDERS[provider]
-    const listPrices = await openrouterPrices(provider, live.filter((m) => !prices[m]))
-    // Missing from the list is not the same as gone — providers rename and keep the old name
-    // answering. Ask the model itself before treating it as retired.
-    const currentAnswers = live.includes(current.model)
-      ? undefined
-      : await smoke(purpose, base.baseUrl, base.apiKey, current.model, def?.reasoningEffort)
-    const plan = planRoute({ current, live, prices, listPrices, maxIncreasePct: settings.max_price_increase_pct, currentAnswers })
+    const { prices: listPrices, modalities } = await openrouterCatalogue(provider, live, prices)
+    // The daily health check: the model in use gets the same live check a candidate does. Missing
+    // from the list is not the same as gone (providers rename and keep the old name answering), and
+    // listed is not the same as usable (Google lists gemini-2.5-flash-lite but refuses it to new
+    // users) — so the model itself is asked, every day.
+    const health = await smoke(purpose, base.baseUrl, base.apiKey, current.model, def?.reasoningEffort)
+    if (health && live.includes(current.model)) {
+      report.problems.push({ purpose, provider, error: `the current model ${current.model} failed today's live check — ${health}` })
+    }
+    const currentAnswers = live.includes(current.model) ? undefined : health === null
+    const plan = planRoute({
+      current, live, prices, listPrices, maxIncreasePct: settings.max_price_increase_pct, currentAnswers, purpose, modalities,
+    })
     for (const m of plan.irrelevant) {
       if (!irrelevant.has(provider)) irrelevant.set(provider, new Set())
       irrelevant.get(provider)!.add(m)
@@ -163,7 +184,7 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
     }
 
     // Requests: newer models it will not take by itself. Recorded every day, asked once (mig 296).
-    const askable = plan.pending.filter((p) => p.reason === 'pricier' || p.reason === 'unpriced')
+    const askable = [...plan.pending.filter((p) => p.reason === 'pricier' || p.reason === 'unpriced'), ...plan.cheaper]
     if (askable.length) {
       const { data: fresh, error } = await supabase.rpc('record_ai_model_candidates', {
         p_purpose: purpose, p_provider: provider,
@@ -189,12 +210,13 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
         { p_purpose: purpose, p_provider: provider, p_model: a.model, p_status: status, p_note: note })
       if (a.model === current.model) { await mark('applied', 'already the current model'); continue }
       if (!live.includes(a.model)) { await mark('failed', `${provider} no longer lists it`); continue }
-      if (!(await smoke(purpose, base.baseUrl, base.apiKey, a.model, def?.reasoningEffort))) {
-        await mark('failed', 'failed the live check')
-        report.problems.push({ purpose, provider, error: `approved ${a.model} failed the live check` })
+      const why = await smoke(purpose, base.baseUrl, base.apiKey, a.model, def?.reasoningEffort)
+      if (why) {
+        await mark('failed', `failed the live check — ${why}`)
+        report.problems.push({ purpose, provider, error: `approved ${a.model} failed the live check — ${why}` })
         continue
       }
-      const reason = `approved: ${a.model} approved by an admin (above the automatic price limit), live check passed`
+      const reason = `approved: ${a.model} approved by an admin, live check passed`
       const { data, error } = await supabase.rpc('apply_ai_model_route', {
         p_purpose: purpose, p_provider: provider, p_model: a.model, p_fallbacks: plan.fallbacks(a.model),
         p_reason: reason, p_actor: 'admin',
@@ -215,8 +237,9 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
     const mayAct = (settings.enabled || plan.action === 'retired') && !applied
     if (mayAct && (plan.action === 'upgrade' || plan.action === 'retired')) {
       for (const e of plan.eligible) {
-        if (!(await smoke(purpose, base.baseUrl, base.apiKey, e.model, def?.reasoningEffort))) {
-          report.decisions.push({ purpose, provider, model: e.model, reason: 'failed live check' })
+        const why = await smoke(purpose, base.baseUrl, base.apiKey, e.model, def?.reasoningEffort)
+        if (why) {
+          report.decisions.push({ purpose, provider, model: e.model, reason: `failed live check — ${why}` })
           continue
         }
         const priceWord = e.priceSource === 'list' ? 'from the public list' : e.priceSource === 'carried' ? `carried from ${current.model} (renamed tier)` : 'on file'
