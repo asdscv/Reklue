@@ -19,6 +19,7 @@
 // The caller (ai-model-watch) live-tests each eligible candidate before applying it.
 //
 // Pure — no Deno, no network — so the web test suite can pin it.
+import { modelJsonText } from './model-json.ts'
 
 export type Purpose = 'text' | 'vision'
 export interface Price { in: number; out: number }
@@ -196,7 +197,8 @@ export function smokeRequest(purpose: Purpose, model: string, reasoningEffort?: 
     model,
     messages: [{ role: 'system', content: 'You answer with one JSON object and nothing else.' }, { role: 'user', content: user }],
     response_format: { type: 'json_object' },
-    max_tokens: 80,
+    // Room for a model that reasons before answering (gemma-4 writes a <thought> block first).
+    max_tokens: 800,
     temperature: 0,
     ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
   }
@@ -205,7 +207,7 @@ export function smokeRequest(purpose: Purpose, model: string, reasoningEffort?: 
 /** Did the model answer the live check correctly? */
 export function smokePassed(purpose: Purpose, content: string): boolean {
   try {
-    const j = JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/g, '')) as Record<string, unknown>
+    const j = JSON.parse(modelJsonText(content)) as Record<string, unknown>
     return purpose === 'vision' ? /red/i.test(String(j.color ?? '')) && Number(j.number) === 47 : Number(j.sum) === 5
   } catch {
     return false
