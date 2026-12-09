@@ -12,7 +12,9 @@
 //
 // Service-role only. It reads nothing about any learner and writes nothing they can see.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { PROVIDERS, providerFor, resolveModel, resolveModelChain, type Purpose } from '../_shared/ai-providers.ts'
+import { PROVIDERS, providerFor, resolveModel, resolveModelChain, routeEnv, type ModelRoute, type Purpose } from '../_shared/ai-providers.ts'
+import { buildImageCardsPrompt, type GeneratedTemplateField } from '../_shared/ai-prompts.ts'
+import { modelJsonText } from '../_shared/model-json.ts'
 import {
   openrouterId, planRoute, priceFromOpenrouter, smokePassed, smokeRequest, type Price,
 } from '../_shared/ai-model-autopilot.ts'
@@ -292,6 +294,70 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
   return report
 }
 
+
+/**
+ * «사진 시험»: one image through the REAL card-from-photo prompt on the vision chain the app uses
+ * today (route-aware), primary and first fallback side by side. Nothing is stored, nobody is
+ * charged. For checking a model's reading before trusting it with learners (대표 2026-12-10
+ * «너가 테스트를 한 번 해보는 건 어때?» after image reading moved to gemma-4-26b).
+ */
+// deno-lint-ignore no-explicit-any
+async function runProbe(supabase: any, probe: { image?: unknown; fields?: unknown; cardCount?: unknown; uiLang?: unknown }): Promise<Response> {
+  const image = typeof probe.image === 'string' ? probe.image : ''
+  if (!/^data:image\/(png|jpeg|webp);base64,/.test(image) || image.length > 4_000_000) {
+    return json({ error: 'probe.image must be a PNG/JPEG/WebP data URL under 4 MB' }, 400)
+  }
+  const { data: routes } = await supabase.rpc('get_ai_model_routes')
+  const env = routeEnv(ENV, Array.isArray(routes) ? routes as ModelRoute[] : [])
+  const chain = resolveModelChain('vision', env).slice(0, 2)
+  if (!chain.length) return json({ error: 'vision is not configured' }, 503)
+  const fields = (Array.isArray(probe.fields) ? probe.fields : [
+    { key: 'front', name: 'Word' }, { key: 'back', name: 'Meaning' }, { key: 'example', name: 'Example' },
+  ]).map((f: { key: string; name: string }, i: number) => ({ key: f.key, name: f.name, type: 'text', order: i })) as GeneratedTemplateField[]
+  const cardCount = Math.min(30, Math.max(1, Number(probe.cardCount) || 20))
+  const { systemPrompt, userPrompt } = buildImageCardsPrompt(fields, cardCount, typeof probe.uiLang === 'string' ? probe.uiLang : 'ko')
+
+  const results = []
+  for (const m of chain) {
+    const started = Date.now()
+    try {
+      const res = await fetch(`${m.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${m.apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: m.model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: [{ type: 'text', text: userPrompt }, { type: 'image_url', image_url: { url: image } }] },
+          ],
+          response_format: { type: 'json_object' },
+          max_tokens: 4000,
+          temperature: 0.3,
+          ...(m.reasoningEffort ? { reasoning_effort: m.reasoningEffort } : {}),
+        }),
+        signal: AbortSignal.timeout(m.timeoutMs),
+      })
+      const ms = Date.now() - started
+      if (!res.ok) {
+        results.push({ model: m.model, ok: false, ms, error: `HTTP ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}` })
+        continue
+      }
+      const body = await res.json() as { choices?: Array<{ message?: { content?: string } }>; usage?: unknown }
+      const content = body.choices?.[0]?.message?.content ?? ''
+      try {
+        const parsed = JSON.parse(modelJsonText(content)) as { cards?: Array<{ field_values?: Record<string, string> }> }
+        const cards = (parsed.cards ?? []).map((c) => c.field_values ?? {})
+        results.push({ model: m.model, ok: cards.length > 0, ms, usage: body.usage ?? null, cards })
+      } catch {
+        results.push({ model: m.model, ok: false, ms, usage: body.usage ?? null, error: 'not JSON', raw: content.slice(0, 400) })
+      }
+    } catch (e) {
+      results.push({ model: m.model, ok: false, ms: Date.now() - started, error: e instanceof Error ? e.message : String(e) })
+    }
+  }
+  return json({ probe: results })
+}
+
 /** Constant-time string compare. Equal lengths are checked by the caller. */
 function timingSafeEqual(a: string, b: string): boolean {
   let diff = 0
@@ -351,6 +417,12 @@ Deno.serve(async (req) => {
       : auth.slice('Bearer '.length),
     { auth: { persistSession: false } },
   )
+
+  const reqBody = await req.json().catch(() => ({})) as { probe?: Record<string, unknown> }
+  if (reqBody?.probe) {
+    if (!elevated) return json({ error: 'Watch token or admin required' }, 403)
+    return runProbe(supabase, reqBody.probe)
+  }
 
   const found: Record<string, string[]> = {}
   const added: Array<{ provider: string; model: string }> = []

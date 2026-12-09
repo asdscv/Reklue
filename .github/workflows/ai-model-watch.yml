@@ -16,15 +16,66 @@ on:
     # fine, and an hourly poll would just be noise against a list that changes monthly.
     - cron: '0 0 * * *'
   workflow_dispatch:
+    inputs:
+      probe:
+        description: 'Image-reading probe instead of the daily watch: file names under supabase/tests/fixtures/vision, comma-separated (e.g. toeic-day12.png,jlpt-n5-verbs.png)'
+        required: false
+        default: ''
 
 permissions:
   issues: write
+  contents: read
 
 jobs:
   watch:
     runs-on: ubuntu-latest
     steps:
+      # «사진 시험»: the real card-from-photo prompt on today's vision chain (primary + first fallback).
+      - name: Check out the probe images
+        if: inputs.probe != ''
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: supabase/tests/fixtures/vision
+
+      - name: Read the probe images
+        if: inputs.probe != ''
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          MODEL_WATCH_TOKEN: ${{ secrets.MODEL_WATCH_TOKEN }}
+          PROBE: ${{ inputs.probe }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, json, os, re, urllib.request
+          url = os.environ['SUPABASE_URL'] + '/functions/v1/ai-model-watch'
+          out = ['## 사진 시험 결과', '']
+          for name in [n.strip() for n in os.environ['PROBE'].split(',') if n.strip()]:
+              if not re.fullmatch(r'[A-Za-z0-9._-]+\.(png|jpg|jpeg|webp)', name):
+                  raise SystemExit(f'bad file name: {name}')
+              path = f'supabase/tests/fixtures/vision/{name}'
+              mime = 'image/png' if name.endswith('.png') else 'image/webp' if name.endswith('.webp') else 'image/jpeg'
+              data = f"data:{mime};base64," + base64.b64encode(open(path, 'rb').read()).decode()
+              req = urllib.request.Request(url, data=json.dumps({'probe': {'image': data, 'uiLang': 'ko'}}).encode(), headers={
+                  'Authorization': 'Bearer ' + os.environ.get('SUPABASE_ANON_KEY', 'anon'),
+                  'x-watch-token': os.environ['MODEL_WATCH_TOKEN'], 'Content-Type': 'application/json'})
+              res = json.load(urllib.request.urlopen(req, timeout=300))
+              out.append(f'### {name}')
+              for r in res.get('probe', []):
+                  head = f"- **{r['model']}** — {'성공' if r.get('ok') else '실패'}, {r.get('ms', 0)/1000:.1f}초"
+                  if r.get('usage'): head += f", 토큰 {json.dumps(r['usage'])}"
+                  out.append(head)
+                  if r.get('error'): out.append(f"  - 오류: {r['error']}" + (f" / 원문: {r.get('raw', '')[:200]}" if r.get('raw') else ''))
+                  for c in r.get('cards', []):
+                      out.append('  - ' + ' | '.join(str(v) for v in c.values()))
+              out.append('')
+          text = '\n'.join(out)
+          print(text)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f: f.write(text + '\n')
+          PY
+
       - name: Ask the providers what they have
+        if: inputs.probe == ''
         id: watch
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -83,7 +134,7 @@ jobs:
           PY
 
       - name: Say so
-        if: steps.watch.outputs.skipped != 'true' && steps.watch.outputs.report == 'true'
+        if: inputs.probe == '' && steps.watch.outputs.skipped != 'true' && steps.watch.outputs.report == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           # No checkout in this job, so gh cannot infer the repository from a .git directory.
