@@ -566,6 +566,19 @@
       "admin": "管理者"
     },
     "unacknowledged_one": "未確認の新モデル {{count}}件（系列外は自動で確認済み）",
-    "unacknowledged_other": "未確認の新モデル {{count}}件（系列外は自動で確認済み）"
+    "unacknowledged_other": "未確認の新モデル {{count}}件（系列外は自動で確認済み）",
+    "requests": "承認リクエスト",
+    "approve": "承認してすぐ適用",
+    "reject": "却下",
+    "priceChange": "単価 {{from}} → {{to}}（100万トークンあたり入力/出力、加重 {{pct}}%）",
+    "unpricedHint": "単価が未確認のため承認できません — 確認できたら再度お知らせします",
+    "status": {
+      "pending": "保留",
+      "approved": "承認済み（適用中）",
+      "rejected": "却下",
+      "applied": "適用済み",
+      "failed": "適用失敗",
+      "superseded": "別モデルに置換"
+    }
   }
 }

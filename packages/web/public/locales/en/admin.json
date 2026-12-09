@@ -566,6 +566,19 @@
       "admin": "admin"
     },
     "unacknowledged_one": "{{count}} new model not yet reviewed (models outside the family are acknowledged automatically)",
-    "unacknowledged_other": "{{count}} new models not yet reviewed (models outside the family are acknowledged automatically)"
+    "unacknowledged_other": "{{count}} new models not yet reviewed (models outside the family are acknowledged automatically)",
+    "requests": "Approval requests",
+    "approve": "Approve and apply",
+    "reject": "Reject",
+    "priceChange": "price {{from}} → {{to}} (input/output per 1M tokens, weighted {{pct}}%)",
+    "unpricedHint": "Price not known yet, so it cannot be approved — you will be asked again once it is",
+    "status": {
+      "pending": "pending",
+      "approved": "approved (applying)",
+      "rejected": "rejected",
+      "applied": "applied",
+      "failed": "failed",
+      "superseded": "superseded"
+    }
   }
 }

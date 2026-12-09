@@ -436,6 +436,7 @@ jobs:
             supabase/tests/admin_activity_analysis_test.sql \
             supabase/tests/traffic_ai_source_test.sql \
             supabase/tests/ai_model_autopilot_test.sql \
+            supabase/tests/ai_model_approval_test.sql \
             supabase/tests/refund_shows_up_as_a_refund_test.sql; do
             echo "==> $f"
             psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f "$f"

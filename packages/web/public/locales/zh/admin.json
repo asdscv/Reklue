@@ -566,6 +566,19 @@
       "admin": "管理员"
     },
     "unacknowledged_one": "{{count}}个新模型待查看（系列外模型自动确认）",
-    "unacknowledged_other": "{{count}}个新模型待查看（系列外模型自动确认）"
+    "unacknowledged_other": "{{count}}个新模型待查看（系列外模型自动确认）",
+    "requests": "审批请求",
+    "approve": "批准并立即应用",
+    "reject": "拒绝",
+    "priceChange": "价格 {{from}} → {{to}}（每百万token 输入/输出，加权 {{pct}}%）",
+    "unpricedHint": "价格未知，暂不能批准——确认后会再次请求",
+    "status": {
+      "pending": "待处理",
+      "approved": "已批准（应用中）",
+      "rejected": "已拒绝",
+      "applied": "已应用",
+      "failed": "应用失败",
+      "superseded": "已被替代"
+    }
   }
 }

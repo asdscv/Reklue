@@ -566,6 +566,19 @@
       "admin": "quản trị"
     },
     "unacknowledged_one": "{{count}} mô hình mới chưa xem (mô hình khác dòng được tự xác nhận)",
-    "unacknowledged_other": "{{count}} mô hình mới chưa xem (mô hình khác dòng được tự xác nhận)"
+    "unacknowledged_other": "{{count}} mô hình mới chưa xem (mô hình khác dòng được tự xác nhận)",
+    "requests": "Yêu cầu phê duyệt",
+    "approve": "Duyệt và áp dụng ngay",
+    "reject": "Từ chối",
+    "priceChange": "giá {{from}} → {{to}} (vào/ra mỗi 1 triệu token, gia quyền {{pct}}%)",
+    "unpricedHint": "Chưa biết giá nên chưa thể duyệt — sẽ hỏi lại khi có giá",
+    "status": {
+      "pending": "chờ",
+      "approved": "đã duyệt (đang áp dụng)",
+      "rejected": "đã từ chối",
+      "applied": "đã áp dụng",
+      "failed": "thất bại",
+      "superseded": "đã bị thay thế"
+    }
   }
 }
