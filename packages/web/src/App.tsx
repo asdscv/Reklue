@@ -12,33 +12,7 @@ import { AdminRoute } from './components/auth/AdminRoute'
 import { Layout } from './components/common/Layout'
 import { ErrorBoundary, StudyErrorBoundary } from './components/common/ErrorBoundary'
 import { AdminLayout } from './components/admin/AdminLayout'
-import { DashboardPage } from './pages/DashboardPage'
-import { DecksPage } from './pages/DecksPage'
-import { TemplatesPage } from './pages/TemplatesPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { DeckDetailPage } from './pages/DeckDetailPage'
-import { StudySetupPage } from './pages/StudySetupPage'
-import { TemplateEditPage } from './pages/TemplateEditPage'
-import { QuickStudyPage } from './pages/QuickStudyPage'
-import { LearningTodayPage } from './pages/learning/LearningTodayPage'
-import { QuizHomePage } from './pages/quiz/QuizHomePage'
-import { QuizSetupPage } from './pages/quiz/QuizSetupPage'
-import { BrainHomePage } from './pages/brain/BrainHomePage'
-import { LearningGoalsPage } from './pages/learning/LearningGoalsPage'
-import { StudyHistoryPage } from './pages/StudyHistoryPage'
-import { SessionDetailPage } from './pages/SessionDetailPage'
-import { DeckSharePage } from './pages/DeckSharePage'
-import { AcceptInvitePage } from './pages/AcceptInvitePage'
-import { MySharesPage } from './pages/MySharesPage'
-import { PublisherDashboardPage } from './pages/PublisherDashboardPage'
-import { GuidePage } from './pages/GuidePage'
-import { ContentListPage } from './pages/ContentListPage'
-import { ContentDetailPage } from './pages/ContentDetailPage'
 import { LandingPage } from './pages/LandingPage'
-import { PublicListingPage } from './pages/PublicListingPage'
-import { VocabularyPage } from './pages/VocabularyPage'
-import { TossCheckoutPage } from './pages/checkout/TossCheckoutPage'
-import { TossReturnPage } from './pages/checkout/TossReturnPage'
 import { usePageTracking } from './hooks/usePageTracking'
 import { useTheme } from './hooks/useTheme'
 import { useOnboardingStore } from './stores/onboarding-store'
@@ -54,6 +28,35 @@ import { captureAttribution } from './lib/attribution'
 /* ------------------------------------------------------------------ */
 
 // Study
+// Every page but the landing loads on demand: a guest's first visit should not download the
+// dashboard, decks, settings and the rest of the signed-in app (the main bundle was 2.1 MB).
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const DecksPage = lazy(() => import('./pages/DecksPage').then((m) => ({ default: m.DecksPage })))
+const TemplatesPage = lazy(() => import('./pages/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const DeckDetailPage = lazy(() => import('./pages/DeckDetailPage').then((m) => ({ default: m.DeckDetailPage })))
+const StudySetupPage = lazy(() => import('./pages/StudySetupPage').then((m) => ({ default: m.StudySetupPage })))
+const TemplateEditPage = lazy(() => import('./pages/TemplateEditPage').then((m) => ({ default: m.TemplateEditPage })))
+const QuickStudyPage = lazy(() => import('./pages/QuickStudyPage').then((m) => ({ default: m.QuickStudyPage })))
+const LearningTodayPage = lazy(() => import('./pages/learning/LearningTodayPage').then((m) => ({ default: m.LearningTodayPage })))
+const QuizHomePage = lazy(() => import('./pages/quiz/QuizHomePage').then((m) => ({ default: m.QuizHomePage })))
+const QuizSetupPage = lazy(() => import('./pages/quiz/QuizSetupPage').then((m) => ({ default: m.QuizSetupPage })))
+const BrainHomePage = lazy(() => import('./pages/brain/BrainHomePage').then((m) => ({ default: m.BrainHomePage })))
+const LearningGoalsPage = lazy(() => import('./pages/learning/LearningGoalsPage').then((m) => ({ default: m.LearningGoalsPage })))
+const StudyHistoryPage = lazy(() => import('./pages/StudyHistoryPage').then((m) => ({ default: m.StudyHistoryPage })))
+const SessionDetailPage = lazy(() => import('./pages/SessionDetailPage').then((m) => ({ default: m.SessionDetailPage })))
+const DeckSharePage = lazy(() => import('./pages/DeckSharePage').then((m) => ({ default: m.DeckSharePage })))
+const AcceptInvitePage = lazy(() => import('./pages/AcceptInvitePage').then((m) => ({ default: m.AcceptInvitePage })))
+const MySharesPage = lazy(() => import('./pages/MySharesPage').then((m) => ({ default: m.MySharesPage })))
+const PublisherDashboardPage = lazy(() => import('./pages/PublisherDashboardPage').then((m) => ({ default: m.PublisherDashboardPage })))
+const GuidePage = lazy(() => import('./pages/GuidePage').then((m) => ({ default: m.GuidePage })))
+const ContentListPage = lazy(() => import('./pages/ContentListPage').then((m) => ({ default: m.ContentListPage })))
+const ContentDetailPage = lazy(() => import('./pages/ContentDetailPage').then((m) => ({ default: m.ContentDetailPage })))
+const PublicListingPage = lazy(() => import('./pages/PublicListingPage').then((m) => ({ default: m.PublicListingPage })))
+const VocabularyPage = lazy(() => import('./pages/VocabularyPage').then((m) => ({ default: m.VocabularyPage })))
+const TossCheckoutPage = lazy(() => import('./pages/checkout/TossCheckoutPage').then((m) => ({ default: m.TossCheckoutPage })))
+const TossReturnPage = lazy(() => import('./pages/checkout/TossReturnPage').then((m) => ({ default: m.TossReturnPage })))
+
 // Taking a quiz is a focus surface like the study session: lazy, and outside Layout.
 const QuizRunPage = lazy(() =>
   import('./pages/quiz/QuizRunPage').then(m => ({ default: m.QuizRunPage }))
@@ -126,6 +129,9 @@ const AdminSystemPage = lazy(() =>
 )
 const AdminOfficialPage = lazy(() =>
   import('./pages/admin/AdminOfficialPage').then(m => ({ default: m.AdminOfficialPage }))
+)
+const AdminActivityPage = lazy(() =>
+  import('./pages/admin/AdminActivityPage').then(m => ({ default: m.AdminActivityPage }))
 )
 const AdminAuditPage = lazy(() =>
   import('./pages/admin/AdminAuditPage').then(m => ({ default: m.AdminAuditPage }))
@@ -275,6 +281,9 @@ function App() {
             {/* Guide — public, no auth required (with Layout for nav) */}
             <Route element={<Layout />}>
               <Route path="/guide" element={<GuidePage />} />
+              {/* Brain games — public: guests play on this device, sign up to keep the record. */}
+              <Route path="/brain" element={<BrainHomePage />} />
+              <Route path="/brain/research" element={<Navigate to="/brain" replace />} />
             </Route>
 
             {/* TossPayments checkout host + redirect landing (outside Layout — these
@@ -311,25 +320,22 @@ function App() {
             />
 
             {/* Brain-training rounds and Today's Training — outside Layout for the same reason as a
-                quiz: full screen, nothing competing with the board. */}
+                quiz: full screen, nothing competing with the board. Open to guests: the record stays
+                in this browser until they sign up, then merges into the account (useBrainHydrated). */}
             <Route
               path="/brain/play/:mode"
               element={
-                <ProtectedRoute>
-                  <StudyErrorBoundary>
-                    <BrainPlayPage />
-                  </StudyErrorBoundary>
-                </ProtectedRoute>
+                <StudyErrorBoundary>
+                  <BrainPlayPage />
+                </StudyErrorBoundary>
               }
             />
             <Route
               path="/brain/training"
               element={
-                <ProtectedRoute>
-                  <StudyErrorBoundary>
-                    <BrainTrainingPage />
-                  </StudyErrorBoundary>
-                </ProtectedRoute>
+                <StudyErrorBoundary>
+                  <BrainTrainingPage />
+                </StudyErrorBoundary>
               }
             />
 
@@ -355,8 +361,6 @@ function App() {
             >
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/quick-study" element={<QuickStudyPage />} />
-              <Route path="/brain" element={<BrainHomePage />} />
-              <Route path="/brain/research" element={<Navigate to="/brain" replace />} />
               {/* List -> detail. `/learning` is the plans; a plan opens at `/learning/:goalId`.
                   The old `/learning/insights` is gone: its only entry point was a small "진단"
                   link in the plan header, which is why nobody found it, and what it showed
@@ -416,6 +420,7 @@ function App() {
               <Route element={<AdminLayout />}>
                 <Route index element={<AdminOverviewPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
+                <Route path="activity" element={<AdminActivityPage />} />
                 <Route path="study" element={<AdminStudyPage />} />
                 <Route path="market" element={<AdminContentPage />} />
                 <Route path="official" element={<AdminOfficialPage />} />

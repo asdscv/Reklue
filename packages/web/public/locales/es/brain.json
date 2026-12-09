@@ -805,5 +805,43 @@
     "suggest": "Tus últimas rondas terminaron pronto. ¿Activamos más tiempo?",
     "turnOn": "Activar tiempo ×1,5",
     "on": "Más tiempo activado"
+  },
+  "nudge": {
+    "close": "Cerrar",
+    "keepPlaying": "Seguir jugando",
+    "later": "Más tarde",
+    "summaryLink": "Aprovecha la concentración para aprender palabras",
+    "learn": {
+      "title": "Ya calentaste: ¿aprendes unas palabras?",
+      "body": "Usa la concentración que acabas de ganar en tu repaso. Solo las tarjetas de hoy, 2–3 minutos.",
+      "bodyGuest": "Aprende 10 palabras de un mazo oficial, sin registrarte, en unos 2 minutos.",
+      "memberCta": "Empezar el repaso de hoy",
+      "guestCta": "Aprender 10 palabras sin registro",
+      "signupLink": "Regístrate gratis y guarda juegos y estudio"
+    },
+    "save": {
+      "title_one": "{{count}} ronda guardada solo en este navegador",
+      "title_other": "{{count}} rondas guardadas solo en este navegador",
+      "body": "Regístrate ahora y tus niveles y récords pasan tal cual a tu cuenta, en cualquier dispositivo.",
+      "cta": "Regístrate gratis y guarda tu récord"
+    },
+    "card": {
+      "title": "Después de jugar: aprende palabras",
+      "body": "Tu concentración está alta: buen momento para memorizar. Ve al repaso de hoy.",
+      "bodyGuest": "Aprende 10 palabras de un mazo oficial — JLPT, TOEIC y más. Sin registro.",
+      "cta": "Ir al repaso",
+      "ctaGuest": "Aprender 10 palabras"
+    }
+  },
+  "guest": {
+    "title": "Jugando sin cuenta",
+    "body": "Los 13 juegos están abiertos. Tu récord se guarda en este navegador.",
+    "bodyPlayed_one": "{{count}} ronda está solo en este navegador. Regístrate y pasa a tu cuenta.",
+    "bodyPlayed_other": "{{count}} rondas están solo en este navegador. Regístrate y pasan a tu cuenta.",
+    "cta": "Regístrate gratis"
+  },
+  "seo": {
+    "homeDescription": "13 juegos mentales gratis sin registro: tabla de Schulte, Stroop, memoria de posiciones, descifra el código, laberintos y más. Un hábito diario de 5–20 minutos.",
+    "playSuffix": "Juega gratis, sin registro."
   }
 }

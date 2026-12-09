@@ -8,6 +8,8 @@ import { RoundView } from '../../components/brain/RoundView'
 import { RoundSummary } from '../../components/brain/RoundSummary'
 import { GameIntro } from '../../components/brain/GameIntro'
 import { useBrainHydrated } from '../../components/brain/useBrainHydrated'
+import { useSEO } from '../../hooks/useSEO'
+import { SEO } from '../../lib/seo-config'
 
 /**
  * `/brain/play/:mode` — free practice of one game, full screen: the game's intro (with its demo),
@@ -23,6 +25,12 @@ export function BrainPlayPage() {
   const [stage, setStage] = useState<'intro' | 'play' | 'summary'>('intro')
   const [finished, setFinished] = useState<RoundStats | null>(null)
   const [run, setRun] = useState(0)
+  const known = isBrainGameId(mode)
+  useSEO({
+    title: known ? `${t(`games.${mode}.name`)} — ${t('title')} | ${SEO.BRAND_NAME}` : `${t('title')} | ${SEO.BRAND_NAME}`,
+    description: known ? `${t(`games.${mode}.desc`)} ${t('seo.playSuffix')}` : t('seo.homeDescription'),
+    canonicalUrl: known ? `${SEO.SITE_URL}/brain/play/${mode}` : `${SEO.SITE_URL}/brain`,
+  })
 
   // The old endless mix became Today's Training.
   if (mode === 'mix') return <Navigate to="/brain/training" replace />

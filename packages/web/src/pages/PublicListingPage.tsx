@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../stores/auth-store'
@@ -17,6 +17,7 @@ import {
 
 export function PublicListingPage() {
   const { listingId } = useParams<{ listingId: string }>()
+  const [searchParams] = useSearchParams()
   const { t } = useTranslation(['marketplace', 'common'])
   const { user } = useAuthStore()
   const [listing, setListing] = useState<PublicListingPreview | null>(null)
@@ -111,7 +112,7 @@ export function PublicListingPage() {
           keywords={[heading]}
         />
         <ContentNav backTo="/landing" backLabel={t('marketplace:preview.backToHome')} />
-        <OfficialWordList listing={listing} lang={pageLang} signedIn={!!user} />
+        <OfficialWordList listing={listing} lang={pageLang} signedIn={!!user} autoStudy={searchParams.get('study') === '1'} />
         <FooterSection />
       </div>
     )

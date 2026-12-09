@@ -805,5 +805,43 @@
     "suggest": "Your last rounds ended early. Want to turn on extra time?",
     "turnOn": "Turn on 1.5× time",
     "on": "Extra time is on"
+  },
+  "nudge": {
+    "close": "Close",
+    "keepPlaying": "Keep playing",
+    "later": "Later",
+    "summaryLink": "Use this focus to learn words",
+    "learn": {
+      "title": "Warmed up — learn a few words now?",
+      "body": "Spend the focus you just built on review. Only today’s due cards, about 2–3 minutes.",
+      "bodyGuest": "Learn 10 words from an official deck — no sign-up, about 2 minutes.",
+      "memberCta": "Start today’s review",
+      "guestCta": "Learn 10 words, no sign-up",
+      "signupLink": "Sign up free to keep your games and study"
+    },
+    "save": {
+      "title_one": "{{count}} round saved only in this browser",
+      "title_other": "{{count}} rounds saved only in this browser",
+      "body": "Sign up now and your levels and records move to your account as they are — and follow you to any device.",
+      "cta": "Sign up free and keep my record"
+    },
+    "card": {
+      "title": "After the games: learn words",
+      "body": "Your focus is up — a good moment to memorize. Jump into today’s review.",
+      "bodyGuest": "Learn 10 words from an official deck — JLPT, TOEIC and more. No sign-up.",
+      "cta": "Go to review",
+      "ctaGuest": "Learn 10 words"
+    }
+  },
+  "guest": {
+    "title": "Playing without an account",
+    "body": "All 13 games are open. Your record is kept in this browser.",
+    "bodyPlayed_one": "{{count}} round is kept only in this browser. Sign up and it moves to your account.",
+    "bodyPlayed_other": "{{count}} rounds are kept only in this browser. Sign up and they move to your account.",
+    "cta": "Sign up free"
+  },
+  "seo": {
+    "homeDescription": "13 free brain games you can play without signing up — Schulte table, Stroop, memory grid, code breaker, mazes and more. A 5–20 minute daily focus and memory habit.",
+    "playSuffix": "Play free, no sign-up."
   }
 }
