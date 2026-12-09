@@ -16,7 +16,7 @@ import { PROVIDERS, providerFor, resolveModel, resolveModelChain, routeEnv, type
 import { buildImageCardsPrompt, type GeneratedTemplateField } from '../_shared/ai-prompts.ts'
 import { modelJsonText } from '../_shared/model-json.ts'
 import {
-  openrouterId, planRoute, priceFromOpenrouter, smokePassed, smokeRequest, type Price,
+  VISION_FIXTURE_URL, openrouterId, planRoute, priceFromOpenrouter, smokePassed, smokeRequest, visionCardsPassed, type Price,
 } from '../_shared/ai-model-autopilot.ts'
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info' }
@@ -95,7 +95,62 @@ async function openrouterCatalogue(provider: string, models: string[], priced: R
  * error, or what the model answered — so a failed check can be acted on instead of guessed at.
  * (The first approval, gemini-2.5-flash-lite on 2026-12-09, failed with no reason recorded.)
  */
-async function smoke(purpose: Purpose, baseUrl: string, apiKey: string, model: string, reasoningEffort?: string): Promise<string | null> {
+/** The real card photo, fetched once per run; null when it cannot be (then the «47» check is used). */
+let fixtureImage: Promise<string | null> | null = null
+function visionFixture(): Promise<string | null> {
+  fixtureImage ??= (async () => {
+    try {
+      const res = await fetch(VISION_FIXTURE_URL, { signal: AbortSignal.timeout(15_000) })
+      if (!res.ok) return null
+      const bytes = new Uint8Array(await res.arrayBuffer())
+      let bin = ''
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+      return `data:image/png;base64,${btoa(bin)}`
+    } catch {
+      return null
+    }
+  })()
+  return fixtureImage
+}
+
+/** Image models: the real card-from-photo prompt on the TOEIC page, within the production timeout. */
+async function visionRealCheck(baseUrl: string, apiKey: string, model: string, timeoutMs: number, reasoningEffort?: string): Promise<string | null | 'no-fixture'> {
+  const image = await visionFixture()
+  if (!image) return 'no-fixture'
+  const fields = [{ key: 'front', name: 'Word' }, { key: 'back', name: 'Meaning' }, { key: 'example', name: 'Example' }]
+    .map((f, i) => ({ ...f, type: 'text' as const, order: i }))
+  const { systemPrompt, userPrompt } = buildImageCardsPrompt(fields, 20, 'ko')
+  try {
+    const res = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: [{ type: 'text', text: userPrompt }, { type: 'image_url', image_url: { url: image } }] },
+        ],
+        response_format: { type: 'json_object' },
+        max_tokens: 4000,
+        temperature: 0.3,
+        ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!res.ok) return `real photo: HTTP ${res.status}: ${(await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200)}`
+    const body = await res.json() as { choices?: Array<{ message?: { content?: string } }> }
+    const content = body.choices?.[0]?.message?.content ?? ''
+    return visionCardsPassed(content) ? null : `real photo: fewer than 8 of 10 words read — ${content.replace(/\s+/g, ' ').slice(0, 120) || '(empty)'}`
+  } catch (e) {
+    return `real photo: ${e instanceof Error ? e.message.slice(0, 120) : String(e)} (limit ${Math.round(timeoutMs / 1000)}s)`
+  }
+}
+
+async function smoke(purpose: Purpose, baseUrl: string, apiKey: string, model: string, reasoningEffort?: string, timeoutMs = 30_000): Promise<string | null> {
+  if (purpose === 'vision') {
+    const real = await visionRealCheck(baseUrl, apiKey, model, timeoutMs, reasoningEffort)
+    if (real !== 'no-fixture') return real
+  }
   for (let i = 0; i < 2; i++) {
     try {
       const res = await fetch(`${baseUrl}/chat/completions`, {
@@ -165,7 +220,7 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
     // from the list is not the same as gone (providers rename and keep the old name answering), and
     // listed is not the same as usable (Google lists gemini-2.5-flash-lite but refuses it to new
     // users) — so the model itself is asked, every day.
-    const health = await smoke(purpose, base.baseUrl, base.apiKey, current.model, def?.reasoningEffort)
+    const health = await smoke(purpose, base.baseUrl, base.apiKey, current.model, def?.reasoningEffort, base.timeoutMs)
     if (health && live.includes(current.model)) {
       report.problems.push({ purpose, provider, error: `the current model ${current.model} failed today's live check — ${health}` })
     }
@@ -212,7 +267,7 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
         { p_purpose: purpose, p_provider: provider, p_model: a.model, p_status: status, p_note: note })
       if (a.model === current.model) { await mark('applied', 'already the current model'); continue }
       if (!live.includes(a.model)) { await mark('failed', `${provider} no longer lists it`); continue }
-      const why = await smoke(purpose, base.baseUrl, base.apiKey, a.model, def?.reasoningEffort)
+      const why = await smoke(purpose, base.baseUrl, base.apiKey, a.model, def?.reasoningEffort, base.timeoutMs)
       if (why) {
         await mark('failed', `failed the live check — ${why}`)
         report.problems.push({ purpose, provider, error: `approved ${a.model} failed the live check — ${why}` })
@@ -239,7 +294,7 @@ async function runAutopilot(supabase: any, found: Record<string, string[]>): Pro
     const mayAct = (settings.enabled || plan.action === 'retired') && !applied
     if (mayAct && (plan.action === 'upgrade' || plan.action === 'retired')) {
       for (const e of plan.eligible) {
-        const why = await smoke(purpose, base.baseUrl, base.apiKey, e.model, def?.reasoningEffort)
+        const why = await smoke(purpose, base.baseUrl, base.apiKey, e.model, def?.reasoningEffort, base.timeoutMs)
         if (why) {
           report.decisions.push({ purpose, provider, model: e.model, reason: `failed live check — ${why}` })
           continue

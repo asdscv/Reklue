@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import {
-  blendedPrice, isRouteCandidate, modelFamily, modelVersion, planRoute, priceFromOpenrouter, smokePassed, smokeRequest,
+  VISION_FIXTURE_WORDS, blendedPrice, isRouteCandidate, modelFamily, modelVersion, planRoute, priceFromOpenrouter, smokePassed, smokeRequest, visionCardsPassed,
 } from '../../../../../supabase/functions/_shared/ai-model-autopilot.ts'
 import { routeEnv, resolveModelChain } from '../../../../../supabase/functions/_shared/ai-providers.ts'
 
@@ -203,5 +203,16 @@ describe('image reading on gemma, cheaper options (production 2026-12-09)', () =
     const plan = planRoute({ current: { ...current, pinned: true }, live, prices: { 'gemma-4-26b-a4b-it': gemma },
       listPrices: { 'gemma-6-2b-it': { in: 20000, out: 40000 } }, maxIncreasePct: 30, purpose: 'vision', modalities: { 'gemma-6-2b-it': ['image'] } })
     expect(plan.cheaper).toEqual([])
+  })
+})
+
+describe('the real image check (2026-12-10)', () => {
+  it('passes only when the cards name at least 8 of the 10 words on the TOEIC page', () => {
+    const cards = (words: string[]) => JSON.stringify({ cards: words.map((w) => ({ field_values: { front: w, back: '뜻' } })) })
+    expect(visionCardsPassed(cards(VISION_FIXTURE_WORDS))).toBe(true)
+    expect(visionCardsPassed(cards(VISION_FIXTURE_WORDS.slice(0, 8)))).toBe(true)
+    expect(visionCardsPassed(cards(VISION_FIXTURE_WORDS.slice(0, 7)))).toBe(false)
+    expect(visionCardsPassed('<thought>reading…</thought>' + cards(VISION_FIXTURE_WORDS))).toBe(true)
+    expect(visionCardsPassed('')).toBe(false)
   })
 })

@@ -213,3 +213,26 @@ export function smokePassed(purpose: Purpose, content: string): boolean {
     return false
   }
 }
+
+/**
+ * The real image check: the card-from-photo prompt on a photo-like TOEIC page (10 words, small
+ * print, slight tilt). A model passes when it returns cards naming at least 8 of the 10 words
+ * within the provider's normal timeout. The «47» check above is what a model gets when this photo
+ * cannot be fetched. Why: gemma-4-26b passed «47» and then timed out on every real card photo
+ * (2026-12-10, run 48333633099) — a check that is easier than the job approves the wrong model.
+ */
+export const VISION_FIXTURE_URL =
+  'https://raw.githubusercontent.com/asdscv/Reklue/develop/supabase/tests/fixtures/vision/toeic-day12.png'
+export const VISION_FIXTURE_WORDS = [
+  'negotiate', 'deadline', 'invoice', 'reimburse', 'inventory', 'postpone', 'attendee', 'budget', 'merger', 'applicant',
+]
+
+export function visionCardsPassed(content: string, minHits = 8): boolean {
+  try {
+    const j = JSON.parse(modelJsonText(content)) as { cards?: Array<{ field_values?: Record<string, unknown> }> }
+    const text = (j.cards ?? []).map((c) => Object.values(c.field_values ?? {}).join(' ')).join(' ').toLowerCase()
+    return VISION_FIXTURE_WORDS.filter((w) => text.includes(w)).length >= minHits
+  } catch {
+    return false
+  }
+}
