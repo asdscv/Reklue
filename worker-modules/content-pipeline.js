@@ -6,7 +6,7 @@ import { contentCanonicalUrl } from '../packages/shared/lib/content-canonical.ts
 import { LOCALES, DEFAULT_LOCALE, PIPELINE_DEFAULTS } from './config.js'
 import { createLogger, info, warn, error } from './logger.js'
 import { generateTopics } from './topic-generator.js'
-import { planKeywordTopic, planDeckTopic } from './keyword-planner.js'
+import { planKeywordTopic, planDeckTopic, planComparisonTopic } from './keyword-planner.js'
 import { selectTopic } from './topic-registry.js'
 import { buildPrompt } from './prompt-builder.js'
 import { callAI, generateImage } from './ai-client.js'
@@ -61,6 +61,7 @@ export async function runContentPipeline(env, cron) {
       try {
         const brain = await planBrainTopic(db)
         const deckTopic = brain || await planDeckTopic(db) || await planBrainTopic(db, { allowConsecutive: true })
+          || await planComparisonTopic(db)
         if (deckTopic) {
           topics.push(deckTopic)
           info('Deck guide planned', { query: deckTopic.targetQuery, deck: deckTopic.deckFamily })

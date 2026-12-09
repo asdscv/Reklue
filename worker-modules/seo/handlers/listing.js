@@ -12,8 +12,10 @@ import {
   buildDatasetJsonLd,
   buildBreadcrumbJsonLd,
   buildOrganizationJsonLd,
+  buildDefinedTermSetJsonLd,
 } from '../json-ld.js'
 import { buildHtmlDocument, buildMetaTags, buildSeoResponse, renderJsonLd } from '../html-builder.js'
+import { trialCopy } from '../../../packages/shared/lib/trial-study.ts'
 import { renderSampleCardsHtml, buildSampleCardLearningResources } from '../card-preview.js'
 import { isUiLocale } from '../../locale-policy.js'
 import {
@@ -154,12 +156,14 @@ function renderWordListPage(listing, listingId, lang) {
     .join('\n')
   const head = `${metaTags}
 ${hreflangTags}
-${renderJsonLd([datasetJsonLd, breadcrumbJsonLd, buildOrganizationJsonLd()])}`
+${renderJsonLd([datasetJsonLd, breadcrumbJsonLd, buildDefinedTermSetJsonLd({ name: heading, url: canonicalUrl, inLanguage: termLang, rows }), buildOrganizationJsonLd()])}`
 
   const tableRows = rows.map((r) => `<tr><td lang="${termLang}"><strong>${escapeHtml(r.term)}</strong></td><td>${escapeHtml(r.meaning)}</td><td>${r.example ? `<span lang="${termLang}">${escapeHtml(r.example)}</span>` : ''}${r.exampleNote ? `<br><small>${escapeHtml(r.exampleNote)}</small>` : ''}</td></tr>`).join('\n')
   const languageLinks = wordListLanguageLinks(listing).map(({ id, lang: locale, label }) =>
     `<li><a href="${SITE_URL}/d/${escapeHtml(id)}" hreflang="${locale}" lang="${locale}">${escapeHtml(label)}</a></li>`)
   const studyLink = `<p><a href="${escapeHtml(studyUrl)}">${escapeHtml(wordListCta(listing, lang))}</a></p>`
+  // The same no-account trial the page offers people: ten of these words as flashcards.
+  const trialLink = `<p><a href="${SITE_URL}/d/${escapeHtml(listingId)}?study=1">${escapeHtml(trialCopy(lang).start)}</a></p>`
 
   const body = `<nav aria-label="breadcrumb"><ol><li><a href="${SITE_URL}">${BRAND_NAME}</a></li><li><a href="${SITE_URL}${index.path}">${escapeHtml(index.label)}</a></li><li>${escapeHtml(heading)}</li></ol></nav>
 <main>
@@ -173,6 +177,7 @@ ${languageLinks.length > 0 ? `<ul>${languageLinks.join('')}</ul>` : ''}
 ${tableRows}
 </tbody>
 </table>
+${trialLink}
 ${studyLink}
 </main>
 <footer>

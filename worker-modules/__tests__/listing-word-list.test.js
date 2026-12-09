@@ -38,6 +38,13 @@ describe('official deck page = word list in the deck language', () => {
     expect((html.match(/<tr><td lang="en">/g) || []).length).toBe(50)
     expect(html).toContain('나머지 1,450개는 간격 반복으로 학습하기')
     expect(html).toContain('redirect=%2Fmarketplace%2Fdeck-ko')
+    // The no-account trial and the glossary structured data (word → meaning facts for answer engines).
+    expect(html).toContain('href="https://reklue.com/d/deck-ko?study=1">가입 없이 10개 외워보기</a>')
+    const lds = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))
+    const terms = lds.find((ld) => ld['@type'] === 'DefinedTermSet')
+    expect(terms.url).toBe('https://reklue.com/d/deck-ko')
+    expect(terms.hasDefinedTerm).toHaveLength(50)
+    expect(terms.hasDefinedTerm[0]).toMatchObject({ '@type': 'DefinedTerm', name: 'word0', description: '뜻0' })
   })
 
   it('escapes card text', async () => {

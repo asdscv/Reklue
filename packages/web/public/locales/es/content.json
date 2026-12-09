@@ -42,5 +42,8 @@
       "meta": "Lista de palabras gratis · frases de ejemplo · mazos en 7 idiomas",
       "button": "Ver la lista"
     }
+  },
+  "faq": {
+    "title": "Preguntas frecuentes"
   }
 }

@@ -17,6 +17,7 @@ export type ContentBlock =
   | ImageBlock
   | DividerBlock
   | CtaBlock
+  | FaqBlock
   | AppCtaBlock
 
 export interface HeroBlock {
@@ -115,6 +116,18 @@ export interface CtaBlock {
     description: string
     buttonText: string
     buttonUrl: string
+  }
+}
+
+/** Answer-engine block: questions a searcher asks, each answered on its own (also FAQPage JSON-LD). */
+export interface FaqBlock {
+  type: 'faq'
+  props: {
+    title?: string
+    items: Array<{
+      question: string
+      answer: string
+    }>
   }
 }
 

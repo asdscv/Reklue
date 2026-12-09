@@ -1,4 +1,4 @@
-import { brainGuideLoginPath } from '../packages/shared/lib/brain-content.ts'
+import { brainGuidePath } from '../packages/shared/lib/brain-content.ts'
 // Block schema validation for AI-generated content
 
 import { PIPELINE_DEFAULTS } from './config.js'
@@ -126,6 +126,25 @@ const blockValidators = {
     return null
   },
 
+  // Answer-engine block: real questions a searcher asks, each answered on its own. Rendered on the
+  // page and declared as FAQPage JSON-LD, so both must be plain text.
+  faq(props) {
+    if (!Array.isArray(props.items) || props.items.length < 2 || props.items.length > 6) return 'faq: 2-6 items required'
+    for (const item of props.items) {
+      if (!item || typeof item.question !== 'string' || typeof item.answer !== 'string' || !item.question.trim() || !item.answer.trim()) {
+        return 'faq: each item needs question and answer'
+      }
+      item.question = stripMarkdown(item.question).trim()
+      item.answer = stripMarkdown(item.answer).trim()
+      if (item.question.length > 200 || item.answer.length > 600) return 'faq: question ≤200 and answer ≤600 characters'
+    }
+    if (props.title !== undefined) {
+      if (typeof props.title !== 'string') return 'faq: title must be text'
+      props.title = stripMarkdown(props.title)
+    }
+    return null
+  },
+
   cta(props) {
     if (!props.title || typeof props.title !== 'string') return 'cta: title required'
     if (!props.description || typeof props.description !== 'string') return 'cta: description required'
@@ -181,6 +200,8 @@ export function validateContentBlocks(blocks) {
     if (err) errors.push(`block[${i}]: ${err}`)
   }
 
+  if (blocks.filter((b) => b?.type === 'faq').length > 1) errors.push('at most one faq block')
+
   return { valid: errors.length === 0, errors }
 }
 
@@ -233,7 +254,8 @@ export function enrichCtaUrls(article, locale, brainGuide = null) {
   for (const block of article.content_blocks) {
     if (block.type === 'cta' && block.props) {
       block.props.buttonUrl = buildCtaUrl(
-        brainGuideLoginPath(brainGuide) || block.props.buttonUrl || '/auth/login',
+        // Brain games need no account: a game guide's CTA opens the game itself.
+        brainGuidePath(brainGuide) || block.props.buttonUrl || '/auth/login',
         article.slug,
         locale,
         'cta',

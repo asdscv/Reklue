@@ -3,15 +3,17 @@ import { stripMarkdownText } from '../../../lib/content-blocks'
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTrackEvent } from '../../../hooks/useTrackEvent'
+import { directBrainCtaUrl } from './brain-cta-url'
 
 export function CtaBlock({ props }: { props: CtaBlockType['props'] }) {
   const trackEvent = useTrackEvent()
+  const href = directBrainCtaUrl(props.buttonUrl)
 
   const handleClick = () => {
     trackEvent({
       category: 'content',
       action: 'cta_click',
-      label: props.buttonUrl,
+      label: href,
     })
   }
 
@@ -20,7 +22,7 @@ export function CtaBlock({ props }: { props: CtaBlockType['props'] }) {
       <h3 className="text-2xl sm:text-3xl font-bold mb-3">{stripMarkdownText(props.title)}</h3>
       <p className="text-content-tertiary mb-6">{stripMarkdownText(props.description)}</p>
       <Link
-        to={props.buttonUrl}
+        to={href}
         onClick={handleClick}
         className="inline-flex items-center gap-2 px-8 py-3.5 bg-brand text-brand-foreground font-semibold rounded-xl hover:bg-brand-hover transition no-underline"
       >

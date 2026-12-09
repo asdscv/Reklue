@@ -1,5 +1,4 @@
-import { brainGuide, brainGuidePath, brainGuideLoginPath, brainCtaCopy } from '@reklue/shared/lib/brain-content'
-import { useAuthStore } from '../../../stores/auth-store'
+import { brainGuide, brainGuidePath, brainCtaCopy } from '@reklue/shared/lib/brain-content'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, Layers, Brain } from 'lucide-react'
@@ -18,8 +17,8 @@ export function AppCtaBlock({ props }: { props: AppCtaBlockType['props'] }) {
   const { position, campaign, deckFamily } = props
   const brain = brainGuide(props.brainGuide)
   const copy = brainCtaCopy(props.locale || i18n.language)
-  const user = useAuthStore((s) => s.user)
-  const brainHref = brain && (user ? brainGuidePath(brain.id) : brainGuideLoginPath(brain.id))
+  // Brain games are playable without an account, so everyone goes straight to the game.
+  const brainHref = brain && brainGuidePath(brain.id)
   const deck = useOfficialDeck(brain ? undefined : deckFamily, i18n.language)
   // No deck carries English meanings — English readers get the English word list for the exam level.
   const hub = isDeckLanguage(i18n.language.slice(0, 2)) ? null : vocabHubForFamily(deckFamily)

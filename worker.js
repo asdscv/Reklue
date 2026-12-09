@@ -8,6 +8,9 @@ import { handleContentListBot } from './worker-modules/seo/handlers/content-list
 import { handleLandingBotRequest } from './worker-modules/seo/handlers/landing.js'
 import { handleListingBotRequest } from './worker-modules/seo/handlers/listing.js'
 import { handleVocabularyBot } from './worker-modules/seo/handlers/vocabulary.js'
+import { handleBrainBot } from './worker-modules/seo/handlers/brain.js'
+import { handleGuideBot } from './worker-modules/seo/handlers/guide.js'
+import { handleLlmsTxt, handleLlmsFullTxt } from './worker-modules/seo/llms.js'
 import { handleBotNotFound } from './worker-modules/seo/handlers/not-found.js'
 import { handleSitemap, handleSitemapStatic, handleSitemapArticles, handleSitemapListings } from './worker-modules/seo/sitemap.js'
 import { handleRobots } from './worker-modules/seo/robots.js'
@@ -27,6 +30,8 @@ const BOT_HANDLERS = {
   'landing': (_params, url) => handleLandingBotRequest(url),
   'listing': (params, url, env) => handleListingBotRequest(params.listingId, url, env),
   'vocabulary': (params, url, env) => handleVocabularyBot(params.slug, url, env),
+  'brain': (params, url, env) => handleBrainBot(params.gameId, url, env),
+  'guide': (_params, url) => handleGuideBot(url),
 }
 
 // ─── Main Worker ─────────────────────────────────────────────────────────────
@@ -107,10 +112,9 @@ async function handleRequest(request, env) {
       })
     }
 
-    // llms.txt — fall through to asset serving
-    if (url.pathname === '/llms.txt' || url.pathname === '/llms-full.txt') {
-      // Served from static assets
-    }
+    // llms.txt — generated from the same catalogues as the sitemap, so it never goes stale.
+    if (url.pathname === '/llms.txt') return handleLlmsTxt(env)
+    if (url.pathname === '/llms-full.txt') return handleLlmsFullTxt(env)
 
     // robots.txt
     if (url.pathname === '/robots.txt') {

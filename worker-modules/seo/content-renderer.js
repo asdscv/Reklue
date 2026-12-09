@@ -1,6 +1,34 @@
-import { brainGuide, brainGuideLoginPath, brainCtaCopy } from '../../packages/shared/lib/brain-content.ts'
+import { brainGuide, brainGuidePath, brainCtaCopy } from '../../packages/shared/lib/brain-content.ts'
 import { escapeHtml } from './helpers.js'
 import { APP_STORE_URL, playStoreUrlWithReferrer } from '../../packages/shared/lib/app-store-links.ts'
+
+/** Question/answer pairs from an article's faq blocks (shape-checked; empty entries dropped). */
+export function faqItemsFromBlocks(blocks) {
+  const out = []
+  for (const block of blocks || []) {
+    if (block?.type !== 'faq' || !Array.isArray(block.props?.items)) continue
+    for (const it of block.props.items) {
+      const q = typeof it?.question === 'string' ? it.question.trim() : ''
+      const a = typeof it?.answer === 'string' ? it.answer.trim() : ''
+      if (q && a) out.push({ q, a })
+    }
+  }
+  return out
+}
+
+/**
+ * Older brain-guide CTAs were stored as /auth/login?redirect=/brain/play/<game>. The games no
+ * longer need an account, so unwrap those to the game itself (keeping the UTM parameters).
+ */
+export function directBrainCtaUrl(url) {
+  if (typeof url !== 'string' || !url.startsWith('/auth/login?')) return url
+  const params = new URLSearchParams(url.slice('/auth/login?'.length))
+  const redirect = params.get('redirect') || ''
+  if (!/^\/brain(\/play\/[A-Za-z]+)?$/.test(redirect)) return url
+  params.delete('redirect')
+  const rest = params.toString()
+  return rest ? `${redirect}?${rest}` : redirect
+}
 
 export function renderBlocksToHtml(blocks, { articleTitle, deckLink } = {}) {
   const parts = []
@@ -44,13 +72,21 @@ export function renderBlocksToHtml(blocks, { articleTitle, deckLink } = {}) {
         const play = playStoreUrlWithReferrer({ source: 'blog', medium: 'app_cta', campaign: p.campaign || '', content: p.position })
         const guide = brainGuide(p.brainGuide)
         const copy = brainCtaCopy(p.locale || 'en')
-        const brain = guide ? `<h3>${escapeHtml(copy.title)}</h3><p>${escapeHtml(copy.description)}</p><a href="${escapeHtml(brainGuideLoginPath(guide.id))}&amp;utm_source=blog&amp;utm_medium=app_cta&amp;utm_campaign=${encodeURIComponent(p.campaign || '')}">${escapeHtml(copy.button)}</a> · ` : ''
+        // Brain games are playable without an account — send readers straight to the game.
+        const brain = guide ? `<h3>${escapeHtml(copy.title)}</h3><p>${escapeHtml(copy.description)}</p><a href="${escapeHtml(brainGuidePath(guide.id))}?utm_source=blog&amp;utm_medium=app_cta&amp;utm_campaign=${encodeURIComponent(p.campaign || '')}">${escapeHtml(copy.button)}</a> · ` : ''
         const deck = !guide && deckLink ? `<a href="${escapeHtml(deckLink.href)}">${escapeHtml(deckLink.label)}</a> · ` : ''
         parts.push(`<aside>${brain}${deck}<a href="${escapeHtml(APP_STORE_URL)}">App Store</a> · <a href="${escapeHtml(play)}">Google Play</a></aside>`)
         break
       }
+      case 'faq': {
+        const items = faqItemsFromBlocks([block])
+        if (items.length) {
+          parts.push(`<section class="faq">${p.title ? `<h2>${escapeHtml(p.title)}</h2>` : ''}${items.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}</section>`)
+        }
+        break
+      }
       case 'cta':
-        parts.push(`<section><h3>${escapeHtml(p.title || '')}</h3><p>${escapeHtml(p.description || '')}</p>${p.buttonUrl ? `<a href="${escapeHtml(p.buttonUrl)}">${escapeHtml(p.buttonText || 'Learn More')}</a>` : ''}</section>`)
+        parts.push(`<section><h3>${escapeHtml(p.title || '')}</h3><p>${escapeHtml(p.description || '')}</p>${p.buttonUrl ? `<a href="${escapeHtml(directBrainCtaUrl(p.buttonUrl))}">${escapeHtml(p.buttonText || 'Learn More')}</a>` : ''}</section>`)
         break
       default:
         // hero block — extract title/subtitle
@@ -80,6 +116,8 @@ export function extractPlainTextFromBlocks(blocks) {
         if (item.heading) texts.push(item.heading)
         if (item.description) texts.push(item.description)
         if (item.title) texts.push(item.title)
+        if (item.question) texts.push(item.question)
+        if (item.answer) texts.push(item.answer)
       }
     }
   }
