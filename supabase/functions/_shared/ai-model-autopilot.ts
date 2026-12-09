@@ -78,6 +78,8 @@ export interface Plan {
   eligible: Eligible[]
   /** Fallbacks to write with whichever model ends up primary (alive and priced only). */
   fallbacks: (primary: string) => string[]
+  /** When nothing switches: the current fallbacks minus dead or unpriced ones — never additions. */
+  tidy: string[]
   pending: Pending[]
   /** Live models this purpose will never route to — safe to acknowledge. */
   irrelevant: string[]
@@ -104,6 +106,7 @@ export function planRoute(input: {
   const irrelevant = live.filter((m) => m !== current.model && !current.fallbacks.includes(m) && m !== tierName
     && !(isRouteCandidate(m) && modelFamily(m) === family))
 
+  const tidy = current.fallbacks.filter((m) => m !== current.model && alive.has(m) && (prices[m] || listPrices[m]))
   const fallbacks = (primary: string) => {
     const out: string[] = []
     // The model we just left is proven: it goes first. Then the existing chain, then older
@@ -122,7 +125,7 @@ export function planRoute(input: {
 
   // 4. Missing from the list. Still answering → a rename, not a retirement: keep it, say so.
   if (!alive.has(current.model) && currentAnswers) {
-    return { action: 'keep', eligible: [], fallbacks, pending: [{ model: current.model, reason: 'unlisted_but_answering' }], irrelevant }
+    return { action: 'keep', eligible: [], fallbacks, tidy, pending: [{ model: current.model, reason: 'unlisted_but_answering' }], irrelevant }
   }
   if (!alive.has(current.model)) {
     // The renamed tier (`deepseek-flash` for `deepseek-*-flash`) inherits the current price
@@ -139,11 +142,11 @@ export function planRoute(input: {
     const rest = options.filter((o) => !withinLimit(o.price)).sort((a, b) => blendedPrice(a.price) - blendedPrice(b.price))
     const pending: Pending[] = inLimit.length ? [] : rest.slice(0, 1).map((o) => ({ model: o.model, reason: 'replacement_pricier' as const, price: o.price }))
     const eligible = [...inLimit, ...rest]
-    return { action: eligible.length ? 'retired' : 'retired_stuck', eligible, fallbacks, pending, irrelevant }
+    return { action: eligible.length ? 'retired' : 'retired_stuck', eligible, fallbacks, tidy, pending, irrelevant }
   }
 
   // 5. Pinned and alive: a human chose it.
-  if (current.pinned) return { action: 'keep', eligible: [], fallbacks, pending: [], irrelevant }
+  if (current.pinned) return { action: 'keep', eligible: [], fallbacks, tidy, pending: [], irrelevant }
 
   // 3. Newer, priced, not too much dearer.
   const newer = members.filter((m) => compareVersions(modelVersion(m), modelVersion(current.model)) > 0)
@@ -158,7 +161,7 @@ export function planRoute(input: {
     }
     eligible.push(e)
   }
-  return { action: eligible.length ? 'upgrade' : 'keep', eligible, fallbacks, pending, irrelevant }
+  return { action: eligible.length ? 'upgrade' : 'keep', eligible, fallbacks, tidy, pending, irrelevant }
 }
 
 /** 16×16 solid red PNG — the vision check asks for its colour. */

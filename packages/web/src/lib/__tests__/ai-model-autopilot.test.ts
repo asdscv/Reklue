@@ -157,3 +157,16 @@ describe('missing from the list (production, 2026-12-09)', () => {
     expect(plan.pending[0]).toMatchObject({ model: 'deepseek-v4-pro', reason: 'replacement_pricier' })
   })
 })
+
+describe('tidy (no switch)', () => {
+  it('only removes dead or unpriced fallbacks, never adds family members (production 2026-12-09)', () => {
+    const plan = planRoute({
+      current: { model: 'gemini-3.1-flash-lite', fallbacks: ['gemini-flash-lite-latest', 'gemini-2.0-flash-lite'], pinned: false },
+      live: ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'],
+      prices: { 'gemini-3.1-flash-lite': lite, 'gemini-flash-lite-latest': lite, 'gemini-2.5-flash-lite': { in: 100000, out: 400000 }, 'gemini-2.0-flash-lite': { in: 75000, out: 300000 } },
+      listPrices: {}, maxIncreasePct: 30,
+    })
+    expect(plan.action).toBe('keep')
+    expect(plan.tidy).toEqual(['gemini-flash-lite-latest'])
+  })
+})
