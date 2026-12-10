@@ -17,6 +17,7 @@ export const ONBOARDING_STEPS = [
 export type OnboardingStepKey = typeof ONBOARDING_STEPS[number]['key']
 
 interface OnboardingState {
+  accountId: string | null
   isCompleted: boolean
   completedSteps: Set<OnboardingStepKey>
   currentStep: number  // index into ONBOARDING_STEPS
@@ -34,7 +35,7 @@ interface OnboardingState {
   sampleDeckId: string | null
   sampleTemplateId: string | null
 
-  initialize: () => Promise<void>
+  initialize: (accountId: string | null) => Promise<void>
   completeStep: (stepKey: OnboardingStepKey) => Promise<void>
   nextStep: () => void
   prevStep: () => void
@@ -46,7 +47,10 @@ interface OnboardingState {
   setSampleTemplateId: (id: string | null) => void
 }
 
+const starterStep = ONBOARDING_STEPS.findIndex((step) => step.key === 'quick_start')
+
 export const useOnboardingStore = create<OnboardingState>((set, get) => ({
+  accountId: null,
   isCompleted: true,  // default true to avoid flash
   completedSteps: new Set(),
   currentStep: 0,
@@ -56,7 +60,22 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
   sampleDeckId: null,
   sampleTemplateId: null,
 
-  initialize: async () => {
+  initialize: async (accountId) => {
+    if (get().accountId !== accountId) {
+      set({
+        accountId,
+        isCompleted: true,
+        completedSteps: new Set(),
+        currentStep: 0,
+        showOnboarding: false,
+        loading: false,
+        hydrated: false,
+        sampleDeckId: null,
+        sampleTemplateId: null,
+      })
+    }
+    if (!accountId) return
+
     // Ask once per session, not on every page. Guarding on `isCompleted` instead —
     // which starts `true` so the overlay doesn't flash — returned before the RPC was
     // ever sent, so onboarding could not appear for anybody.
@@ -64,6 +83,7 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
     set({ loading: true })
     try {
       const { data, error } = await supabase.rpc('get_onboarding_status')
+      if (get().accountId !== accountId) return
       if (error) throw error
 
       const result = data as { completed: boolean; steps: { step_key: string; completed_at: string }[] }
@@ -73,26 +93,27 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
         isCompleted: result.completed,
         completedSteps,
         showOnboarding: !result.completed,
-        currentStep: findNextIncompleteStep(completedSteps),
+        currentStep: completedSteps.size === 0 ? starterStep : findNextIncompleteStep(completedSteps),
         hydrated: true,
       })
     } catch {
       // If RPC fails (e.g. column doesn't exist yet), just hide onboarding
-      set({ isCompleted: true, showOnboarding: false, hydrated: true })
+      if (get().accountId === accountId) set({ isCompleted: true, showOnboarding: false, hydrated: true })
     } finally {
-      set({ loading: false })
+      if (get().accountId === accountId) set({ loading: false })
     }
   },
 
   completeStep: async (stepKey) => {
-    const { completedSteps } = get()
+    const { accountId, completedSteps } = get()
     if (completedSteps.has(stepKey)) return
 
     try {
       await supabase.rpc('complete_onboarding_step', { p_step_key: stepKey })
     } catch { /* continue anyway */ }
 
-    const newCompleted = new Set(completedSteps)
+    if (get().accountId !== accountId) return
+    const newCompleted = new Set(get().completedSteps)
     newCompleted.add(stepKey)
 
     const allDone = ONBOARDING_STEPS.every(s => newCompleted.has(s.key))
@@ -125,10 +146,11 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
   },
 
   skip: async () => {
+    const { accountId } = get()
     try {
       await supabase.rpc('skip_onboarding')
     } catch { /* continue */ }
-    set({ isCompleted: true, showOnboarding: false })
+    if (get().accountId === accountId) set({ isCompleted: true, showOnboarding: false })
   },
 
   dismiss: () => {

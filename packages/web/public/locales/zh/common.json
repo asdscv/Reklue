@@ -119,6 +119,21 @@
     "tooltip": "官方账号"
   },
   "guideHelp": "Help",
+  "starterPacks": {
+    "title": "入门词卡包",
+    "description": "选择解说语言和想学的语言，从第一张词卡开始。",
+    "explanation": "解说语言",
+    "learning": "学习语言",
+    "tryCount": "学习 {{count, number}} 张词卡",
+    "tryCount_one": "学习 {{count, number}} 张词卡",
+    "tryCount_other": "学习 {{count, number}} 张词卡",
+    "tryFlashcards": "无需注册，试用词卡",
+    "loading": "正在加载入门词卡包…",
+    "loadFailed": "无法加载入门词卡包。",
+    "retry": "重试",
+    "empty": "暂时没有此语言的入门词卡包。",
+    "signIn": "登录"
+  },
   "onboarding": {
     "skip": "稍后再说",
     "next": "下一步",

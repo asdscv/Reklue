@@ -1,5 +1,5 @@
 import { useEffect, lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { useAuthStore } from './stores/auth-store'
 import { useSubscriptionStore } from './stores/subscription-store'
@@ -14,7 +14,9 @@ import { LandingPage } from './pages/LandingPage'
 import { usePageTracking } from './hooks/usePageTracking'
 import { useTheme } from './hooks/useTheme'
 import { useOnboardingStore } from './stores/onboarding-store'
-import { ensureStarterSubscriptions } from '@reklue/shared/stores/starter-decks'
+import { ensureStarterSubscriptions, fetchStarterLanguages } from '@reklue/shared/stores/starter-decks'
+import { STARTER_PACKS_PATH } from './lib/starter-paths'
+import { consumeAuthReturn } from './lib/auth-return'
 import i18n from './i18n'
 import { GlobalConfirmDialog } from './components/common/GlobalConfirmDialog'
 import { captureAttribution } from './lib/attribution'
@@ -31,6 +33,7 @@ const LoginPage = lazy(() => import('./components/auth/LoginPage').then((m) => (
 // Every page but the landing loads on demand: a guest's first visit should not download the
 // dashboard, decks, settings and the rest of the signed-in app (the main bundle was 2.1 MB).
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const StarterPacksPage = lazy(() => import('./pages/StarterPacksPage').then((m) => ({ default: m.StarterPacksPage })))
 const DecksPage = lazy(() => import('./pages/DecksPage').then((m) => ({ default: m.DecksPage })))
 const TemplatesPage = lazy(() => import('./pages/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
@@ -168,11 +171,22 @@ function PageTracker() {
 
 /** Redirect already-logged-in users visiting /auth/login, respecting ?redirect= param */
 function LoginRedirect() {
+  // An email signup can immediately create a session in this tab. Its redirect is
+  // already in the login URL, so clear the fallback saved for a confirmation link.
+  useEffect(() => { consumeAuthReturn() }, [])
   const params = new URLSearchParams(window.location.search)
   const redirectTo = params.get('redirect') || '/dashboard'
   // Only allow same-origin relative paths (must start with / followed by alphanumeric)
   const safePath = /^\/[a-zA-Z0-9]/.test(redirectTo) ? redirectTo : '/dashboard'
   return <Navigate to={safePath} replace />
+}
+
+function DashboardOnboarding() {
+  const { pathname } = useLocation()
+  const visible = useOnboardingStore((s) => s.showOnboarding)
+  const independentStudy = pathname === STARTER_PACKS_PATH ||
+    pathname.startsWith(STARTER_PACKS_PATH + '/') || /^\/decks\/[^/]+\/study$/.test(pathname)
+  return visible && !independentStudy ? <OnboardingOverlay /> : null
 }
 
 function App() {
@@ -185,7 +199,8 @@ function App() {
   const registerSession = useSubscriptionStore((s) => s.registerSession)
   const revalidateSession = useSubscriptionStore((s) => s.revalidateSession)
   const startHeartbeat = useSubscriptionStore((s) => s.startHeartbeat)
-  const { showOnboarding, initialize: initOnboarding } = useOnboardingStore()
+  const initOnboarding = useOnboardingStore((s) => s.initialize)
+  const onboardingComplete = useOnboardingStore((s) => s.accountId === userId && s.hydrated && s.isCompleted)
 
   // Apply theme (dark class on <html>) based on user preference / system setting
   useTheme()
@@ -196,16 +211,19 @@ function App() {
 
   // Initialize onboarding when user is logged in
   useEffect(() => {
-    if (user) initOnboarding()
-  }, [user, initOnboarding])
+    void initOnboarding(userId)
+  }, [userId, initOnboarding])
 
-  // Give a brand-new account a shelf of decks in its own language, so the first screen
-  // is something to study rather than "no decks yet". No-ops for anyone who already has
-  // a deck, and never blocks render — a failure here must not keep them out of the app.
+  // The picker gets the first choice. The previous starter shelf is still available
+  // to accounts that skipped the picker or finished onboarding before it existed.
   useEffect(() => {
-    if (!user) return
-    void ensureStarterSubscriptions(i18n.language).catch(() => {})
-  }, [user])
+    if (!userId || !onboardingComplete) return
+    let active = true
+    void fetchStarterLanguages(userId).then((preferences) => {
+      if (active && !preferences) return ensureStarterSubscriptions(i18n.resolvedLanguage || i18n.language)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [userId, onboardingComplete])
 
   // Register session + start heartbeat when user is logged in.
   // register 완료를 await한 뒤 heartbeat를 시작해 INSERT↔UPDATE race로 인한
@@ -274,6 +292,8 @@ function App() {
             <Route path="/insight" element={<ContentListPage />} />
             <Route path="/insight/:slug" element={<ContentDetailPage />} />
             <Route path="/d/:listingId" element={<PublicListingPage />} />
+            <Route path={STARTER_PACKS_PATH} element={<StarterPacksPage />} />
+            <Route path={STARTER_PACKS_PATH + '/:listingId'} element={<StarterPacksPage />} />
             <Route path="/vocabulary" element={<VocabularyPage />} />
             <Route path="/vocabulary/:slug" element={<VocabularyPage />} />
             <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
@@ -437,7 +457,7 @@ function App() {
         </Suspense>
         {/* Signed-in only, so loaded on demand — a guest's landing never downloads them. */}
         <Suspense fallback={null}>
-          {showOnboarding && <OnboardingOverlay />}
+          {user && <DashboardOnboarding />}
           {user && <LevelUpCelebration />}
         </Suspense>
       </ErrorBoundary>

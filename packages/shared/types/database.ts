@@ -16,6 +16,8 @@ export interface Database {
           tts_speed: number
           tts_provider: 'web_speech' | 'edge_tts'
           locale: string
+          starter_explanation_language: string | null
+          starter_learning_language: string | null
           role: UserRole
           is_official: boolean
           answer_mode: 'button' | 'swipe'
@@ -34,6 +36,8 @@ export interface Database {
           tts_speed?: number
           tts_provider?: 'web_speech' | 'edge_tts'
           locale?: string
+          starter_explanation_language?: string | null
+          starter_learning_language?: string | null
           role?: UserRole
           is_official?: boolean
           answer_mode?: 'button' | 'swipe'

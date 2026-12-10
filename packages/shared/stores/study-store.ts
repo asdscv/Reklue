@@ -49,6 +49,7 @@ interface StudyConfig {
   deckId: string
   mode: StudyMode
   batchSize: number
+  maxCards?: number
   uploadDateStart?: string
   uploadDateEnd?: string
   crammingFilter?: CrammingFilter
@@ -490,7 +491,10 @@ export const useStudyStore = create<StudyState>((set, get) => ({
           .gte('studied_at', todayStart.toISOString())
 
         // Remaining new cards for today
-        const remainingNewToday = Math.max(0, newCardLimit - (todayNewCount ?? 0))
+        const remainingNewToday = Math.min(
+          config.maxCards ?? Infinity,
+          Math.max(0, newCardLimit - (todayNewCount ?? 0)),
+        )
 
         if (mergedAll) {
           // Non-owned deck: partition the VIEWER's merged progress (S-M1). Due
@@ -545,6 +549,8 @@ export const useStudyStore = create<StudyState>((set, get) => ({
             ...((newCards ?? []) as Card[]),
           ]
         }
+
+        if (config.maxCards !== undefined) cards = cards.slice(0, config.maxCards)
 
         // Create SRS queue manager for intra-session requeue
         if (cards.length > 0) {

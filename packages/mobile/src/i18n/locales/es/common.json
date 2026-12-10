@@ -89,6 +89,21 @@
     "confirm": "Confirmar"
   },
   "guideHelp": "Ayuda",
+  "starterPacks": {
+    "title": "Paquetes para empezar",
+    "description": "Elige el idioma de las explicaciones y el que quieres aprender.",
+    "explanation": "Idioma de las explicaciones",
+    "learning": "Idioma que quieres aprender",
+    "tryCount": "Estudiar {{count, number}} tarjetas",
+    "tryCount_one": "Estudiar {{count, number}} tarjeta",
+    "tryCount_other": "Estudiar {{count, number}} tarjetas",
+    "tryFlashcards": "Probar las tarjetas sin registrarse",
+    "loading": "Cargando los paquetes…",
+    "loadFailed": "No se pudieron cargar los paquetes.",
+    "retry": "Reintentar",
+    "empty": "Todavía no hay un paquete para este idioma.",
+    "signIn": "Iniciar sesión"
+  },
   "onboarding": {
     "skip": "Omitir por ahora",
     "next": "Siguiente",

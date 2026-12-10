@@ -1,19 +1,19 @@
-import { useState, useCallback, useEffect } from 'react'
-import { View, Text, TouchableOpacity, Modal, StyleSheet, Dimensions, ScrollView, ActivityIndicator } from 'react-native'
+import { useState, useCallback } from 'react'
+import { View, Text, TouchableOpacity, Modal, StyleSheet, Dimensions, ScrollView } from 'react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { useTheme, palette } from '../theme'
 import { getMobileSupabase } from '../adapters'
-import { useMarketplaceStore } from '@reklue/shared/stores/marketplace-store'
-import { fetchStarterDecks } from '@reklue/shared/stores/starter-decks'
-import { readDeckFacts, localizedOfficialTitle } from '@reklue/shared/lib/deck-audience'
-import type { MarketplaceListing } from '@reklue/shared/types/database'
+import { startStarterPack } from '@reklue/shared/stores/starter-decks'
+import { useStudyStore } from '@reklue/shared/stores/study-store'
+import { STARTER_ROUND_SIZE, type StarterPack } from '@reklue/shared/lib/starter-decks'
+import { useAuthState } from '../hooks/useAuthState'
+import { StarterPackPicker } from './StarterPackPicker'
 import type { MainTabParamList } from '../navigation/types'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
 
 const STEPS = [
-  { key: 'welcome', icon: '🎉' },
   // Something studiable before any authoring chore — a new account owns nothing, and
   // asking it to build a deck first is where most of them left.
   { key: 'quickStart', icon: '⚡' },
@@ -27,46 +27,50 @@ const STEPS = [
 interface OnboardingModalProps {
   visible: boolean
   onDismiss: () => void
+  standalone?: boolean
 }
 
-export function OnboardingModal({ visible, onDismiss }: OnboardingModalProps) {
+export function OnboardingModal({ visible, onDismiss, standalone = false }: OnboardingModalProps) {
   const theme = useTheme()
-  const { t, i18n } = useTranslation('common')
+  const { t } = useTranslation('common')
+  const { user } = useAuthState()
   const navigation = useNavigation<NavigationProp<MainTabParamList>>()
-  const acquireDeck = useMarketplaceStore((s) => s.acquireDeck)
   const [step, setStep] = useState(0)
-  const [starters, setStarters] = useState<MarketplaceListing[] | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [pickFailed, setPickFailed] = useState(false)
 
   const current = STEPS[step]
+  const picking = current.key === 'quickStart'
 
-  // Load once the step is actually reachable, not on mount — most sessions never
-  // open this modal at all.
-  useEffect(() => {
-    if (current.key !== 'quickStart' || starters !== null) return
-    let alive = true
-    fetchStarterDecks(i18n.language, 3)
-      .then((d) => { if (alive) setStarters(d) })
-      .catch(() => { if (alive) setStarters([]) })
-    return () => { alive = false }
-  }, [current.key, starters, i18n.language])
-
-  const handlePickStarter = useCallback(async (listingId: string) => {
-    setBusyId(listingId)
+  const handlePickStarter = async (pack: StarterPack) => {
+    if (!user || busyId) return
+    setBusyId(pack.id)
     setPickFailed(false)
-    const result = await acquireDeck(listingId)
-    if (!result) {
-      // Acquire can legitimately refuse (card-ownership limit). Leave them a way on
-      // rather than a dead row.
-      setBusyId(null)
+    try {
+      const result = await startStarterPack(user.id, pack)
+      if (!result) {
+        setPickFailed(true)
+        return
+      }
+      await useStudyStore.getState().initSession({
+        deckId: result.deckId,
+        mode: 'srs',
+        batchSize: STARTER_ROUND_SIZE,
+        maxCards: STARTER_ROUND_SIZE,
+      })
+      if (!standalone) {
+        const supabase = getMobileSupabase()
+        void Promise.resolve(supabase.rpc('complete_onboarding_step', { p_step_key: 'quick_start' }))
+          .then(() => supabase.rpc('skip_onboarding')).catch(() => {})
+      }
+      onDismiss()
+      navigation.navigate('StudyTab', { screen: 'StudySession' } as never)
+    } catch {
       setPickFailed(true)
-      return
+    } finally {
+      setBusyId(null)
     }
-    Promise.resolve(getMobileSupabase().rpc('complete_onboarding_step', { p_step_key: 'quickStart' })).catch(() => {})
-    onDismiss()
-    navigation.navigate('StudyTab', { screen: 'StudySetup', params: { deckId: result.deckId } } as never)
-  }, [acquireDeck, onDismiss, navigation])
+  }
 
   const handleNext = useCallback(() => {
     if (step < STEPS.length - 1) {
@@ -86,9 +90,6 @@ export function OnboardingModal({ visible, onDismiss }: OnboardingModalProps) {
     Promise.resolve(getMobileSupabase().rpc('complete_onboarding_step', { p_step_key: stepKey })).catch(() => {})
 
     switch (stepKey) {
-      case 'welcome':
-        handleNext()
-        break
       case 'quickStart':
         // The deck rows are the real CTA; this button is the opt-out into authoring.
         handleNext()
@@ -117,11 +118,13 @@ export function OnboardingModal({ visible, onDismiss }: OnboardingModalProps) {
   }, [current, step, onDismiss, navigation, handleNext])
 
   const handleSkip = useCallback(async () => {
-    try {
-      await getMobileSupabase().rpc('skip_onboarding')
-    } catch { /* ignore */ }
+    if (!standalone) {
+      try {
+        await getMobileSupabase().rpc('skip_onboarding')
+      } catch { /* ignore */ }
+    }
     onDismiss()
-  }, [onDismiss])
+  }, [onDismiss, standalone])
 
   const isLast = step === STEPS.length - 1
 
@@ -137,16 +140,17 @@ export function OnboardingModal({ visible, onDismiss }: OnboardingModalProps) {
           {/* Skip button */}
           <TouchableOpacity
             onPress={handleSkip}
+            disabled={!!busyId}
             style={styles.skipButton}
             testID="onboarding-skip"
           >
             <Text style={[styles.skipText, { color: theme.colors.textSecondary }]}>
-              {t('onboarding.skip', 'Skip')}
+              {standalone ? t('actions.close', 'Close') : t('onboarding.skip', 'Skip')}
             </Text>
           </TouchableOpacity>
 
           {/* Progress bar */}
-          <View style={styles.progressContainer}>
+          {!standalone && !picking && <View style={styles.progressContainer}>
             <View style={[styles.progressBg, { backgroundColor: theme.colors.border }]}>
               <View
                 style={[
@@ -164,72 +168,35 @@ export function OnboardingModal({ visible, onDismiss }: OnboardingModalProps) {
                 total: STEPS.length,
               })}
             </Text>
-          </View>
+          </View>}
 
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             {/* Icon */}
-            <Text style={styles.icon}>{current.icon}</Text>
+            {!picking && <Text style={styles.icon}>{current.icon}</Text>}
 
             {/* Title */}
             <Text style={[styles.title, { color: theme.colors.text}]}>
-              {t(`onboarding.${current.key}.title`, current.key)}
+              {picking ? t('starterPacks.title') : t(`onboarding.${current.key}.title`, current.key)}
             </Text>
 
             {/* Description */}
             <Text style={[styles.description, { color: theme.colors.textSecondary }]}>
-              {t(`onboarding.${current.key}.description`, '')}
+              {picking ? t('starterPacks.description') : t(`onboarding.${current.key}.description`, '')}
             </Text>
 
-            {/* Ready-made decks — one tap to a first card */}
-            {current.key === 'quickStart' && (
-              <View style={styles.starterList} testID="onboarding-starters">
-                {starters === null && (
-                  <ActivityIndicator color={palette.blue[500]} style={styles.starterSpinner} />
-                )}
-
-                {starters !== null && starters.length === 0 && (
-                  <Text style={[styles.starterEmpty, { color: theme.colors.textSecondary }]}>
-                    {t('onboarding.quickStart.empty', '')}
-                  </Text>
-                )}
-
-                {starters?.map((deck) => (
-                  <TouchableOpacity
-                    key={deck.id}
-                    onPress={() => handlePickStarter(deck.id)}
-                    disabled={busyId !== null}
-                    testID={`onboarding-starter-${deck.id}`}
-                    style={[
-                      styles.starterRow,
-                      { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                      busyId !== null && styles.starterRowDisabled,
-                    ]}
-                  >
-                    <View style={styles.starterTextCol}>
-                      <Text style={[styles.starterTitle, { color: theme.colors.text }]} numberOfLines={2}>
-                        {/* Stored titles speak the non-English side of the pair. */}
-                        {localizedOfficialTitle(readDeckFacts(deck.tags), i18n.language.split('-')[0]) ?? deck.title}
-                      </Text>
-                      <Text style={[styles.starterMeta, { color: theme.colors.textSecondary }]}>
-                        {t('onboarding.quickStart.cardCount', { count: deck.card_count })}
-                      </Text>
-                    </View>
-                    {busyId === deck.id && <ActivityIndicator color={palette.blue[500]} />}
-                  </TouchableOpacity>
-                ))}
-
-                {pickFailed && (
-                  <Text style={[styles.starterEmpty, { color: theme.colors.error }]} testID="onboarding-starter-error">
-                    {t('onboarding.quickStart.failed', '')}
-                  </Text>
-                )}
-              </View>
+            {picking && (
+              <StarterPackPicker userId={user?.id ?? null} busyId={busyId} onPick={(pack) => void handlePickStarter(pack)} />
+            )}
+            {picking && pickFailed && (
+              <Text style={[styles.starterEmpty, { color: theme.colors.error }]} testID="onboarding-starter-error">
+                {t('onboarding.quickStart.failed', '')}
+              </Text>
             )}
           </ScrollView>
 
           {/* Action buttons */}
-          <View style={styles.actions}>
-            {step > 0 && (
+          {!standalone && <View style={styles.actions}>
+            {step > 0 && !picking && (
               <TouchableOpacity
                 onPress={handleBack}
                 style={[styles.backButton, { borderColor: theme.colors.border }]}
@@ -241,7 +208,8 @@ export function OnboardingModal({ visible, onDismiss }: OnboardingModalProps) {
             )}
 
             <TouchableOpacity
-              onPress={isLast ? handleAction : handleAction}
+              onPress={handleAction}
+              disabled={!!busyId}
               style={[styles.actionButton, { backgroundColor: palette.blue[500] }, step === 0 && styles.actionButtonFull]}
               testID="onboarding-action"
             >
@@ -251,10 +219,10 @@ export function OnboardingModal({ visible, onDismiss }: OnboardingModalProps) {
                   : t(`onboarding.${current.key}.action`, 'Next')}
               </Text>
             </TouchableOpacity>
-          </View>
+          </View>}
 
           {/* Step dots */}
-          <View style={styles.dots}>
+          {!standalone && !picking && <View style={styles.dots}>
             {STEPS.map((s, i) => (
               <View
                 key={s.key}
@@ -267,7 +235,7 @@ export function OnboardingModal({ visible, onDismiss }: OnboardingModalProps) {
                 ]}
               />
             ))}
-          </View>
+          </View>}
         </View>
       </View>
     </Modal>
@@ -275,41 +243,10 @@ export function OnboardingModal({ visible, onDismiss }: OnboardingModalProps) {
 }
 
 const styles = StyleSheet.create({
-  starterList: {
-    width: '100%',
-    marginTop: 8,
-    gap: 10,
-  },
-  starterSpinner: {
-    marginVertical: 20,
-  },
   starterEmpty: {
     fontSize: 14,
     textAlign: 'center',
     paddingVertical: 12,
-  },
-  starterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  starterRowDisabled: {
-    opacity: 0.6,
-  },
-  starterTextCol: {
-    flex: 1,
-  },
-  starterTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  starterMeta: {
-    fontSize: 13,
-    marginTop: 2,
   },
   overlay: {
     flex: 1,

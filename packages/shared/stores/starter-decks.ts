@@ -1,5 +1,10 @@
 import { supabase } from '../lib/supabase'
-import { normalizeLang, pickStarters, taughtLanguages } from '../lib/starter-decks'
+import {
+  groupStarterPacks, normalizeLang, pickStarters, starterLanguage, starterPackLanguages, taughtLanguages,
+  type StarterLanguages, type StarterPack,
+} from '../lib/starter-decks'
+import type { LangCode } from '../lib/deck-audience'
+import { fetchAllRows } from '../lib/fetch-all-rows'
 import type { MarketplaceListing } from '../types/database'
 
 /**
@@ -9,10 +14,12 @@ import type { MarketplaceListing } from '../types/database'
  * adapter; `lib/starter-decks` holds the part that decides which rows win.
  */
 
-function freeOfficial() {
+const PACK_COLUMNS = 'id,title,description,tags,card_count,study_level'
+
+function freeOfficial<Columns extends string>(columns: Columns) {
   return supabase
     .from('marketplace_listings')
-    .select('*')
+    .select(columns)
     .eq('is_active', true)
     .eq('owner_is_official', true)
     .eq('is_paid', false)
@@ -34,7 +41,7 @@ export async function fetchStarterDecks(locale: string, limit = 3): Promise<Mark
 
   // `en` matches all 649 rows, so an unordered page would rank an arbitrary slice.
   // Order in the query and take enough to cover every language pair.
-  const { data, error } = await freeOfficial()
+  const { data, error } = await freeOfficial('*')
     .contains('native_languages', [lang])
     .order('card_count', { ascending: true })
     .order('id', { ascending: true })
@@ -44,7 +51,7 @@ export async function fetchStarterDecks(locale: string, limit = 3): Promise<Mark
     return pickStarters(data as MarketplaceListing[], lang, limit)
   }
 
-  const { data: fallback, error: fallbackError } = await freeOfficial()
+  const { data: fallback, error: fallbackError } = await freeOfficial('*')
     .order('acquire_count', { ascending: false })
     .order('id', { ascending: true })  // 640 of 649 sit at acquire_count 0 — without a tiebreak the page is arbitrary
     .limit(limit)
@@ -89,6 +96,8 @@ export async function ensureStarterSubscriptions(
   count = STARTER_SUBSCRIPTION_COUNT,
 ): Promise<number> {
   const lang = normalizeLang(locale)
+  if (lang === 'en') return 0
+
   const { data: auth } = await supabase.auth.getUser()
   const userId = auth?.user?.id
   if (!userId) return 0
@@ -122,7 +131,7 @@ export async function ensureStarterSubscriptions(
   // the shelf is unambiguous. An English speaker has seven, and nothing here says which
   // one they came for — filling their account with five languages is worse than an empty
   // one. Let the picker ask instead.
-  if (taughtLanguages(starters, lang).length > 1) return 0
+  if (taughtLanguages(starters, lang).length !== 1) return 0
 
   // Together, not one after another: a first launch must not depend on five sequential
   // round trips surviving however long the visitor stays on the page.
@@ -131,4 +140,51 @@ export async function ensureStarterSubscriptions(
   )
   // One refusal (card limit, a deck pulled from the catalog) must not cost the rest.
   return results.filter((r) => !r.error).length
+}
+
+
+export async function fetchStarterPacks(explanation: LangCode) {
+  const packs = await fetchAllRows<StarterPack>(() => freeOfficial(PACK_COLUMNS)
+    .contains('tags', [`target:${explanation}`])
+    .order('id', { ascending: true }))
+  return groupStarterPacks(packs, explanation)
+}
+
+export async function fetchStarterPack(listingId: string): Promise<StarterPack | null> {
+  const { data, error } = await freeOfficial(PACK_COLUMNS).eq('id', listingId).maybeSingle()
+  if (error) throw error
+  const pack = data as StarterPack | null
+  return pack && pack.card_count >= 3 && starterPackLanguages(pack) ? pack : null
+}
+
+export async function fetchStarterLanguages(userId: string): Promise<StarterLanguages | null> {
+  // The generic profile locale defaults to English even for a brand-new account.
+  // These two nullable fields only exist after a learner made an explicit choice.
+  const { data } = await supabase.from('profiles')
+    .select('starter_explanation_language,starter_learning_language')
+    .eq('id', userId)
+    .maybeSingle()
+  const explanation = starterLanguage(data?.starter_explanation_language)
+  const learning = starterLanguage(data?.starter_learning_language)
+  return explanation && learning && explanation !== learning ? { explanation, learning } : null
+}
+
+export async function saveStarterLanguages(userId: string, languages: StarterLanguages) {
+  const { error } = await supabase.from('profiles').update({
+    starter_explanation_language: languages.explanation,
+    starter_learning_language: languages.learning,
+  }).eq('id', userId)
+  if (error) throw error
+}
+
+export async function startStarterPack(userId: string, pack: StarterPack) {
+  const languages = starterPackLanguages(pack)
+  if (!languages) return null
+  const { useMarketplaceStore } = await import('./marketplace-store')
+  const result = await useMarketplaceStore.getState().acquireDeck(pack.id)
+  if (!result) return null
+
+  // The deck and study still work if saving the optional preference fails.
+  await saveStarterLanguages(userId, languages).catch(() => {})
+  return result
 }

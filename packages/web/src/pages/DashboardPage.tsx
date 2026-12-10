@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { STARTER_PACKS_PATH } from '../lib/starter-paths'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../stores/auth-store'
 import { useDeckStore } from '../stores/deck-store'
@@ -121,10 +122,16 @@ export function DashboardPage() {
         <TimePeriodTabs value={period} onChange={setPeriod} />
       </div>
 
+      <Link to={STARTER_PACKS_PATH} className="inline-flex min-h-10 items-center font-medium text-brand hover:underline"
+        data-testid="dashboard-starter-packs">
+        {t('common:starterPacks.title')}
+      </Link>
+
       {/* Quick Study CTA — matches mobile: prominent blue card */}
       {decks.length > 0 && (
         <Link
-          to="/study/setup"
+          to="/quick-study"
+          data-testid="dashboard-quick-study"
           className="block rounded-xl bg-brand p-4 sm:p-5 text-white shadow-lg shadow-brand/20 hover:brightness-110 transition-all"
         >
           <div className="flex items-center gap-3">

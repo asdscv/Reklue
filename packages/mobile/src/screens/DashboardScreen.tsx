@@ -13,7 +13,8 @@ import type { HomeStackParamList, MainTabParamList } from '../navigation/types'
 import type { TimePeriod } from '@reklue/shared/lib/time-period'
 import { shouldShowHeatmap } from '@reklue/shared/lib/time-period'
 import { OnboardingModal } from '../components/OnboardingModal'
-import { ensureStarterSubscriptions } from '@reklue/shared/stores/starter-decks'
+import { ensureStarterSubscriptions, fetchStarterLanguages } from '@reklue/shared/stores/starter-decks'
+import { useAuthState } from '../hooks/useAuthState'
 import { CardUsageCard } from '../components/settings/CardUsageCard'
 import { getMobileSupabase } from '../adapters'
 import { formatCount } from '@reklue/shared/lib/format-number'
@@ -27,7 +28,9 @@ export function DashboardScreen() {
   const tabNav = navigation.getParent<NavigationProp<MainTabParamList>>()
 
   const [period, setPeriod] = useState<TimePeriod>('1m')
-  const [showOnboarding, setShowOnboarding] = useState(false)
+  const { user } = useAuthState()
+  const userId = user?.id
+  const [modal, setModal] = useState<'onboarding' | 'packs' | null>(null)
   const [showLevelUp, setShowLevelUp] = useState(false)
 
   // Data hooks
@@ -35,23 +38,22 @@ export function DashboardScreen() {
     useDashboardData(period)
   const { freezeInfo, quests, goals, levelInfo, achievements, checkAchievements, refresh: refreshGamification } = useGamification()
 
-  // Onboarding check + achievement check on mount
   useEffect(() => {
-    const supabase = getMobileSupabase()
-    Promise.resolve(supabase.rpc('get_onboarding_status')).then(({ data }) => {
-      const result = data as { completed: boolean } | null
-      if (result && !result.completed) setShowOnboarding(true)
-    }).catch(() => {})
-  }, [])
-
-  // Give a brand-new account a shelf of decks in its own language, so the first screen
-  // is something to study rather than an empty deck list. No-ops once anything is owned
-  // or subscribed, and its failure must never keep the dashboard from rendering.
-  useEffect(() => {
-    ensureStarterSubscriptions(i18n.language)
-      .then((added) => { if (added > 0) void refresh() })
-      .catch(() => {})
-  }, [i18n.language, refresh])
+    if (!userId) return
+    let active = true
+    const setup = async () => {
+      const { data } = await getMobileSupabase().rpc('get_onboarding_status')
+      if (!active || !data) return
+      if (!(data as { completed: boolean }).completed) {
+        setModal('onboarding')
+      } else if (!(await fetchStarterLanguages(userId)) && active) {
+        const added = await ensureStarterSubscriptions(i18n.resolvedLanguage || i18n.language)
+        if (active && added > 0) void refresh()
+      }
+    }
+    void setup().catch(() => {})
+    return () => { active = false }
+  }, [userId, i18n.language, i18n.resolvedLanguage, refresh])
 
   // Show level-up celebration only when level actually increases
   const prevLevelRef = useRef(0)
@@ -72,7 +74,7 @@ export function DashboardScreen() {
 
   return (
     <Screen safeArea padding={false} testID="dashboard-screen">
-      <OnboardingModal visible={showOnboarding} onDismiss={() => setShowOnboarding(false)} />
+      {modal && <OnboardingModal visible onDismiss={() => setModal(null)} standalone={modal === 'packs'} />}
       {levelInfo && (
         <LevelUpCelebration
           level={levelInfo.level}
@@ -105,6 +107,13 @@ export function DashboardScreen() {
               <Text style={[theme.typography.h2, { color: theme.colors.text }]}>{t('title')}</Text>
               <TimePeriodSelector value={period} onChange={setPeriod} testID="dashboard-period" />
             </View>
+
+            <TouchableOpacity accessibilityRole="button" onPress={() => setModal('packs')}
+              style={styles.starterLink} testID="dashboard-starter-packs">
+              <Text style={[theme.typography.body, { color: theme.colors.primary }]}>
+                {t('common:starterPacks.title')}
+              </Text>
+            </TouchableOpacity>
 
             {/* Quick Study CTA */}
             <TouchableOpacity
@@ -257,6 +266,7 @@ export function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  starterLink: { minHeight: 44, justifyContent: 'center' },
   list: { paddingHorizontal: 16, paddingBottom: 24 },
   header: { gap: 14, paddingTop: 8, paddingBottom: 12 },
   titleSection: { gap: 8 },
