@@ -1,5 +1,8 @@
 BEGIN;
 
+-- Supabase installs uuid-ossp in extensions; the plain PostgreSQL CI installs it in public.
+SET LOCAL search_path = public, extensions;
+
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS starter_explanation_language text
     CHECK (starter_explanation_language IN ('en', 'ko', 'ja', 'zh', 'es', 'vi', 'th', 'id')),
@@ -37,7 +40,7 @@ BEGIN
   -- The first ten cards form a small reading lesson. The rest build the basic
   -- alphabet and put it to use in short words and common expressions.
   SELECT jsonb_agg(jsonb_build_object(
-    'id', extensions.uuid_generate_v5(v_namespace, 'hangul-en:' || letter),
+    'id', uuid_generate_v5(v_namespace, 'hangul-en:' || letter),
     'sort_position', position - 1,
     'field_values', jsonb_build_object('front', letter, 'back', answer, 'example_back', note)
   ) ORDER BY position) INTO v_cards
@@ -115,7 +118,7 @@ BEGIN
     ) AS packs(lang, title, description)
   LOOP
     SELECT jsonb_agg(jsonb_build_object(
-      'id', extensions.uuid_generate_v5(v_namespace, 'daily-english:' || v_pack.lang || ':' || phrase),
+      'id', uuid_generate_v5(v_namespace, 'daily-english:' || v_pack.lang || ':' || phrase),
       'sort_position', position - 1,
       'field_values', jsonb_build_object('front', phrase, 'back', to_jsonb(phrases)->>v_pack.lang)
     ) ORDER BY position) INTO v_cards
