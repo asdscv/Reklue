@@ -29,6 +29,7 @@ export interface StudyConfigInput {
   deckId: unknown
   mode: unknown
   batchSize: unknown
+  maxCards?: unknown
   uploadDateStart?: unknown
   uploadDateEnd?: unknown
   crammingFilter?: unknown
@@ -61,6 +62,7 @@ export interface NormalizedStudyConfig {
   deckId: string
   mode: StudyMode
   batchSize: number
+  maxCards?: number
   uploadDateStart?: string
   uploadDateEnd?: string
   crammingFilter?: CrammingFilter
@@ -228,6 +230,13 @@ export function normalizeStudyConfig(input: StudyConfigInput): NormalizedStudyCo
     deckId: input.deckId.trim(),
     mode: input.mode,
     batchSize: clampBatchSize(input.batchSize),
+  }
+
+  if (input.maxCards != null) {
+    if (input.mode !== 'srs' || typeof input.maxCards !== 'number' || !Number.isInteger(input.maxCards) || input.maxCards < 1) {
+      throw new StudyValidationError('Invalid SRS card limit')
+    }
+    normalized.maxCards = clampBatchSize(input.maxCards)
   }
 
   if (input.mode === 'by_date') {

@@ -1,4 +1,4 @@
-import { rememberBrainAuthReturn } from '../../lib/brain-auth-return'
+import { rememberAuthReturn } from '../../lib/auth-return'
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -66,10 +66,10 @@ export function LoginPage() {
   const handleOAuthLogin = async (provider: 'google' | 'apple') => {
     setOauthLoading(provider)
     setError(null)
-    rememberBrainAuthReturn(new URLSearchParams(window.location.search).get('redirect'))
+    rememberAuthReturn(new URLSearchParams(window.location.search).get('redirect'))
     const { error } = await signInWithProvider(provider)
     if (error) {
-      rememberBrainAuthReturn(null)
+      rememberAuthReturn(null)
       setError(t('oauthError'))
       setOauthLoading(null)
     }
@@ -167,9 +167,11 @@ export function LoginPage() {
         return
       }
 
+      rememberAuthReturn(new URLSearchParams(window.location.search).get('redirect'), true)
       const { error } = await signUp(email, password, nickname.trim())
       setLoading(false)
       if (error) {
+        rememberAuthReturn(null)
         setError(t(localizeAuthError(error.message) as string))
       } else {
         setSuccessMessage(t('emailVerification.signupSuccess'))

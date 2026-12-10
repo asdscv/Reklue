@@ -119,6 +119,21 @@
     "tooltip": "公式アカウント"
   },
   "guideHelp": "Help",
+  "starterPacks": {
+    "title": "入門パック",
+    "description": "解説を読む言語と学びたい言語を選んで、最初のカードから始めましょう。",
+    "explanation": "解説の言語",
+    "learning": "学ぶ言語",
+    "tryCount": "カード{{count, number}}枚を学ぶ",
+    "tryCount_one": "カード{{count, number}}枚を学ぶ",
+    "tryCount_other": "カード{{count, number}}枚を学ぶ",
+    "tryFlashcards": "登録せずにカードを試す",
+    "loading": "入門パックを読み込み中…",
+    "loadFailed": "入門パックを読み込めませんでした。",
+    "retry": "もう一度試す",
+    "empty": "この言語の入門パックは準備中です。",
+    "signIn": "ログイン"
+  },
   "onboarding": {
     "skip": "後で",
     "next": "次へ",

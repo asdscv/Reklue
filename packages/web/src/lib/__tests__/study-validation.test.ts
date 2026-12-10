@@ -17,6 +17,12 @@ describe('study-validation', () => {
     expect(isStudyMode(null)).toBe(false)
   })
 
+  it('preserves the short SRS round limit while leaving normal runs uncapped', () => {
+    expect(normalizeStudyConfig({ ...base(), maxCards: 10 }).maxCards).toBe(10)
+    expect(normalizeStudyConfig(base()).maxCards).toBeUndefined()
+    expect(() => normalizeStudyConfig({ ...base(), maxCards: 0 })).toThrow(/card limit/)
+  })
+
   it('rounds and clamps finite batch sizes', () => {
     expect(normalizeStudyConfig({ ...base(), batchSize: 0 }).batchSize).toBe(1)
     expect(normalizeStudyConfig({ ...base(), batchSize: 20.6 }).batchSize).toBe(21)

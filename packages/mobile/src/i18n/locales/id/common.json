@@ -89,6 +89,21 @@
     "confirm": "Konfirmasi"
   },
   "guideHelp": "Bantuan",
+  "starterPacks": {
+    "title": "Paket kartu pemula",
+    "description": "Pilih bahasa penjelasan dan bahasa yang ingin kamu pelajari untuk memulai.",
+    "explanation": "Bahasa penjelasan",
+    "learning": "Bahasa yang ingin dipelajari",
+    "tryCount": "Pelajari {{count, number}} kartu",
+    "tryCount_one": "Pelajari {{count, number}} kartu",
+    "tryCount_other": "Pelajari {{count, number}} kartu",
+    "tryFlashcards": "Coba kartu tanpa mendaftar",
+    "loading": "Memuat paket kartu…",
+    "loadFailed": "Paket kartu gagal dimuat.",
+    "retry": "Coba lagi",
+    "empty": "Belum ada paket kartu untuk bahasa ini.",
+    "signIn": "Masuk"
+  },
   "onboarding": {
     "skip": "Nanti saja",
     "next": "Lanjut",
