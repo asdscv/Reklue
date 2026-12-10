@@ -1,5 +1,6 @@
 import { useEffect, useCallback, useState, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { STARTER_ROUND_SIZE } from '@reklue/shared/lib/starter-decks'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { X, Undo2, Keyboard, Lock } from 'lucide-react'
 import { useStudyStore, type PlanSelection } from '@reklue/shared/stores/study-store'
@@ -177,6 +178,7 @@ export function StudySessionPage() {
       deckId,
       mode,
       batchSize,
+      maxCards: mode === 'srs' && searchParams.get('starter') === '1' ? STARTER_ROUND_SIZE : undefined,
       uploadDateStart: dateStart,
       uploadDateEnd: dateEnd,
       crammingFilter,

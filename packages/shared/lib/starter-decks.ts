@@ -1,5 +1,5 @@
 import type { MarketplaceListing } from '../types/database'
-import { readDeckFacts, taughtLanguage } from './deck-audience'
+import { localizedOfficialTitle, readDeckFacts, SUPPORTED_LANGS, taughtLanguage, type LangCode } from './deck-audience'
 
 /**
  * Which decks a brand-new account should be handed — the ranking half, with no I/O.
@@ -19,7 +19,9 @@ const LEVEL_RANK: Record<string, number> = { beginner: 0, intermediate: 1, advan
 // Beginner decks are the BIG ones here (~300 cards vs ~100 for advanced), so
 // ordering by card_count alone would surface advanced decks first. Level leads;
 // size only breaks ties inside a level.
-export function easiestFirst(a: MarketplaceListing, b: MarketplaceListing): number {
+type RankableDeck = Pick<MarketplaceListing, 'study_level' | 'card_count' | 'title'>
+
+export function easiestFirst(a: RankableDeck, b: RankableDeck): number {
   const ra = LEVEL_RANK[a.study_level ?? ''] ?? 99
   const rb = LEVEL_RANK[b.study_level ?? ''] ?? 99
   if (ra !== rb) return ra - rb
@@ -28,7 +30,8 @@ export function easiestFirst(a: MarketplaceListing, b: MarketplaceListing): numb
 }
 
 export function normalizeLang(locale: string): string {
-  return (locale || 'en').split('-')[0].toLowerCase()
+  const code = (locale.trim() || 'en').split(/[-_]/)[0].toLowerCase()
+  return code === 'in' ? 'id' : code
 }
 
 /**
@@ -108,4 +111,89 @@ export function pickStarters(
     if (!firstOfEach.includes(l)) firstOfEach.push(l)
   }
   return firstOfEach
+}
+
+
+export const STARTER_ROUND_SIZE = 10
+
+export const LANGUAGE_NAMES: Record<LangCode, string> = {
+  en: 'English',
+  ko: '한국어',
+  ja: '日本語',
+  zh: '中文',
+  es: 'Español',
+  vi: 'Tiếng Việt',
+  th: 'ภาษาไทย',
+  id: 'Bahasa Indonesia',
+}
+
+const ENGLISH_LANGUAGE_NAMES: Record<LangCode, string> = {
+  en: 'English', ko: 'Korean', ja: 'Japanese', zh: 'Chinese',
+  es: 'Spanish', vi: 'Vietnamese', th: 'Thai', id: 'Indonesian',
+}
+
+export function starterLanguageLabel(language: LangCode, locale: string): string {
+  if (language !== 'en' && starterLanguage(locale) === 'en') {
+    return ENGLISH_LANGUAGE_NAMES[language] + ' · ' + LANGUAGE_NAMES[language]
+  }
+  return LANGUAGE_NAMES[language]
+}
+
+export type StarterPack = Pick<MarketplaceListing, 'id' | 'title' | 'description' | 'tags' | 'card_count' | 'study_level'>
+
+export function starterPackTitle(pack: StarterPack, language: LangCode) {
+  return localizedOfficialTitle(readDeckFacts(pack.tags), language) ?? pack.title
+}
+
+export interface StarterLanguages {
+  explanation: LangCode
+  learning: LangCode
+}
+
+export interface StarterLanguageGroup {
+  language: LangCode
+  packs: StarterPack[]
+}
+
+export function starterLanguage(locale: string | null | undefined): LangCode | null {
+  if (!locale?.trim()) return null
+  const code = normalizeLang(locale)
+  return SUPPORTED_LANGS.find((lang) => lang === code) ?? null
+}
+
+/** The prompt teaches one language; the answer explains it in the other. */
+export function starterPackLanguages(pack: StarterPack): StarterLanguages | null {
+  const facts = readDeckFacts(pack.tags)
+  const explanation = starterLanguage(facts.target)
+  const learning = starterLanguage(facts.source)
+  return explanation && learning && explanation !== learning ? { explanation, learning } : null
+}
+
+export function groupStarterPacks(
+  packs: readonly StarterPack[],
+  explanation: LangCode,
+): StarterLanguageGroup[] {
+  const groups = new Map<LangCode, StarterPack[]>()
+  for (const pack of packs) {
+    const pair = starterPackLanguages(pack)
+    if (!pair || pair.explanation !== explanation || pack.card_count < 3) continue
+    const existing = groups.get(pair.learning)
+    if (existing) existing.push(pack)
+    else groups.set(pair.learning, [pack])
+  }
+
+  // English readers see Korean first and can pick any supported language. The other
+  // audiences see English first, followed by any other packs addressed to them.
+  const preferred = explanation === 'en' ? 'ko' : 'en'
+  const order = [preferred, ...SUPPORTED_LANGS.filter((lang) => lang !== preferred)] as LangCode[]
+  return order.flatMap((language) => {
+    const matches = groups.get(language)
+    if (!matches) return []
+    matches.sort(easiestFirst)
+    const curated = matches.find((pack) => pack.tags.includes('starter_pack'))
+    const everyday = matches.find((pack) => readDeckFacts(pack.tags).category === 'conversation')
+    const exam = matches.find((pack) => ['toeic', 'jlpt', 'ielts', 'toefl'].includes(readDeckFacts(pack.tags).category ?? ''))
+    const ranked = [curated, matches[0], everyday, exam, ...matches]
+    return [{ language, packs: [...new Set(ranked.flatMap((pack) => pack ? [pack] : []))].slice(0, 3) }]
+  })
 }

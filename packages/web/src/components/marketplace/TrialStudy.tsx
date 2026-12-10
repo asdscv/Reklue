@@ -22,9 +22,10 @@ interface Card extends TrialRow {
  * to the brain games — the loop the games' learn card started.
  */
 export function TrialStudy({
-  rows, lang, termLang, listingId, signedIn, autoStart = false,
+  rows, lang, termLang, listingId, signedIn, autoStart = false, continueTo, ordered = false,
 }: {
   rows: TrialRow[]; lang: string; termLang?: string; listingId: string; signedIn: boolean; autoStart?: boolean
+  continueTo?: string; ordered?: boolean
 }) {
   const copy = trialCopy(lang)
   const trackEvent = useTrackEvent()
@@ -34,11 +35,11 @@ export function TrialStudy({
   const [known, setKnown] = useState(0)
   const [total, setTotal] = useState(0)
   const rootRef = useRef<HTMLElement>(null)
-  const target = `/marketplace/${listingId}`
+  const target = continueTo ?? `/marketplace/${listingId}`
   const continueHref = signedIn ? target : `/auth/login?redirect=${encodeURIComponent(target)}`
 
   const start = () => {
-    const drawn = drawTrial(rows).map((r) => ({ ...r, retry: false }))
+    const drawn = (ordered ? rows.slice(0, TRIAL_SIZE) : drawTrial(rows)).map((r) => ({ ...r, retry: false }))
     setQueue(drawn)
     setTotal(drawn.length)
     setIndex(0)

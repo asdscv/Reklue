@@ -25,6 +25,8 @@ import {
   pickStarters,
   taughtLanguages,
   normalizeLang,
+  groupStarterPacks,
+  starterLanguage,
 } from '@reklue/shared/lib/starter-decks'
 import type { MarketplaceListing } from '@reklue/shared/types/database'
 
@@ -98,6 +100,40 @@ beforeEach(() => {
   from.mockReset(); rpc.mockReset(); getUser.mockReset()
   getUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
   rpc.mockResolvedValue({ data: null, error: null })
+})
+
+describe('language-specific starter packs', () => {
+  it('uses a locale language rather than treating the region as the learner’s language', () => {
+    expect(starterLanguage('es-US')).toBe('es')
+    expect(starterLanguage('EN_us')).toBe('en')
+    expect(starterLanguage('zh-Hans-CN')).toBe('zh')
+    expect(starterLanguage('in-ID')).toBe('id')
+    expect(starterLanguage('fr-CA')).toBeNull()
+  })
+
+  it('puts the Hangul lesson first for English readers and offers other available languages', () => {
+    const packs = [
+      listing({ id: 'spanish', tags: ['source:es', 'target:en'] }),
+      listing({ id: 'korean-advanced', tags: ['source:ko', 'target:en'], study_level: 'advanced' }),
+      listing({ id: 'hangul', tags: ['source:ko', 'target:en', 'starter_pack'], card_count: 45 }),
+      listing({ id: 'wrong-direction', tags: ['source:en', 'target:ko'] }),
+      listing({ id: 'japanese', tags: ['source:ja', 'target:en'] }),
+    ]
+    expect(groupStarterPacks(packs, 'en').map(({ language, packs }) => [language, packs.map((pack) => pack.id)]))
+      .toEqual([['ko', ['hangul', 'korean-advanced']], ['ja', ['japanese']], ['es', ['spanish']]])
+  })
+
+  it('keeps explanations in the selected language and displays only available pairs', () => {
+    const packs = [
+      listing({ id: 'es-english', tags: ['source:en', 'target:es', 'starter_pack'] }),
+      listing({ id: 'ko-english', tags: ['source:en', 'target:ko', 'starter_pack'] }),
+      listing({ id: 'ko-japanese', tags: ['source:ja', 'target:ko'] }),
+    ]
+    expect(groupStarterPacks(packs, 'es').map(({ language, packs }) => [language, packs.map((pack) => pack.id)]))
+      .toEqual([['en', ['es-english']]])
+    expect(groupStarterPacks(packs, 'ko').map(({ language }) => language)).toEqual(['en', 'ja'])
+    expect(groupStarterPacks(packs, 'id')).toEqual([])
+  })
 })
 
 describe('easiestFirst', () => {

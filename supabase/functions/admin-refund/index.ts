@@ -35,6 +35,7 @@
 // TOSS_SECRET_KEY (Toss), GOOGLE_PLAY_SERVICE_ACCOUNT + GOOGLE_PLAY_PACKAGE_NAME
 // (Play — see _shared/google-play.ts for the Play Console grants). ALLOWED_ORIGINS for CORS.
 
+import { opsAlert } from '../_shared/ops-alert.ts'
 import { createClient } from '@supabase/supabase-js'
 import { tossCancelPayment } from '../_shared/toss.ts'
 import { DEFAULT_PACKAGE_NAME, playAlreadyRefunded, playRefundOrder } from '../_shared/google-play.ts'
@@ -191,6 +192,7 @@ Deno.serve(async (req) => {
     const rev = await sb.rpc('revoke_subscription', { p_provider: provider, p_provider_subscription_id: target.provider_subscription_id })
     if (rev.error) {
       console.error('[admin-refund] revoke_subscription error:', rev.error.message)
+      await opsAlert('critical', 'admin-refund.revoke', '관리자 환불: 구독 회수 실패', { 결제사: provider, 오류: rev.error.message })
       return json({ ok: false, code: 'REVERSAL_FAILED', providerRefunded: false, error: rev.error.message }, 500, cors)
     }
     return json({ ok: true, providerRefunded: false, note, internal: rev.data }, 200, cors)
@@ -338,6 +340,7 @@ Deno.serve(async (req) => {
   }
 
   if (reversalError) {
+    await opsAlert('critical', 'admin-refund.reversal', `관리자 환불: 결제사 환불 ${providerRefunded ? '완료' : '건너뜀'}, 내부 회수 실패 — 대조 필요`, { 종류: kind, 결제사: provider, 오류: reversalError })
     return json({
       ok: false, code: 'REVERSAL_FAILED', kind, provider, providerRefunded,
       error: `Provider refund ${providerRefunded ? 'succeeded' : 'skipped'} but internal reversal FAILED — retry/reconcile: ${reversalError}`,

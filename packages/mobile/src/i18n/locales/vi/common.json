@@ -89,6 +89,21 @@
     "confirm": "Xác nhận"
   },
   "guideHelp": "Trợ giúp",
+  "starterPacks": {
+    "title": "Gói thẻ nhập môn",
+    "description": "Chọn ngôn ngữ giải thích và ngôn ngữ bạn muốn học để bắt đầu.",
+    "explanation": "Ngôn ngữ giải thích",
+    "learning": "Ngôn ngữ muốn học",
+    "tryCount": "Học {{count, number}} thẻ",
+    "tryCount_one": "Học {{count, number}} thẻ",
+    "tryCount_other": "Học {{count, number}} thẻ",
+    "tryFlashcards": "Thử học thẻ không cần đăng ký",
+    "loading": "Đang tải các gói thẻ…",
+    "loadFailed": "Không tải được các gói thẻ.",
+    "retry": "Thử lại",
+    "empty": "Chưa có gói thẻ nhập môn cho ngôn ngữ này.",
+    "signIn": "Đăng nhập"
+  },
   "onboarding": {
     "skip": "Để sau",
     "next": "Tiếp tục",

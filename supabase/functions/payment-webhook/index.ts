@@ -45,6 +45,7 @@
 // Deploy: config.toml sets verify_jwt = false (a provider, not a user JWT, calls this);
 // the HMAC signature is the auth. Until PAYMENT_WEBHOOK_SECRET is set → 503 (safe default).
 
+import { opsAlert } from '../_shared/ops-alert.ts'
 import { createClient } from '@supabase/supabase-js'
 
 const ENV = (k: string) => Deno.env.get(k)
@@ -90,6 +91,7 @@ Deno.serve(async (req) => {
   const ok = await verifySignature(rawBody, req.headers.get('x-webhook-signature'), secret)
   if (!ok) {
     console.error('[payment-webhook] invalid signature')
+    await opsAlert('security', 'pw.bad-signature', '위조 의심 결제 웹훅 차단(서명 불일치)', { 보낸곳: req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? '-', UA: req.headers.get('user-agent') ?? '-', 처리: '401로 거절, 지급 없음' })
     return json({ error: 'Invalid signature', code: 'BAD_SIGNATURE' }, 401)
   }
 
@@ -126,6 +128,7 @@ Deno.serve(async (req) => {
     // A bad/unknown merchant_uid is a client (provider payload) error, not our fault.
     const badRef = /invalid_parameter_value|Unknown payment intent/i.test(error.message)
     console.error('[payment-webhook] confirm_payment failed (', merchantUid, '):', error.message)
+    await opsAlert('critical', 'pw.confirm', '결제 확정(confirm_payment) 실패', { 주문: merchantUid, 오류: error.message })
     return badRef
       ? json({ error: 'Unknown or invalid intent', code: 'BAD_REQUEST' }, 400)
       : json({ error: 'Confirm failed', code: 'GRANT_ERROR' }, 500)

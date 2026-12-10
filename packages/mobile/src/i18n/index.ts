@@ -5,6 +5,7 @@ import { localPrefs } from '../utils/local-prefs'
 // Dependency-free on purpose — imported during i18n init, long before initSupabase() runs,
 // so it must not drag in the Supabase client the way lib/ai/server-client would.
 import { formatCount, formatDecimal } from '@reklue/shared/lib/format-number'
+import { starterLanguage } from '@reklue/shared/lib/starter-decks'
 
 // ── Supported languages: to add a new language, add an entry below + locale folder ──
 
@@ -183,26 +184,18 @@ const supportedLngs = Object.keys(resources)
 
 // Detect device language using RN built-in NativeModules (no extra native dep)
 function getDeviceLanguage(): string {
+  const settings = NativeModules.SettingsManager?.settings
+  const appleLanguages = Array.isArray(settings?.AppleLanguages) ? settings.AppleLanguages : []
+  const locales = Platform.OS === 'ios'
+    ? [...appleLanguages, settings?.AppleLocale]
+    : [NativeModules.I18nManager?.localeIdentifier, NativeModules.I18nManager?.locale]
   try {
-    let locale = 'en'
-    if (Platform.OS === 'ios') {
-      locale =
-        NativeModules.SettingsManager?.settings?.AppleLocale ??
-        NativeModules.SettingsManager?.settings?.AppleLanguages?.[0] ??
-        'en'
-    } else {
-      // Android: try multiple approaches
-      locale =
-        NativeModules.I18nManager?.localeIdentifier ??
-        NativeModules.I18nManager?.locale ??
-        'en'
-    }
-    console.log('[i18n] Raw device locale:', locale, '| Platform:', Platform.OS)
-    console.log('[i18n] I18nManager:', JSON.stringify(NativeModules.I18nManager))
-    const code = locale.split(/[-_]/)[0]
-    if (supportedLngs.includes(code)) return code
-  } catch (e) {
-    console.log('[i18n] Detection error:', e)
+    locales.push(Intl.DateTimeFormat().resolvedOptions().locale)
+  } catch { /* Older runtimes may lack Intl locale data. */ }
+
+  for (const locale of locales) {
+    const language = typeof locale === 'string' ? starterLanguage(locale) : null
+    if (language && supportedLngs.includes(language)) return language
   }
   return 'en'
 }

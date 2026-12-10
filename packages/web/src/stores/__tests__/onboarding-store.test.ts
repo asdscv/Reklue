@@ -2,7 +2,7 @@
  * Whether onboarding can appear at all.
  *
  * It could not. `isCompleted` starts `true` on purpose — so the overlay doesn't flash
- * before the server answers — and `initialize()` guarded on that same field:
+ * before the server answers — and `initialize('u1')` guarded on that same field:
  *
  *     if (get().completedSteps.size > 0 || get().isCompleted) return
  *
@@ -32,6 +32,7 @@ const FRESH = { completed: false, steps: [] as { step_key: string; completed_at:
 
 function reset() {
   useOnboardingStore.setState({
+    accountId: 'u1',
     isCompleted: true,
     completedSteps: new Set(),
     currentStep: 0,
@@ -51,35 +52,50 @@ beforeEach(() => {
 describe('onboarding initialize', () => {
   it('asks the server even though isCompleted starts true', async () => {
     rpc.mockResolvedValue({ data: FRESH, error: null })
-    await useOnboardingStore.getState().initialize()
+    await useOnboardingStore.getState().initialize('u1')
     expect(rpc).toHaveBeenCalledWith('get_onboarding_status')
   })
 
   it('shows the overlay for an account that has not finished', async () => {
     rpc.mockResolvedValue({ data: FRESH, error: null })
-    await useOnboardingStore.getState().initialize()
+    await useOnboardingStore.getState().initialize('u1')
+    expect(useOnboardingStore.getState().showOnboarding).toBe(true)
+  })
+
+  it('opens the ready-to-study picker on first signup', async () => {
+    rpc.mockResolvedValue({ data: FRESH, error: null })
+    await useOnboardingStore.getState().initialize('u1')
+    expect(ONBOARDING_STEPS[useOnboardingStore.getState().currentStep].key).toBe('quick_start')
+  })
+
+  it('hydrates the next account after signing out of a completed one', async () => {
+    rpc.mockResolvedValueOnce({ data: { completed: true, steps: [] }, error: null })
+      .mockResolvedValueOnce({ data: FRESH, error: null })
+    await useOnboardingStore.getState().initialize('u1')
+    await useOnboardingStore.getState().initialize(null)
+    await useOnboardingStore.getState().initialize('u2')
     expect(useOnboardingStore.getState().showOnboarding).toBe(true)
   })
 
   it('stays hidden for an account that already finished', async () => {
     rpc.mockResolvedValue({ data: { completed: true, steps: [] }, error: null })
-    await useOnboardingStore.getState().initialize()
+    await useOnboardingStore.getState().initialize('u1')
     expect(useOnboardingStore.getState().showOnboarding).toBe(false)
   })
 
   it('only asks once per session', async () => {
     rpc.mockResolvedValue({ data: FRESH, error: null })
-    await useOnboardingStore.getState().initialize()
-    await useOnboardingStore.getState().initialize()
+    await useOnboardingStore.getState().initialize('u1')
+    await useOnboardingStore.getState().initialize('u1')
     expect(rpc).toHaveBeenCalledTimes(1)
   })
 
   it('does not retry forever when the RPC fails, and fails closed', async () => {
     rpc.mockResolvedValue({ data: null, error: new Error('boom') })
-    await useOnboardingStore.getState().initialize()
+    await useOnboardingStore.getState().initialize('u1')
     expect(useOnboardingStore.getState().showOnboarding).toBe(false)
     expect(useOnboardingStore.getState().hydrated).toBe(true)
-    await useOnboardingStore.getState().initialize()
+    await useOnboardingStore.getState().initialize('u1')
     expect(rpc).toHaveBeenCalledTimes(1)
   })
 
@@ -88,7 +104,7 @@ describe('onboarding initialize', () => {
       data: { completed: false, steps: [{ step_key: 'welcome', completed_at: 'x' }] },
       error: null,
     })
-    await useOnboardingStore.getState().initialize()
+    await useOnboardingStore.getState().initialize('u1')
     expect(useOnboardingStore.getState().currentStep).toBe(1)
   })
 
@@ -96,7 +112,7 @@ describe('onboarding initialize', () => {
     rpc.mockResolvedValue({ data: { completed: true, steps: [] }, error: null })
     await useOnboardingStore.getState().restart()
     expect(useOnboardingStore.getState().showOnboarding).toBe(true)
-    await useOnboardingStore.getState().initialize()
+    await useOnboardingStore.getState().initialize('u1')
     expect(useOnboardingStore.getState().showOnboarding).toBe(true)
   })
 })

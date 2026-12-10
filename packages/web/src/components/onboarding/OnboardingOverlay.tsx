@@ -43,6 +43,7 @@ export function OnboardingOverlay() {
   const stepDef = ONBOARDING_STEPS[currentStep]
   const StepComponent = STEP_COMPONENTS[currentStep]
   const isFirst = currentStep === 0
+  const picking = stepDef.key === 'quick_start'
 
   // Lock body scroll while overlay is open
   useEffect(() => {
@@ -54,6 +55,13 @@ export function OnboardingOverlay() {
 
   const handleAction = useCallback(
     (action: string) => {
+      if (action.startsWith('starter:')) {
+        dismiss()
+        navigate(action.slice('starter:'.length))
+        void completeStep('quick_start').then(skip)
+        return
+      }
+
       // Mark current step as complete
       completeStep(stepDef.key as OnboardingStepKey)
 
@@ -69,7 +77,7 @@ export function OnboardingOverlay() {
         return
       }
     },
-    [completeStep, stepDef.key, dismiss, navigate],
+    [completeStep, stepDef.key, dismiss, navigate, skip],
   )
 
   const handleNext = useCallback(() => {
@@ -90,16 +98,16 @@ export function OnboardingOverlay() {
       {/* Card */}
       <div className="relative w-full max-w-lg mx-4 bg-card rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
         {/* Progress bar */}
-        <div className="h-1 bg-accent">
+        {!picking && <div className="h-1 bg-accent">
           <div
             className="h-full bg-indigo-600 transition-all duration-500 ease-out"
             style={{ width: `${progressPercent}%` }}
           />
-        </div>
+        </div>}
 
         {/* Top bar: back + step counter + skip */}
-        <div className="flex items-center justify-between px-4 py-3">
-          <button
+        <div className={picking ? 'flex justify-end px-4 py-3' : 'flex items-center justify-between px-4 py-3'}>
+          {!picking && <button
             onClick={prevStep}
             disabled={isFirst}
             className={`flex items-center gap-1 text-sm font-medium transition-colors ${
@@ -111,11 +119,11 @@ export function OnboardingOverlay() {
           >
             <ChevronLeft className="w-4 h-4" />
             {t('onboarding.back')}
-          </button>
+          </button>}
 
-          <span className="text-xs text-content-tertiary font-medium">
+          {!picking && <span className="text-xs text-content-tertiary font-medium">
             {t('onboarding.stepOf', { current: currentStep + 1, total: totalSteps })}
-          </span>
+          </span>}
 
           <button
             onClick={skip}
@@ -133,7 +141,7 @@ export function OnboardingOverlay() {
         </div>
 
         {/* Step indicator dots */}
-        <div className="flex items-center justify-center gap-2 pb-6" data-testid="step-dots">
+        {!picking && <div className="flex items-center justify-center gap-2 pb-6" data-testid="step-dots">
           {ONBOARDING_STEPS.map((step, i) => (
             <div
               key={step.key}
@@ -147,7 +155,7 @@ export function OnboardingOverlay() {
               data-testid={`step-dot-${i}`}
             />
           ))}
-        </div>
+        </div>}
       </div>
     </div>
   )

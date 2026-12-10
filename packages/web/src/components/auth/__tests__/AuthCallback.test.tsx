@@ -1,4 +1,4 @@
-import { rememberBrainAuthReturn, consumeBrainAuthReturn } from '../../../lib/brain-auth-return'
+import { rememberAuthReturn, consumeAuthReturn } from '../../../lib/auth-return'
 import { render, screen, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -335,7 +335,7 @@ describe('Error view', () => {
 
 describe('brain article return after OAuth', () => {
   it('returns to the game after sign-in and consumes the destination', () => {
-    rememberBrainAuthReturn('/brain/play/codeBreak')
+    rememberAuthReturn('/brain/play/codeBreak')
     let callback: AuthCallback = () => {}
     mockOnAuthStateChange.mockImplementation((cb: AuthCallback) => {
       callback = cb
@@ -344,11 +344,11 @@ describe('brain article return after OAuth', () => {
     renderCallback()
     act(() => callback('SIGNED_IN', fakeSession))
     expect(mockNavigate).toHaveBeenCalledWith('/brain/play/codeBreak', { replace: true })
-    expect(consumeBrainAuthReturn()).toBeNull()
+    expect(consumeAuthReturn()).toBeNull()
   })
 
   it('password recovery takes priority over a pending game return', () => {
-    rememberBrainAuthReturn('/brain/play/codeBreak')
+    rememberAuthReturn('/brain/play/codeBreak')
     let callback: AuthCallback = () => {}
     mockOnAuthStateChange.mockImplementation((cb: AuthCallback) => {
       callback = cb
@@ -357,6 +357,6 @@ describe('brain article return after OAuth', () => {
     renderCallback()
     act(() => callback('PASSWORD_RECOVERY', fakeSession))
     expect(mockNavigate).toHaveBeenCalledWith('/auth/reset-password', { replace: true })
-    expect(consumeBrainAuthReturn()).toBeNull()
+    expect(consumeAuthReturn()).toBeNull()
   })
 })

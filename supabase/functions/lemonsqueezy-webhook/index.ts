@@ -98,6 +98,7 @@
 // this); the HMAC signature is the auth. No `[functions.lemonsqueezy-webhook]` JWT
 // is expected. Until LEMONSQUEEZY_WEBHOOK_SECRET is set → 503 (safe default).
 
+import { opsAlert, opsAlertLater } from '../_shared/ops-alert.ts'
 import { createClient } from '@supabase/supabase-js'
 
 const ENV = (k: string) => Deno.env.get(k)
@@ -173,6 +174,7 @@ function grantResult(res: RpcResult, ref: string): Response {
   if (res.error) {
     const badRef = /invalid_parameter_value|Unknown payment intent|not a subscription/i.test(res.error.message)
     console.error('[lemonsqueezy-webhook] grant failed (', ref, '):', res.error.message)
+    opsAlertLater('critical', 'ls.grant', 'Lemon Squeezy 결제 권한 지급 실패', { 참조: ref, 오류: res.error.message })
     return badRef
       ? json({ error: 'Unknown or invalid intent', code: 'BAD_REQUEST' }, 400)
       : json({ error: 'Grant failed', code: 'GRANT_ERROR' }, 500)
@@ -186,6 +188,7 @@ function grantResult(res: RpcResult, ref: string): Response {
 function lifecycleResult(res: RpcResult, event: string): Response {
   if (res.error) {
     console.error('[lemonsqueezy-webhook]', event, 'RPC error:', res.error.message)
+    opsAlertLater('critical', 'ls.sync', 'Lemon Squeezy 구독 상태 반영 실패', { 이벤트: event, 오류: res.error.message })
     return json({ error: 'Lifecycle sync failed', code: 'SYNC_ERROR' }, 500)
   }
   return json({ received: true, event, ...(typeof res.data === 'object' && res.data ? res.data : {}) }, 200)
@@ -301,11 +304,13 @@ function verifyVariant(
     // verify the buyer paid for the plan the intent names, so a tampered cheap-variant
     // checkout could claim an expensive plan's cap. Refuse to grant until the map is set.
     console.error('[lemonsqueezy-webhook] LEMONSQUEEZY_VARIANT_MAP unset while live — refusing to grant', event, '(set the variant→product map)')
+    opsAlertLater('critical', 'ls.variant-map', 'Lemon Squeezy 상품 매핑(LEMONSQUEEZY_VARIANT_MAP) 없음 — 결제 지급 거부 중', { 이벤트: event })
     return json({ error: 'Variant map not configured', code: 'VARIANT_MAP_UNSET' }, 400)
   }
   if (vm.kind === 'invalid') {
     // Set but unparseable = operator INTENDED verification but mis-typed it → fail closed.
     console.error('[lemonsqueezy-webhook] LEMONSQUEEZY_VARIANT_MAP set but not a valid JSON object — refusing to grant', event)
+    opsAlertLater('critical', 'ls.variant-map', 'Lemon Squeezy 상품 매핑(LEMONSQUEEZY_VARIANT_MAP) 형식 오류 — 결제 지급 거부 중', { 이벤트: event })
     return json({ error: 'Variant map misconfigured', code: 'VARIANT_MAP_INVALID' }, 400)
   }
   const variantId = purchasedVariantId(event, attrs)
@@ -343,6 +348,7 @@ Deno.serve(async (req) => {
   const secret = ENV('LEMONSQUEEZY_WEBHOOK_SECRET')
   if (!secret) {
     console.error('[lemonsqueezy-webhook] LEMONSQUEEZY_WEBHOOK_SECRET unset — refusing to grant')
+    await opsAlert('critical', 'ls.not-configured', 'Lemon Squeezy 웹훅 비밀값 없음 — 결제 지급 거부 중', {})
     return json({ error: 'Payment webhook not configured', code: 'NOT_CONFIGURED' }, 503)
   }
 
@@ -350,6 +356,7 @@ Deno.serve(async (req) => {
   const ok = await verifySignature(rawBody, req.headers.get('x-signature'), secret)
   if (!ok) {
     console.error('[lemonsqueezy-webhook] invalid signature')
+    await opsAlert('security', 'ls.bad-signature', '위조 의심 결제 웹훅 차단(Lemon Squeezy 서명 불일치)', { 보낸곳: req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? '-', UA: req.headers.get('user-agent') ?? '-', 처리: '401로 거절, 지급 없음' })
     return json({ error: 'Invalid signature', code: 'BAD_SIGNATURE' }, 401)
   }
 

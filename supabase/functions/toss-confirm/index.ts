@@ -14,6 +14,7 @@
 //
 // Deploy: default verify_jwt=true (needs the buyer's JWT). Secret: TOSS_SECRET_KEY.
 
+import { opsAlert } from '../_shared/ops-alert.ts'
 import { createClient } from '@supabase/supabase-js'
 import { tossConfirmPayment } from '../_shared/toss.ts'
 
@@ -100,6 +101,7 @@ Deno.serve(async (req) => {
   // and we confirm with the SNAPSHOT (never the client value).
   if (clientAmount !== it.amount_krw) {
     console.error('[toss-confirm] amount mismatch: client', clientAmount, 'intent', it.amount_krw, 'order', orderId)
+    await opsAlert('security', 'toss-confirm.amount-mismatch', '결제 금액 위변조 의심(요청 금액 ≠ 주문 금액)', { 주문: orderId, 요청금액: clientAmount, 주문금액: it.amount_krw, 처리: '승인하지 않고 400으로 거절함' })
     return json({ error: 'Amount mismatch', code: 'AMOUNT_MISMATCH' }, 400, cors)
   }
 
@@ -121,6 +123,7 @@ Deno.serve(async (req) => {
     // Payment IS captured at Toss but our grant failed — surface 500 so the client can
     // retry (confirm_payment is idempotent; a retry re-reads status='paid' and no-ops).
     console.error('[toss-confirm] grant failed after Toss DONE:', grantErr.message, 'order', orderId)
+    await opsAlert('critical', 'toss-confirm.paid-not-granted', '토스 결제 완료됐는데 권한 지급 실패', { 주문: orderId, 오류: grantErr.message, 처리: '고객 재시도 시 재지급(멱등). 계속되면 confirm_payment 확인·수동 지급' })
     return json({ error: 'Grant failed', code: 'GRANT_FAILED' }, 500, cors)
   }
 

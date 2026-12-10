@@ -6,7 +6,8 @@ import { useBrainStore } from '@reklue/shared/stores/brain-store'
 import { useAuthStore } from '../../stores/auth-store'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
 import type { NudgeKind } from '../../lib/learn-nudge'
-import { findTrialDeck, trialDeckPath } from '../../lib/trial-deck'
+import { findTrialDeck } from '../../lib/trial-deck'
+import { starterPackPath, STARTER_PACKS_PATH } from '../../lib/starter-paths'
 
 export function LearnNudge({ kind, onClose }: { kind: NudgeKind; onClose: () => void }) {
   const { t, i18n } = useTranslation('brain')
@@ -39,7 +40,7 @@ export function LearnNudge({ kind, onClose }: { kind: NudgeKind; onClose: () => 
     track('nudge_learn_click')
     setOpening(true)
     const id = await findTrialDeck(i18n.language).catch(() => null)
-    navigate(id ? trialDeckPath(id) : '/vocabulary')
+    navigate(id ? starterPackPath(id) : STARTER_PACKS_PATH)
   }
 
   const learn = kind === 'learn'
@@ -132,7 +133,7 @@ export function LearnLink({ className, children, source }: { className: string; 
         trackEvent({ category: 'learn_bridge', action: 'link_click', label: `${source}:guest` })
         setOpening(true)
         const id = await findTrialDeck(i18n.language).catch(() => null)
-        navigate(id ? trialDeckPath(id) : '/vocabulary')
+        navigate(id ? starterPackPath(id) : STARTER_PACKS_PATH)
       }}
     >
       {children}

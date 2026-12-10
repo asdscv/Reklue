@@ -89,6 +89,21 @@
     "processing": "Processing...",
     "confirm": "Confirm"
   },
+  "starterPacks": {
+    "title": "Starter packs",
+    "description": "Choose the language you learn in and the language you want to practice.",
+    "explanation": "Language for explanations",
+    "learning": "Language to learn",
+    "tryCount": "Study {{count, number}} cards",
+    "tryCount_one": "Study {{count, number}} card",
+    "tryCount_other": "Study {{count, number}} cards",
+    "tryFlashcards": "Try flashcards without signing up",
+    "loading": "Loading starter packs…",
+    "loadFailed": "The starter packs could not load.",
+    "retry": "Try again",
+    "empty": "No starter pack is available for this language yet.",
+    "signIn": "Sign in"
+  },
   "onboarding": {
     "skip": "Skip for now",
     "next": "Next",
