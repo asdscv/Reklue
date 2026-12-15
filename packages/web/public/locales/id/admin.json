@@ -36,6 +36,15 @@
     "export": "Ekspor JSON perbandingan"
   },
   "growth": {
+    "diagnosis": "Analisis sumber",
+    "sourceMissing": "Tidak ada data untuk sumber ini pada periode tersebut. Semua sumber ditampilkan.",
+    "decomposition": "Perubahan jumlah pelajar diuraikan menjadi jangkauan dan partisipasi. Setiap perubahan dikalikan dengan rata-rata faktor lain selama dua periode.",
+    "noBase": "Kedua periode harus memiliki pengguna aktif agar perubahan dapat diuraikan.",
+    "recover": "Samai periode lalu · {{value}}% untuk semua kelompok",
+    "reset": "Atur ulang ke 10%",
+    "rateChange": "Perubahan partisipasi",
+    "learnersCount": "{{value}} pelajar",
+    "recoverHint": "Masih perlu {{value}} lagi. Persentase konversi yang sama untuk mencapai jumlah pelajar sebelumnya dibulatkan ke atas ke bilangan bulat.",
     "title": "Peluang pertumbuhan",
     "audience": "Calon pelajar",
     "missing": "Muat laporan baru dengan irisan aktivitas kedua periode.",

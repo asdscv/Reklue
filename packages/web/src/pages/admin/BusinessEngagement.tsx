@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
+import { growthGroups } from '../../lib/business-audit'
 import { ActivitySourceWarning } from './ActivitySourceWarning'
 import { ChartDate } from './ChartDate'
 import { useChartDate } from './useChartDate'
@@ -49,6 +50,9 @@ export function BusinessEngagement({ data, core, setCore }: {
     lines[chartKeys.indexOf(focus)],
     { key: 'previous', label: t('activity:daysAgo', { count: lags[focus] }), color: '#78859e', dash: '5 4' },
   ] : lines
+  const growth = new URLSearchParams(params)
+  growth.delete('channel')
+  growth.set('tab', 'growth')
   const sources = [...a.channels].sort((p, q) => p.current - p.previous - (q.current - q.previous))
   const source = (key: string) => t('activity:sourceKinds.' + (key === 'campaign' ? 'utm' : key === 'external' ? 'referral' : key))
   const label = (key: typeof flow[number]) => t((key === 'previous' || key === 'current' ? 'business.' : 'engagement.') + key)
@@ -144,7 +148,7 @@ export function BusinessEngagement({ data, core, setCore }: {
           <td>{n(c.newcomers)}</td><td>{n(c.lost)}</td><td>{rate(c.retained, c.previous)}</td>
         </tr>)}</tbody></table></div>
         {!sources.length && <p className={small}>{t('activity:empty')}</p>}
-        <ActivitySourceWarning channels={sources} />
+        <ActivitySourceWarning channels={sources} explore={growthGroups(data) ? '?' + growth : undefined} />
       </section>
       <section className={panel}>
         <h3 className="font-semibold">{t('engagement.frequency')}</h3>
