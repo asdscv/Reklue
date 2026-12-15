@@ -68,6 +68,32 @@ describe('business dashboard components', () => {
     fireEvent.change(select, { target: { value: '' } })
     expect(result()).toContain('11 → 27')
   })
+  it('opens the requested channel, rounds recovery up and keeps the inputs mounted', () => {
+    const data = report()
+    const direct = data.engagement.core.channels[0]!
+    direct.previous = 7
+    direct.lost = 7
+    data.engagement.core.previous = 7
+    data.engagement.core.lost = 7
+    data.engagement.broad.previous = 10
+    data.engagement.broad.lost = 8
+    data.engagement.broad.channels[0]!.previous = 10
+    data.engagement.broad.channels[0]!.lost = 8
+    const { container, rerender } = render(<BusinessGrowth data={data} sourceKey="direct" />)
+    const sliders = screen.getAllByRole('slider')
+    // Four current learners, eleven candidates and three needed to reach seven.
+    fireEvent.click(container.querySelector('[data-gv-recover]')!)
+    for (const slider of sliders) expect(slider).toHaveValue('28')
+    expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('4 → 7')
+    fireEvent.click(container.querySelector('[data-gv-reset]')!)
+    rerender(<BusinessGrowth data={data} sourceKey="search" />)
+    expect(container.querySelector('[data-gv-recover]')).toBeNull()
+    expect(screen.getAllByRole('slider')[0]).toBe(sliders[0])
+    expect(sliders[0]).toHaveValue('10')
+    rerender(<BusinessGrowth data={data} sourceKey="removed" />)
+    expect(screen.getByRole('combobox')).toHaveValue('')
+    expect(container.querySelector('[data-source-diagnosis]')).toHaveAttribute('data-source-diagnosis', '')
+  })
   it('does not turn a missing overlap into a zero-conversion scenario', () => {
     render(<BusinessGrowth data={{ ...report(), engagement: null }} />)
     expect(screen.getByRole('status')).toBeVisible()

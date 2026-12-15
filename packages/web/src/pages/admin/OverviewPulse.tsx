@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, RefreshCw } from 'lucide-react'
 import { weeklyActive, type BusinessSummary, type Engagement } from '../../lib/business-summary'
+import { growthGroups } from '../../lib/business-audit'
 import { ActivitySourceWarning } from './ActivitySourceWarning'
 import { AdminProgress } from '../../components/admin/AdminProgress'
 
@@ -21,7 +22,7 @@ function Trend({ values, color }: { values: number[]; color: string }) {
   </svg>
 }
 
-function ActivityBridge({ activity, href }: { activity: Engagement; href: string }) {
+function ActivityBridge({ activity, href, explore }: { activity: Engagement; href: string; explore?: string }) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const { current, previous, newcomers, existing, lost, retained } = activity
   if (current == null || previous == null) return null
@@ -38,7 +39,8 @@ function ActivityBridge({ activity, href }: { activity: Engagement; href: string
     ['lost', signed(-lost), 'text-destructive'],
     ['rate', previous ? (retained / previous).toLocaleString(i18n.language, { style: 'percent', maximumFractionDigits: 1 }) : '—', ''],
   ]
-  return <Link className={card + ' block space-y-2'} to={href}>
+  return <div className={card + ' space-y-2'}>
+    <Link className="block space-y-2" to={href}>
     <div className="flex flex-wrap items-center justify-between gap-1">
       <span className="text-sm font-semibold">{t('activity:days', { count: 30 })} · {t('engagement.net')}{' '}
         <b className={current < previous ? 'text-destructive' : current > previous ? 'text-success' : ''}>{signed(current - previous)}</b>
@@ -59,8 +61,9 @@ function ActivityBridge({ activity, href }: { activity: Engagement; href: string
         <span className={'me-1 inline-block size-2 rounded-full ' + row.color} />{t('engagement.' + row.key)} {number(row.value)}
       </span>)}
     </div>
-    <ActivitySourceWarning channels={activity.channels} />
-  </Link>
+    </Link>
+    <ActivitySourceWarning channels={activity.channels} explore={explore} />
+  </div>
 }
 
 export function OverviewPulse({ data, pending, failed, refresh }: {
@@ -129,7 +132,8 @@ export function OverviewPulse({ data, pending, failed, refresh }: {
         </Link>
       })}
     </div>
-    {engagement && <ActivityBridge activity={engagement[scope]} href={activity + '&focus=mau'} />}
+    {engagement && <ActivityBridge activity={engagement[scope]} href={activity + '&focus=mau'}
+      explore={growthGroups(engagement) ? '/admin/business?days=30&tab=growth&scope=' + scope : undefined} />}
     <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
       {stat('/admin/business?days=30&metric=signups', t('activity:summary.signups'), n(signup?.current), t('activity:days', { count: 30 }) + ' · ' + t('business.previous') + ' ' + n(signup?.previous))}
       {stat('/admin/business?tab=weekly', t('business.forecast'), n(engagement && weeklyActive(engagement.core.trend)), t('activity:summary.learners') + ' · ' + t('weekly.title'))}

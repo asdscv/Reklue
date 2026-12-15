@@ -49,7 +49,7 @@ function exceptions(h: History) {
 
 // Decompose the change in core users = reach * participation symmetrically.
 // Neither term is evidence of a causal effect.
-function drivers(previous: number | null, current: number | null, before: number | null, after: number | null) {
+export function drivers(previous: number | null, current: number | null, before: number | null, after: number | null) {
   if (!observed(previous) || !observed(current) || !observed(before) || !observed(after) ||
     !before || !after || previous > before || current > after) return null
   const reach = Math.round((after - before) * (current / after + previous / before) / 2)
