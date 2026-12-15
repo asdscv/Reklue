@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { businessPeriods, summarize, type Engagement } from '../../../lib/business-summary'
+import { createReportHistory } from '../../../components/admin/report-history'
 import { forecastReview } from '../../../lib/weekly-forecast'
 import { BusinessForecast } from '../BusinessForecast'
 import { BusinessGrowth } from '../BusinessGrowth'
@@ -34,6 +35,22 @@ function report() {
 }
 
 describe('business dashboard components', () => {
+  it('only reuses fresh reports in the same admin layout, window and Korean reporting day', () => {
+    const now = new Date('2026-03-02T14:59:59Z')
+    const history = createReportHistory()
+    const data = summarize(businessPeriods(30, now), null, null, null)
+    history.remember(data)
+    expect(history.read(30, now)).toBe(data)
+    expect(createReportHistory().read(30, now)).toBeNull()
+    expect(history.read(7, now)).toBeNull()
+    expect(history.read(30, new Date('2026-03-02T15:00:00Z'))).toBeNull()
+    history.remember({ ...data, asOf: '2026-03-02T14:59:29Z' })
+    expect(history.read(30, now)).toBeNull()
+    history.remember(data)
+    history.clear()
+    expect(history.read(30, now)).toBeNull()
+  })
+
   it('uses the selected audience for both activity cards and drill-down links without a refetch', () => {
     const data = report()
     data.engagement.core.today = 6
