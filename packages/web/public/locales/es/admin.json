@@ -36,6 +36,15 @@
     "export": "Exportar JSON comparativo"
   },
   "growth": {
+    "diagnosis": "Analizar fuente",
+    "sourceMissing": "No hay datos para esta fuente en el período. Se muestran todas las fuentes.",
+    "decomposition": "El cambio estimado de estudiantes se divide en alcance y participación. Cada variación se multiplica por la media del otro factor en ambos períodos.",
+    "noBase": "Se necesitan usuarios activos en ambos períodos para desglosar el cambio.",
+    "recover": "Igualar el período anterior · {{value}}% en todos los grupos",
+    "reset": "Restablecer al 10%",
+    "rateChange": "Cambio de participación",
+    "learnersCount": "{{value}} estudiantes",
+    "recoverHint": "Faltan {{value}}. El porcentaje común para igualar el número anterior de estudiantes se redondea hacia arriba al entero más próximo.",
     "title": "Oportunidades de crecimiento",
     "audience": "Estudiantes potenciales",
     "missing": "Carga un informe actualizado con actividad cruzada de ambos períodos.",

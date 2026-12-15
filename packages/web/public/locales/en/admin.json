@@ -36,6 +36,15 @@
     "export": "Export comparison JSON"
   },
   "growth": {
+    "diagnosis": "Inspect source",
+    "sourceMissing": "No records for this source in this period. Showing all sources.",
+    "decomposition": "The estimated change in learners is split into reach and participation. Each change is multiplied by the other factor’s average over both periods.",
+    "noBase": "Both periods need active users to separate the effects of reach and participation.",
+    "recover": "Match previous level · all groups at {{value}}%",
+    "reset": "Reset to 10%",
+    "rateChange": "Participation change",
+    "learnersCount": "{{value}} learners",
+    "recoverHint": "Another {{value}} needed. The rate needed across all groups to reach the previous learner count is rounded up to a whole percent.",
     "title": "Growth opportunities",
     "audience": "Potential learners",
     "missing": "Load a new report with activity overlap across both periods.",

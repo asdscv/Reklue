@@ -36,6 +36,15 @@
     "export": "Xuất JSON so sánh"
   },
   "growth": {
+    "diagnosis": "Phân tích nguồn",
+    "sourceMissing": "Không có dữ liệu cho nguồn này trong kỳ. Đang hiển thị tất cả các nguồn.",
+    "decomposition": "Ước tính thay đổi số người học theo độ tiếp cận và tỷ lệ tham gia. Mỗi thay đổi được nhân với trung bình của yếu tố kia trong hai kỳ.",
+    "noBase": "Cả hai kỳ cần có người dùng hoạt động để phân tích từng yếu tố.",
+    "recover": "Bằng kỳ trước · mọi nhóm {{value}}%",
+    "reset": "Đặt lại về 10%",
+    "rateChange": "Thay đổi tỷ lệ tham gia",
+    "learnersCount": "{{value}} người",
+    "recoverHint": "Cần thêm {{value}} người. Tỷ lệ chuyển đổi chung để đạt số người học của kỳ trước được làm tròn lên số phần trăm nguyên.",
     "title": "Cơ hội tăng trưởng",
     "audience": "Người có thể học",
     "missing": "Tải báo cáo mới có dữ liệu hoạt động giao nhau giữa hai kỳ.",

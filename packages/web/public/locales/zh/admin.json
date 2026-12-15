@@ -36,6 +36,15 @@
     "export": "导出对比JSON"
   },
   "growth": {
+    "diagnosis": "分析来源",
+    "sourceMissing": "该来源在此期间无记录，现显示全部来源。",
+    "decomposition": "将学习人数变化拆分为活跃人数和学习参与率两部分。估算时，将每个因素的变化量乘以另一个因素在两个期间的平均值。",
+    "noBase": "两个期间都需要有活跃用户才能拆分变化。",
+    "recover": "恢复至上期水平 · 各组 {{value}}%",
+    "reset": "重置为 10%",
+    "rateChange": "学习参与率变化",
+    "learnersCount": "{{value}}人",
+    "recoverHint": "距上期还差{{value}}人。 达到上期学习人数所需的统一转化率向上取整至整数百分比。",
     "title": "增长机会",
     "audience": "潜在学习者",
     "missing": "请加载包含两个时段活动交集的新报告。",

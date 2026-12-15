@@ -82,6 +82,13 @@ function Report({ data, pending, retry, view, setView, core, setCore, selected, 
 }) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const cursor = useChartDate(data.days)
+  const [params, setParams] = useSearchParams()
+  function pickChannel(channel: string) {
+    const next = new URLSearchParams(params)
+    if (channel) next.set('channel', channel)
+    else next.delete('channel')
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
   const { metrics, finance } = data
   const n = (v: number | null) => v == null ? '—' : v.toLocaleString(i18n.language, { maximumFractionDigits: 1 })
   const usd = (v: number) => v.toLocaleString(i18n.language, { style: 'currency', currency: 'USD' })
@@ -120,7 +127,7 @@ function Report({ data, pending, retry, view, setView, core, setCore, selected, 
     {data.integrity && <p className="text-sm text-destructive" role="alert">{t('growth.invalid')}</p>}
     {view === 'summary' && <BusinessGrowth data={data} open={() => setView('growth')} />}
     {view !== 'activity' && view !== 'growth' && <WeeklyReview data={data} full={view === 'weekly'} open={() => setView('weekly')} />}
-    <div hidden={view !== 'growth'}><BusinessGrowth data={data} /></div>
+    <div hidden={view !== 'growth'}><BusinessGrowth data={data} sourceKey={params.get('channel') ?? ''} onSource={pickChannel} /></div>
     {view === 'growth' ? null : view === 'activity' ? <>
       {data.engagement ? <BusinessEngagement data={data.engagement} core={core} setCore={setCore} /> :
         <p className={panel} role="status">{t('engagement.unavailable')}</p>}

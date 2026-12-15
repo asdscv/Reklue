@@ -134,7 +134,10 @@ export function growthGroups(h: Activity | null) {
     const unengaged = active - engaged - paused
     if (absent < 0 || unengaged < 0 || !sortedCounts(absent, broad?.lost ?? null) ||
         !sortedCounts((core?.retained ?? 0) + paused, broad?.retained ?? null)) return null
-    rows.push({ key, active, engaged, unengaged, paused, absent, total: unengaged + paused + absent })
+    // A missing source means zero only when that period was observed.
+    const previousActive = h.broad.previous == null ? null : broad?.previous ?? 0
+    const previousCore = core?.previous ?? 0
+    rows.push({ key, active, engaged, previousActive, previousCore, unengaged, paused, absent, total: unengaged + paused + absent })
   }
   const totals = {
     unengaged: sumCounts(rows.map(c => c.unengaged)),
@@ -146,7 +149,8 @@ export function growthGroups(h: Activity | null) {
   rows.sort((a, b) => b.total - a.total || a.key.localeCompare(b.key))
   const groups: OpportunityGroup[] = ['unengaged', 'paused', 'absent']
   const largest = groups.reduce((best, k) => totals[k] > totals[best] ? k : best)
-  return { rows, totals, groups, largest, size: sumCounts(Object.values(totals)), active: h.broad.current, core: h.core.current }
+  return { rows, totals, groups, largest, size: sumCounts(Object.values(totals)), active: h.broad.current, core: h.core.current,
+    previousActive: h.broad.previous, previousCore: h.core.previous }
 }
 
 export function growthForSource(all: NonNullable<ReturnType<typeof growthGroups>>, source: string) {
@@ -155,7 +159,15 @@ export function growthForSource(all: NonNullable<ReturnType<typeof growthGroups>
   const { unengaged, paused, absent, total, engaged, active } = row
   const totals = { unengaged, paused, absent }
   const largest = all.groups.reduce((best, k) => totals[k] > totals[best] ? k : best)
-  return { ...all, totals, largest, size: total, active, core: engaged }
+  return { ...all, totals, largest, size: total, active, core: engaged,
+    previousActive: row.previousActive, previousCore: row.previousCore }
+}
+
+// Apply the same whole percentage to each disjoint group. Round the
+// percentage up so the unrounded projection also covers the shortfall.
+export function recoveryRate(a: NonNullable<ReturnType<typeof growthGroups>>) {
+  const gap = a.previousCore - a.core
+  return gap > 0 && gap <= a.size ? Math.ceil(gap * 100 / a.size) : null
 }
 
 export function projectGrowth(a: NonNullable<ReturnType<typeof growthGroups>>, rates: Record<OpportunityGroup, number>) {
