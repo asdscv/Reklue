@@ -79,6 +79,15 @@
     "delta": "Dự báo − thực tế",
     "cursor": "Chọn ngày trên biểu đồ"
   },
+  "weekday": {
+    "strip": "DAU 7 ngày so với trung vị cùng thứ",
+    "legend": "4–8 tuần trước · ● Biến động bất thường",
+    "history": "{{n}} ngày cùng thứ trước đó",
+    "missing": "Không đủ dữ liệu",
+    "earlier": "7 ngày trước",
+    "later": "7 ngày sau",
+    "latest": "Ngày hoàn tất gần nhất"
+  },
   "weekly": {
     "title": "Đánh giá tuần",
     "falls": "Giảm mạnh 7 ngày",

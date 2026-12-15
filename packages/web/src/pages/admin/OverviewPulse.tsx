@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, RefreshCw } from 'lucide-react'
 import { weeklyActive, type BusinessSummary, type Engagement } from '../../lib/business-summary'
 import { growthGroups } from '../../lib/business-audit'
+import { WeekdayStrip } from './WeekdayComparison'
 import { ActivitySourceWarning } from './ActivitySourceWarning'
 import { AdminProgress } from '../../components/admin/AdminProgress'
 
@@ -132,6 +133,7 @@ export function OverviewPulse({ data, pending, failed, refresh }: {
         </Link>
       })}
     </div>
+    {trend?.length === 60 && <WeekdayStrip trend={trend} href={activity} />}
     {engagement && <ActivityBridge activity={engagement[scope]} href={activity + '&focus=mau'}
       explore={growthGroups(engagement) ? '/admin/business?days=30&tab=growth&scope=' + scope : undefined} />}
     <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">

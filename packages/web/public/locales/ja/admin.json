@@ -79,6 +79,15 @@
     "delta": "予測 − 実績",
     "cursor": "グラフの日付を選択"
   },
+  "weekday": {
+    "strip": "直近7日のDAUと同じ曜日の中央値との差",
+    "legend": "過去4〜8週基準 · ● 急変",
+    "history": "過去の同じ曜日 {{n}} 回",
+    "missing": "比較データ不足",
+    "earlier": "7日前",
+    "later": "7日後",
+    "latest": "直近の確定日"
+  },
   "weekly": {
     "title": "週次診断・目標",
     "falls": "7日の急減",

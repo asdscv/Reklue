@@ -79,6 +79,15 @@
     "delta": "预测 − 实际",
     "cursor": "选择图表日期"
   },
+  "weekday": {
+    "strip": "近7天 DAU 与同星期几中位数的差值",
+    "legend": "前4至8周 · ● 异常变化",
+    "history": "此前 {{n}} 个相同星期几",
+    "missing": "历史记录不足",
+    "earlier": "7天前",
+    "later": "7天后",
+    "latest": "最近完整日"
+  },
   "weekly": {
     "title": "每周诊断与目标",
     "falls": "7天骤降",

@@ -20,28 +20,36 @@ function median(values: number[]) {
   return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2
 }
 
-// Use only preceding observations of the same weekday. The floor avoids
-// classifying near-zero traffic and flat series on tiny changes.
+// Only completed days before the selected date may influence its baseline.
+// Use the most recent eight occurrences and never replace missing counts with zero.
+export function weekdayPoint(series: Point[], index: number) {
+  const row = series[index]
+  if (!row || !observed(row.dau)) return null
+  const past: number[] = []
+  for (let offset = 7; offset <= 56 && offset <= index; offset += 7) {
+    const point = series[index - offset]
+    if (point.day !== shiftDay(row.day, -offset)) return null
+    if (observed(point.dau)) past.push(point.dau)
+  }
+  if (past.length < 4) return null
+  const baseline = median(past)
+  const mad = median(past.map(n => Math.abs(n - baseline)))
+  const threshold = Math.max(5, baseline * 0.2, 3 * 1.4826 * mad)
+  const difference = row.dau - baseline
+  return { day: row.day, actual: row.dau, baseline, observations: past.length, threshold,
+    difference, unusual: Math.abs(difference) >= threshold }
+}
+
 function exceptions(h: History) {
   const alerts: Alert[] = []
   let tested = 0
   for (let i = 59; i >= 32; i--) {
     for (const scope of ['core', 'broad'] as const) {
-      const series = h[scope].trend
-      const { day, dau: actual } = series[i]
-      if (!observed(actual)) continue
-      const past: number[] = []
-      for (let j = i - 7; j >= 0; j -= 7) {
-        const n = series[j].dau
-        if (observed(n)) past.push(n)
-      }
-      if (past.length < 4) continue
+      const point = weekdayPoint(h[scope].trend, i)
+      if (!point) continue
       tested++
-      const baseline = median(past)
-      const mad = median(past.map(n => Math.abs(n - baseline)))
-      const threshold = Math.max(5, baseline * 0.2, 3 * 1.4826 * mad)
-      if (Math.abs(actual - baseline) >= threshold)
-        alerts.push({ day, scope, actual, baseline, observations: past.length, threshold })
+      const { day, actual, baseline, observations, threshold } = point
+      if (point.unusual) alerts.push({ day, scope, actual, baseline, observations, threshold })
     }
   }
   return { alerts, tested }
