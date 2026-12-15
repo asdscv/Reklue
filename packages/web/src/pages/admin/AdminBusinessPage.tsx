@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Download, RefreshCw } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fetchActivity } from '../../lib/activity-analytics'
+import { WeeklyReview } from './WeeklyReview'
 import { BusinessEngagement } from './BusinessEngagement'
 import { type BusinessReport, businessPeriods, nextSteps, outlook, summarize, type BusinessSummary, type WindowDays } from '../../lib/business-summary'
 import { supabase } from '../../lib/supabase'
@@ -27,7 +28,7 @@ function download(data: BusinessSummary) {
 export function AdminBusinessPage() {
   const { t } = useTranslation(['admin', 'activity'])
   const [days, setDays] = useState<WindowDays>(30)
-  const [activity, showActivity] = useState(false)
+  const [view, setView] = useState('summary')
   const [core, setCore] = useState(false)
   const [revision, refresh] = useState(0)
   return <section className="min-w-0 space-y-4 text-foreground tabular-nums">
@@ -43,11 +44,12 @@ export function AdminBusinessPage() {
       </div>
     </div>
     <div className="flex flex-wrap gap-2">
-      {[false, true].map(value => <button key={String(value)} aria-pressed={activity === value}
-        className={control + (activity === value ? ' bg-brand text-brand-foreground hover:bg-brand-hover' : '')}
-        onClick={() => showActivity(value)}>{t(value ? 'engagement.title' : 'tabs.overview')}</button>)}
+      {Object.entries({ summary: 'tabs.overview', activity: 'engagement.title', weekly: 'weekly.title' }).map(([value, label]) =>
+        <button key={value} aria-pressed={view === value}
+        className={control + (view === value ? ' bg-brand text-brand-foreground hover:bg-brand-hover' : '')}
+        onClick={() => setView(value)}>{t(label)}</button>)}
     </div>
-    <Report activity={activity} core={core} setCore={setCore} days={days} key={days + '-' + revision} retry={() => refresh(x => x + 1)} />
+    <Report view={view} setView={setView} core={core} setCore={setCore} days={days} key={days + '-' + revision} retry={() => refresh(x => x + 1)} />
   </section>
 }
 
@@ -66,8 +68,8 @@ async function loadActivity(windows: ReturnType<typeof businessPeriods>, signal:
   }
 }
 
-function Report({ days, retry, activity, core, setCore }: {
-  days: WindowDays; retry: () => void; activity: boolean; core: boolean; setCore: (value: boolean) => void
+function Report({ days, retry, view, setView, core, setCore }: {
+  days: WindowDays; retry: () => void; view: string; setView: (key: string) => void; core: boolean; setCore: (value: boolean) => void
 }) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const [data, setData] = useState<BusinessSummary | null>(null)
@@ -125,11 +127,12 @@ function Report({ days, retry, activity, core, setCore }: {
         {[signups == null && t('business.current'), metrics[0].previous == null && t('business.previous'), !finance && t('tabs.billing')].filter(Boolean).join(' · ')}
         {' — '}{t('activity:loadFailed')} <button className="cursor-pointer underline" onClick={retry}>{t('activity:refresh')}</button>
       </div>}
-    {activity ? <>
+    {view !== 'activity' && <WeeklyReview data={data} full={view === 'weekly'} open={() => setView('weekly')} />}
+    {view === 'activity' ? <>
       {data.engagement ? <BusinessEngagement data={data.engagement} core={core} setCore={setCore} /> :
         <p className={panel} role="status">{t('engagement.unavailable')}</p>}
       {link('activity')}
-    </> : <>
+    </> : view === 'weekly' ? link('activity') : <>
     <div className="grid grid-cols-3 gap-1.5 sm:gap-4">
       {metrics.map((m, index) => <button key={m.key} aria-pressed={selected === index} onClick={() => select(index)}
         className={`min-w-0 cursor-pointer rounded-xl border p-2 text-start transition-colors sm:p-5 ${selected === index ? 'border-brand bg-brand/5 ring-1 ring-brand' : 'border-border bg-card hover:bg-muted'}`}>
