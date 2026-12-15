@@ -1,3 +1,4 @@
+import { activityIssue, metricIssue } from './business-audit'
 import type { AdminBillingOverview } from '../stores/admin-store'
 import type { ActivityFilters, ActivityReport } from './activity-analytics'
 
@@ -16,11 +17,13 @@ export type Engagement = Flow & {
   channels: (Flow & { key: Source })[]
 }
 export type BusinessReport = {
-  current: Period | null; previous: Period | null; engagement: Record<'broad' | 'core', Engagement> | null
+  current: Period | null; previous: Period | null; engagement: (Record<'broad' | 'core', Engagement> & {
+    overlap?: { key: string; count: number }[] | null
+  }) | null
 }
 
 // A new RPC field must never silently appear in a downloaded report.
-function snapshot(data: BusinessReport['engagement'], end: string): BusinessReport['engagement'] {
+function snapshot(data: BusinessReport['engagement']): BusinessReport['engagement'] {
   if (!data) return null
   const flow = ({ previous, current, retained, newcomers, existing, lost }: Flow) =>
     ({ previous, current, retained, newcomers, existing, lost })
@@ -34,13 +37,9 @@ function snapshot(data: BusinessReport['engagement'], end: string): BusinessRepo
       channels: a.channels.map(c => ({ ...flow(c), key: channels.includes(c.key) ? c.key : 'unknown' })),
     }
   }
-  try {
-    if (![data.broad, data.core].every(a => a.trend.length === 60 && a.trend.at(-1)?.day === end &&
-      a.current === a.retained + a.newcomers + a.existing && a.previous === a.retained + a.lost &&
-      a.frequency.length === 4 && a.frequency.reduce((sum, n) => sum + n, 0) === a.current)) return null
-    return { broad: pick(data.broad), core: pick(data.core) }
-  } catch {
-    return null
+  return {
+    broad: pick(data.broad), core: pick(data.core),
+    overlap: data.overlap?.map(({ key, count }) => ({ key, count })) ?? null,
   }
 }
 
@@ -71,8 +70,12 @@ export function businessPeriods(days: WindowDays, now: Date) {
 }
 
 function aligned(data: Period | null, days: number, start: string) {
-  return data?.daily.length === days && data.daily.every((row, i) =>
-    row.date === new Date(Date.parse(start) + i * day).toISOString().slice(0, 10)) ? data : null
+  if (!data?.summary || !Array.isArray(data.daily) || data.daily.length !== days ||
+      !data.daily.every((row, i) => row?.date === new Date(Date.parse(start) + i * day).toISOString().slice(0, 10))) return null
+  const measures = (['signups', 'active_users', 'learners'] as const).map(key => ({
+    current: data.summary[key], previous: null, series: data.daily.map(r => r[key]), prior: Array(days).fill(null),
+  }))
+  return metricIssue('reklue', measures, days) ? null : data
 }
 
 // Compare complete weeks. The min/max are historical observations, not
@@ -100,19 +103,29 @@ export function summarize(periods: ReturnType<typeof businessPeriods>, recent: P
     return { key, current: current?.summary[key] ?? null, previous: previous?.summary[key] ?? null,
       series: series(current), prior: series(previous) }
   }
-  // Explicit aggregate allowlist. Never serialize profiles, sources or user timelines.
-  const funnel = current?.funnel
+  const metrics = [metric('signups'), metric('active_users'), metric('learners')]
+  const issue = current && previous && engagement ? activityIssue('reklue', engagement, end, days, metrics) : null
+  const valid = (n: number) => Number.isSafeInteger(n) && n >= 0
+  const rawFunnel = current?.funnel
+  const funnel = rawFunnel && [rawFunnel.first_learning, rawFunnel.returned_later, rawFunnel.paid].every(
+    value => valid(value) && value <= current!.summary.signups) ? rawFunnel : null
+  const finance = billing && [billing.active_subscriptions, billing.canceling, billing.past_due,
+    billing.mrr_micro_usd, billing.paid_revenue_30d_micro, billing.refunds_30d].every(valid) ? billing : null
+  // Keep independent sources usable. Only approved aggregates are exported.
   return {
     version: 1, product: 'reklue', days, start, end, priorStart, priorEnd, asOf, futureStart, futureEnd,
-    engagement: current && previous ? snapshot(engagement, end) : null,
-    metrics: [metric('signups'), metric('active_users'), metric('learners')],
+    engagement: current && previous && !issue ? snapshot(engagement) : null,
+    integrity: issue ?? ((recent && !current) || (priorPeriod && !previous) ? 'period' :
+      rawFunnel && !funnel ? 'funnel' : billing && !finance ? 'finance' : null),
+    metrics,
     activation: funnel?.first_learning ?? null,
     returning: funnel?.returned_later ?? null, paid: funnel?.paid ?? null,
-    dormant: current?.summary.dormant_30d ?? null,
-    total: current?.summary.total_users ?? null,
-    finance: billing && {
-      active: billing.active_subscriptions, canceling: billing.canceling, pastDue: billing.past_due,
-      mrr: billing.mrr_micro_usd / 1e6, paid30: billing.paid_revenue_30d_micro / 1e6, refunds: billing.refunds_30d,
+    dormant: current && valid(current.summary.dormant_30d) && current.summary.dormant_30d <= current.summary.total_users
+      ? current.summary.dormant_30d : null,
+    total: current && valid(current.summary.total_users) ? current.summary.total_users : null,
+    finance: finance && {
+      active: finance.active_subscriptions, canceling: finance.canceling, pastDue: finance.past_due,
+      mrr: finance.mrr_micro_usd / 1e6, paid30: finance.paid_revenue_30d_micro / 1e6, refunds: finance.refunds_30d,
     },
   }
 }

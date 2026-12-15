@@ -45,6 +45,13 @@ BEGIN
     FROM people p CROSS JOIN scopes s
     LEFT JOIN events e ON e.user_id=p.id AND e.scope=s.scope
     GROUP BY p.id,p.source,p.signup,s.scope
+  ), overlap_counts AS (
+    -- Of the people who stopped learning, count those still visiting.
+    -- One member row per account and scope, never join raw events to events.
+    SELECT c.source AS key, count(*) AS count
+    FROM members c JOIN members b ON b.id=c.id AND b.scope='broad' AND b.freq>0
+    WHERE c.scope='core' AND c.prior AND c.freq=0
+    GROUP BY c.source
   ), breakdown AS MATERIALIZED (
     SELECT scope,source,count(*) FILTER(WHERE freq>0) AS current,
       count(*) FILTER(WHERE prior) AS previous,
@@ -142,7 +149,8 @@ BEGIN
     GROUP BY k,t.total_users,t.dormant_30d,t.first_learning,t.returned_later,t.paid
   )
   SELECT jsonb_object_agg(k,data) || jsonb_build_object('end',d-1,
-    'engagement',(SELECT jsonb_object_agg(scope,data) FROM engagement)) INTO result FROM periods;
+    'engagement',(SELECT jsonb_object_agg(scope,data) FROM engagement) ||
+      jsonb_build_object('overlap',coalesce((SELECT jsonb_agg(to_jsonb(o) ORDER BY o.key) FROM overlap_counts o),'[]'::jsonb))) INTO result FROM periods;
   RETURN result;
 END $$;
 REVOKE ALL ON FUNCTION public.admin_business_report(integer) FROM PUBLIC, anon;

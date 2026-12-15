@@ -35,6 +35,25 @@
     "privacy": "Ekspor tanpa data akun individual.",
     "export": "Ekspor JSON perbandingan"
   },
+  "growth": {
+    "title": "Peluang pertumbuhan",
+    "audience": "Calon pelajar",
+    "missing": "Muat laporan baru dengan irisan aktivitas kedua periode.",
+    "unengaged": "Dorong belajar",
+    "paused": "Lanjutkan belajar",
+    "absent": "Ajak kembali",
+    "unengagedHint": "Aktif sekarang, tidak belajar di kedua periode",
+    "pausedHint": "Belajar sebelumnya, kini hanya aktivitas lain",
+    "absentHint": "Belajar sebelumnya, kini tanpa aktivitas tercatat",
+    "top": "Sumber terbesar di grup ini",
+    "unengagedAction": "Coba ulasan dari dek contoh dan bandingkan tingkat belajar.",
+    "pausedAction": "Tawarkan ulasan singkat dek terakhir dan ukur yang kembali belajar.",
+    "absentAction": "Periksa tautan dan proses masuk lalu bandingkan tingkat kembali periode berikutnya.",
+    "assume": "Asumsi tingkat belajar",
+    "scenario": "Skenario pelajar",
+    "note": "Semua pelajar saat ini diasumsikan tetap belajar. Jumlah tambahan dibulatkan sekali.",
+    "invalid": "Angka yang tidak konsisten dikecualikan."
+  },
   "weekly": {
     "title": "Tinjauan mingguan",
     "falls": "Penurunan 7 hari",

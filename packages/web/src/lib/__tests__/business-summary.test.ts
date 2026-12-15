@@ -1,3 +1,4 @@
+import { growthGroups, projectGrowth } from '../business-audit'
 import { describe, expect, it } from 'vitest'
 import { businessPeriods, nextSteps, outlook, summarize, weeklyActive } from '../business-summary'
 
@@ -39,19 +40,57 @@ describe('business dashboard', () => {
   })
   it('exports fixed activity buckets only, with partial or inconsistent reports isolated', () => {
     const previous = { ...sample, daily: sample.daily.map((row, i) => ({ ...row, date: '2026-12-0' + (i + 1) })) }
-    const counts = { previous: 6, current: 8, retained: 5, newcomers: 2, existing: 1, lost: 1 }
+    const counts = { previous: 8, current: 8, retained: 5, newcomers: 2, existing: 1, lost: 3 }
     const scope = {
-      ...counts, from: null, today: 1, frequency: [2, 3, 2, 1], user: 'sensitive', cohorts: [],
+      ...counts, from: null, today: 1, frequency: [2, 3, 2, 1], user: 'sensitive',
+      cohorts: Array.from({ length: 8 }, (_, i) => ({
+        start: new Date(Date.parse(windows.end) - (6 + 7 * i) * 86400000).toISOString().slice(0, 10),
+        size: 14, d1: [0, 0] as [number, number], d7: [0, 0] as [number, number], d30: [0, 0] as [number, number],
+      })),
       trend: Array.from({ length: 60 }, (_, i) => ({
         day: new Date(Date.parse(windows.end) + (i - 59) * 86400000).toISOString().slice(0, 10),
-        dau: 5, wau: 8, mau: 40, private: 'sensitive',
+        dau: 3, wau: 8, mau: 40, private: 'sensitive',
       })),
       channels: [{ ...counts, key: 'direct' as const, other: 'sensitive' }],
     }
-    const data = summarize(windows, sample, previous, null, { broad: scope, core: scope })
+    const all = { previous: 18, current: 18, retained: 11, newcomers: 5, existing: 2, lost: 7 }
+    const broad = { ...scope, ...all, frequency: [9, 5, 3, 1],
+      trend: scope.trend.map(day => ({ ...day, dau: 5, wau: 18 })),
+      channels: [{ ...all, key: 'direct' as const }] }
+    const input = { broad, core: scope, overlap: [{ key: 'direct', count: 2, user: 'sensitive' }] }
+    const data = summarize(windows, sample, previous, null, input)
+    const groups = growthGroups(data.engagement)!
+    expect(groups.totals).toEqual({ unengaged: 8, paused: 2, absent: 1 })
+    expect(groups.size).toBe(11)
+    expect(growthGroups({ broad, core: scope })).toBeNull()
+    expect(projectGrowth(groups, { unengaged: 100, paused: 100, absent: 100 })).toEqual({ extra: 11, result: 19 })
+    expect(projectGrowth(groups, { unengaged: 5, paused: 20, absent: 40 })).toEqual({ extra: 1, result: 9 })
+    const oneEach = { ...groups, totals: { unengaged: 1, paused: 1, absent: 1 } }
+    expect(projectGrowth(oneEach, { unengaged: 3, paused: 29, absent: 18 }).extra).toBe(1)
     expect(data.engagement?.core.current).toBe(8)
+    expect(data.engagement?.overlap).toEqual([{ key: 'direct', count: 2 }])
     expect(JSON.stringify(data)).not.toContain('sensitive')
-    expect(summarize(windows, sample, previous, null, { broad: scope, core: { ...scope, lost: 3 } }).engagement).toBeNull()
+    for (const bad of [
+      { ...input, core: { ...scope, lost: 4 } },
+      { ...input, overlap: [{ key: 'direct', count: 4 }] },
+      { ...input, core: { ...scope, trend: scope.trend.map(v => ({ ...v, mau: 1 })) } },
+    ]) {
+      const checked = summarize(windows, sample, previous, null, bad)
+      expect(checked.engagement).toBeNull()
+      expect(checked.integrity).toBeTruthy()
+      expect(checked.metrics[0].current).toBe(14)
+    }
+  })
+  it('rejects contradictory totals, invalid conversions and broken billing independently', () => {
+    const bad = { ...sample, summary: { ...sample.summary, signups: 15 } }
+    expect(summarize(windows, bad, null, null).metrics[0].current).toBeNull()
+    const data = summarize(windows, { ...sample, funnel: { ...sample.funnel, paid: 15 } }, null, {
+      active_subscriptions: 0, canceling: 0, past_due: 0, mrr_micro_usd: NaN,
+      paid_revenue_30d_micro: 0, refunds_30d: 0,
+    })
+    expect(data.finance).toBeNull()
+    expect(data.paid).toBeNull()
+    expect(data.metrics[1].current).toBe(18)
   })
   it('uses disjoint weekly distinct counts and holds the target week out of the backtest', () => {
     const rows = Array.from({ length: 29 }, (_, i) => ({ day: String(i), dau: 2, wau: i + 1, mau: 98 }))

@@ -35,6 +35,25 @@
     "privacy": "Export excludes individual account data.",
     "export": "Export comparison JSON"
   },
+  "growth": {
+    "title": "Growth opportunities",
+    "audience": "Potential learners",
+    "missing": "Load a new report with activity overlap across both periods.",
+    "unengaged": "Encourage study",
+    "paused": "Resume study",
+    "absent": "Bring back",
+    "unengagedHint": "Active now, no study in either period",
+    "pausedHint": "Studied last period, only other activity now",
+    "absentHint": "Studied last period, no recorded activity now",
+    "top": "Top source in this group",
+    "unengagedAction": "Try starting a review from a sample deck and compare study rates.",
+    "pausedAction": "Offer a short review of the last deck and check how many resume.",
+    "absentAction": "Check entry links and sign-in, then compare the next period’s return rate.",
+    "assume": "Assumed study rate",
+    "scenario": "Learner scenario",
+    "note": "Assumes all current learners stay. The combined gain is rounded once.",
+    "invalid": "Figures that failed consistency checks were excluded."
+  },
   "weekly": {
     "title": "Weekly review",
     "falls": "7d drops",

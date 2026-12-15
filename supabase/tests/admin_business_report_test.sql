@@ -42,10 +42,24 @@ BEGIN
   ASSERT c#>'{trend,-1}' @> '{"dau":3,"wau":3,"mau":4}';
   ASSERT c @> '{"today":1,"newcomers":1,"retained":1,"lost":1,"existing":1,"frequency":[2,1,0,0]}';
   ASSERT c->'frequency' = '[2,1,0,0]';
+  ASSERT r#>'{engagement,overlap}' = '[]';
   ASSERT c#>'{cohorts,0,d1}' = '[1,1]' AND c#>'{cohorts,0,d7}' = '[0,0]';
   ASSERT c#>'{cohorts,1,d7}' = '[1,1]';
   ASSERT b#>'{channels,0}' @> '{"key":"search","current":4,"previous":2}';
   ASSERT jsonb_array_length(public.admin_business_report(90)#>'{previous,daily}') = 90;
   ASSERT public.admin_business_report(30)#>'{engagement,core,current}' = '4';
+END $$;
+RESET ROLE;
+SET LOCAL session_replication_role = replica;
+INSERT INTO public.page_views(viewer_id,page_path,session_id,created_at)
+SELECT md5('biz2')::uuid,'/profile','overlap'||i,current_date - i FROM generate_series(0,3) i;
+SET LOCAL session_replication_role = DEFAULT;
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE r jsonb := public.admin_business_report(7);
+BEGIN
+  ASSERT r#>'{engagement,overlap}' = '[{"key":"search","count":1}]';
+  ASSERT r#>'{engagement,core,lost}' = '1';
+  ASSERT r#>'{engagement,broad,lost}' = '0';
 END $$;
 ROLLBACK;

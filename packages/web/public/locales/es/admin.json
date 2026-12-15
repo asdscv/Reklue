@@ -35,6 +35,25 @@
     "privacy": "La exportación excluye datos individuales.",
     "export": "Exportar JSON comparativo"
   },
+  "growth": {
+    "title": "Oportunidades de crecimiento",
+    "audience": "Estudiantes potenciales",
+    "missing": "Carga un informe actualizado con actividad cruzada de ambos períodos.",
+    "unengaged": "Fomentar el estudio",
+    "paused": "Retomar el estudio",
+    "absent": "Recuperar visitas",
+    "unengagedHint": "Con actividad actual, sin estudiar en ninguno de los dos períodos",
+    "pausedHint": "Estudiaron antes, ahora solo realizan otras actividades",
+    "absentHint": "Estudiaron antes, sin actividad registrada ahora",
+    "top": "Fuente principal del grupo",
+    "unengagedAction": "Prueba el repaso desde un mazo de ejemplo y compara la participación.",
+    "pausedAction": "Ofrece un repaso breve del último mazo y mide cuántos vuelven a estudiar.",
+    "absentAction": "Revisa los enlaces y el acceso, y compara el retorno en el siguiente período.",
+    "assume": "Conversión supuesta",
+    "scenario": "Escenario de aprendizaje",
+    "note": "Supone que siguen todos los estudiantes actuales. Se redondea la suma final.",
+    "invalid": "Se excluyeron las cifras incoherentes."
+  },
   "weekly": {
     "title": "Revisión semanal",
     "falls": "Caídas en 7 días",

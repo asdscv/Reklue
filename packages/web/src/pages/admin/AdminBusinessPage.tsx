@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Download, RefreshCw } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fetchActivity } from '../../lib/activity-analytics'
+import { BusinessGrowth } from './BusinessGrowth'
 import { WeeklyReview } from './WeeklyReview'
 import { BusinessEngagement } from './BusinessEngagement'
 import { type BusinessReport, businessPeriods, nextSteps, outlook, summarize, type BusinessSummary, type WindowDays } from '../../lib/business-summary'
@@ -44,7 +45,7 @@ export function AdminBusinessPage() {
       </div>
     </div>
     <div className="flex flex-wrap gap-2">
-      {Object.entries({ summary: 'tabs.overview', activity: 'engagement.title', weekly: 'weekly.title' }).map(([value, label]) =>
+      {Object.entries({ summary: 'tabs.overview', activity: 'engagement.title', weekly: 'weekly.title', growth: 'growth.title' }).map(([value, label]) =>
         <button key={value} aria-pressed={view === value}
         className={control + (view === value ? ' bg-brand text-brand-foreground hover:bg-brand-hover' : '')}
         onClick={() => setView(value)}>{t(label)}</button>)}
@@ -127,8 +128,10 @@ function Report({ days, retry, view, setView, core, setCore }: {
         {[signups == null && t('business.current'), metrics[0].previous == null && t('business.previous'), !finance && t('tabs.billing')].filter(Boolean).join(' · ')}
         {' — '}{t('activity:loadFailed')} <button className="cursor-pointer underline" onClick={retry}>{t('activity:refresh')}</button>
       </div>}
-    {view !== 'activity' && <WeeklyReview data={data} full={view === 'weekly'} open={() => setView('weekly')} />}
-    {view === 'activity' ? <>
+    {data.integrity && <p className="text-sm text-destructive" role="alert">{t('growth.invalid')}</p>}
+    {view === 'summary' && <BusinessGrowth data={data} open={() => setView('growth')} />}
+    {view !== 'activity' && view !== 'growth' && <WeeklyReview data={data} full={view === 'weekly'} open={() => setView('weekly')} />}
+    {view === 'growth' ? <BusinessGrowth data={data} /> : view === 'activity' ? <>
       {data.engagement ? <BusinessEngagement data={data.engagement} core={core} setCore={setCore} /> :
         <p className={panel} role="status">{t('engagement.unavailable')}</p>}
       {link('activity')}

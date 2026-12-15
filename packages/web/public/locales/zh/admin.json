@@ -35,6 +35,25 @@
     "privacy": "导出不含个人账号信息。",
     "export": "导出对比JSON"
   },
+  "growth": {
+    "title": "增长机会",
+    "audience": "潜在学习者",
+    "missing": "请加载包含两个时段活动交集的新报告。",
+    "unengaged": "促进学习",
+    "paused": "恢复学习",
+    "absent": "召回访问",
+    "unengagedHint": "本期活跃，两期均未学习",
+    "pausedHint": "上期学习，本期仅有其他活动",
+    "absentHint": "上期学习，本期无活动记录",
+    "top": "该组最大来源",
+    "unengagedAction": "尝试从示例卡组直接复习，并比较学习参与率。",
+    "pausedAction": "提供上次卡组的简短复习，检查恢复学习的比例。",
+    "absentAction": "检查入口链接和登录流程，比较下期回访率。",
+    "assume": "假设学习率",
+    "scenario": "学习人数模拟",
+    "note": "假设现有学习者全部保留，三组新增人数相加后四舍五入。",
+    "invalid": "已排除未通过一致性检查的统计。"
+  },
   "weekly": {
     "title": "每周诊断与目标",
     "falls": "7天骤降",
