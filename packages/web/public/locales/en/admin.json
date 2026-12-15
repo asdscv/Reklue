@@ -35,6 +35,25 @@
     "privacy": "Export excludes individual account data.",
     "export": "Export comparison JSON"
   },
+  "engagement": {
+    "title": "Active user analysis",
+    "all": "All activity",
+    "unique": "Distinct accounts per window",
+    "partial": "In progress",
+    "unavailable": "Detailed activity is unavailable. Refresh once the new report is enabled.",
+    "backtest": "Last week’s estimate {{predicted}} · actual {{actual}} · absolute error {{error}}",
+    "model": "Each estimate weights the preceding four weekly counts 1, 2, 3 and 4 from oldest to newest.",
+    "net": "Net change in active users",
+    "rate": "Retention",
+    "retained": "Both periods",
+    "newcomers": "New and active",
+    "existing": "Other existing accounts",
+    "lost": "Did not return",
+    "flow": "Other existing accounts were inactive last period. Non-returning users were active only last period. They may still have accounts.",
+    "frequency": "Days active in period",
+    "cohorts": "Active on the exact day after signup / signups whose observation day has ended · Last 8 weeks",
+    "check": "{{source}} lost a net {{value}} users. Review the first study session and return path."
+  },
   "overview": {
     "title": "Overview",
     "totalUsers": "Total Users",

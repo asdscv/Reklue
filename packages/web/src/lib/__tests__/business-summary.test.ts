@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { businessPeriods, nextSteps, outlook, summarize } from '../business-summary'
+import { businessPeriods, nextSteps, outlook, summarize, weeklyActive } from '../business-summary'
 
 const windows = businessPeriods(7, new Date('2026-12-14T15:00:00Z'))
 const sample = {
@@ -36,6 +36,28 @@ describe('business dashboard', () => {
     expect(data.metrics[0].current).toBeNull()
     expect(data.finance).toMatchObject({ mrr: 12.5, paid30: 9.99, canceling: 0 })
     expect(nextSteps(data)).toEqual([{ key: 'recover', count: 1 }])
+  })
+  it('exports fixed activity buckets only, with partial or inconsistent reports isolated', () => {
+    const previous = { ...sample, daily: sample.daily.map((row, i) => ({ ...row, date: '2026-12-0' + (i + 1) })) }
+    const counts = { previous: 6, current: 8, retained: 5, newcomers: 2, existing: 1, lost: 1 }
+    const scope = {
+      ...counts, from: null, today: 1, frequency: [2, 3, 2, 1], user: 'sensitive', cohorts: [],
+      trend: Array.from({ length: 60 }, (_, i) => ({
+        day: new Date(Date.parse(windows.end) + (i - 59) * 86400000).toISOString().slice(0, 10),
+        dau: 5, wau: 8, mau: 40, private: 'sensitive',
+      })),
+      channels: [{ ...counts, key: 'direct' as const, other: 'sensitive' }],
+    }
+    const data = summarize(windows, sample, previous, null, { broad: scope, core: scope })
+    expect(data.engagement?.core.current).toBe(8)
+    expect(JSON.stringify(data)).not.toContain('sensitive')
+    expect(summarize(windows, sample, previous, null, { broad: scope, core: { ...scope, lost: 3 } }).engagement).toBeNull()
+  })
+  it('uses disjoint weekly distinct counts and holds the target week out of the backtest', () => {
+    const rows = Array.from({ length: 29 }, (_, i) => ({ day: String(i), dau: 2, wau: i + 1, mau: 98 }))
+    expect(weeklyActive(rows)).toBe(22)
+    expect(weeklyActive(rows, 7)).toBe(15)
+    expect(weeklyActive(rows.slice(-21))).toBeNull()
   })
   it('weights recent weeks and reports learners per day, without projecting missing or one-off weeks', () => {
     const series = [...Array(7).fill(1), ...Array(7).fill(4)]

@@ -35,6 +35,25 @@
     "privacy": "Không xuất dữ liệu cá nhân.",
     "export": "Xuất JSON so sánh"
   },
+  "engagement": {
+    "title": "Người dùng hoạt động",
+    "all": "Tất cả hoạt động",
+    "unique": "Tài khoản riêng biệt theo kỳ",
+    "partial": "Đang thống kê",
+    "unavailable": "Chưa có chi tiết hoạt động. Hãy tải lại khi có báo cáo mới.",
+    "backtest": "Tuần trước · dự báo {{predicted}} · thực tế {{actual}} · sai số {{error}}",
+    "model": "Mỗi dự báo dùng WAU của bốn tuần trước với trọng số 1, 2, 3, 4 từ cũ đến mới.",
+    "net": "Thay đổi ròng",
+    "rate": "Tỷ lệ giữ chân",
+    "retained": "Cả hai kỳ",
+    "newcomers": "Mới và hoạt động",
+    "existing": "Tài khoản cũ khác",
+    "lost": "Chưa quay lại",
+    "flow": "Tài khoản cũ khác không hoạt động kỳ trước. Người chưa quay lại chỉ hoạt động kỳ trước và có thể vẫn còn tài khoản.",
+    "frequency": "Số ngày hoạt động",
+    "cohorts": "Hoạt động đúng ngày sau đăng ký / số người đã qua ngày quan sát · 8 tuần",
+    "check": "{{source}} giảm ròng {{value}} người. Kiểm tra lần học đầu và luồng quay lại."
+  },
   "overview": {
     "title": "Tổng quan",
     "totalUsers": "Tổng người dùng",

@@ -35,6 +35,25 @@
     "privacy": "La exportación excluye datos individuales.",
     "export": "Exportar JSON comparativo"
   },
+  "engagement": {
+    "title": "Usuarios activos",
+    "all": "Toda la actividad",
+    "unique": "Cuentas únicas por periodo",
+    "partial": "En curso",
+    "unavailable": "El detalle de actividad no está disponible. Actualiza cuando se habilite el informe.",
+    "backtest": "Semana pasada · previsión {{predicted}} · real {{actual}} · error absoluto {{error}}",
+    "model": "Cada previsión pondera las cuatro semanas anteriores de la más antigua a la reciente con pesos 1, 2, 3 y 4.",
+    "net": "Cambio neto de usuarios activos",
+    "rate": "Retención",
+    "retained": "Ambos periodos",
+    "newcomers": "Altas activas",
+    "existing": "Otras cuentas existentes",
+    "lost": "Sin retorno",
+    "flow": "Las otras cuentas existentes estuvieron inactivas el periodo anterior. Quienes no volvieron solo estuvieron activos entonces y pueden conservar su cuenta.",
+    "frequency": "Días de actividad",
+    "cohorts": "Activos en el día indicado tras el registro / altas cuyo día de observación ya terminó · 8 semanas",
+    "check": "{{source}} perdió {{value}} usuarios netos. Revisa el primer estudio y el retorno."
+  },
   "overview": {
     "title": "Resumen",
     "totalUsers": "Total de usuarios",

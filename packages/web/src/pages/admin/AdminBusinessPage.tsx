@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Download, RefreshCw } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fetchActivity } from '../../lib/activity-analytics'
-import { businessPeriods, nextSteps, outlook, summarize, type BusinessSummary, type WindowDays } from '../../lib/business-summary'
+import { BusinessEngagement } from './BusinessEngagement'
+import { type BusinessReport, businessPeriods, nextSteps, outlook, summarize, type BusinessSummary, type WindowDays } from '../../lib/business-summary'
 import { supabase } from '../../lib/supabase'
 import type { AdminBillingOverview } from '../../stores/admin-store'
 
@@ -26,6 +27,8 @@ function download(data: BusinessSummary) {
 export function AdminBusinessPage() {
   const { t } = useTranslation(['admin', 'activity'])
   const [days, setDays] = useState<WindowDays>(30)
+  const [activity, showActivity] = useState(false)
+  const [core, setCore] = useState(false)
   const [revision, refresh] = useState(0)
   return <section className="min-w-0 space-y-4 text-foreground tabular-nums">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -39,11 +42,33 @@ export function AdminBusinessPage() {
         </button>
       </div>
     </div>
-    <Report days={days} key={days + '-' + revision} retry={() => refresh(x => x + 1)} />
+    <div className="flex flex-wrap gap-2">
+      {[false, true].map(value => <button key={String(value)} aria-pressed={activity === value}
+        className={control + (activity === value ? ' bg-brand text-brand-foreground hover:bg-brand-hover' : '')}
+        onClick={() => showActivity(value)}>{t(value ? 'engagement.title' : 'tabs.overview')}</button>)}
+    </div>
+    <Report activity={activity} core={core} setCore={setCore} days={days} key={days + '-' + revision} retry={() => refresh(x => x + 1)} />
   </section>
 }
 
-function Report({ days, retry }: { days: WindowDays; retry: () => void }) {
+async function loadActivity(windows: ReturnType<typeof businessPeriods>, signal: AbortSignal): Promise<BusinessReport> {
+  const { data, error } = await supabase.rpc('admin_business_report', { p_days: windows.days }).abortSignal(signal)
+  if (!error) return data as BusinessReport
+  // The previous report remains usable while the database migration rolls out.
+  if (!['PGRST202', '42883'].includes(error.code) || signal.aborted) throw error
+  const [current, previous] = await Promise.allSettled([
+    fetchActivity(windows.current, signal), fetchActivity(windows.previous, signal),
+  ])
+  return {
+    current: current.status === 'fulfilled' ? current.value : null,
+    previous: previous.status === 'fulfilled' ? previous.value : null,
+    engagement: null,
+  }
+}
+
+function Report({ days, retry, activity, core, setCore }: {
+  days: WindowDays; retry: () => void; activity: boolean; core: boolean; setCore: (value: boolean) => void
+}) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const [data, setData] = useState<BusinessSummary | null>(null)
   const [selected, select] = useState(0)
@@ -52,15 +77,15 @@ function Report({ days, retry }: { days: WindowDays; retry: () => void }) {
     const { signal } = controller
     const windows = businessPeriods(days, new Date())
     async function load() {
-      const [current, previous, billing] = await Promise.allSettled([
-        fetchActivity(windows.current, signal), fetchActivity(windows.previous, signal),
+      const [report, billing] = await Promise.allSettled([
+        loadActivity(windows, signal),
         supabase.rpc('admin_billing_overview').abortSignal(signal),
       ])
       if (signal.aborted) return
-      setData(summarize(windows,
-        current.status === 'fulfilled' ? current.value : null,
-        previous.status === 'fulfilled' ? previous.value : null,
-        billing.status === 'fulfilled' && !billing.value.error ? billing.value.data as AdminBillingOverview | null : null))
+      const detail = report.status === 'fulfilled' ? report.value : null
+      setData(summarize(windows, detail?.current ?? null, detail?.previous ?? null,
+        billing.status === 'fulfilled' && !billing.value.error ? billing.value.data as AdminBillingOverview | null : null,
+        detail?.engagement ?? null))
     }
     void load()
     return () => controller.abort()
@@ -100,6 +125,11 @@ function Report({ days, retry }: { days: WindowDays; retry: () => void }) {
         {[signups == null && t('business.current'), metrics[0].previous == null && t('business.previous'), !finance && t('tabs.billing')].filter(Boolean).join(' · ')}
         {' — '}{t('activity:loadFailed')} <button className="cursor-pointer underline" onClick={retry}>{t('activity:refresh')}</button>
       </div>}
+    {activity ? <>
+      {data.engagement ? <BusinessEngagement data={data.engagement} core={core} setCore={setCore} /> :
+        <p className={panel} role="status">{t('engagement.unavailable')}</p>}
+      {link('activity')}
+    </> : <>
     <div className="grid grid-cols-3 gap-1.5 sm:gap-4">
       {metrics.map((m, index) => <button key={m.key} aria-pressed={selected === index} onClick={() => select(index)}
         className={`min-w-0 cursor-pointer rounded-xl border p-2 text-start transition-colors sm:p-5 ${selected === index ? 'border-brand bg-brand/5 ring-1 ring-brand' : 'border-border bg-card hover:bg-muted'}`}>
@@ -182,6 +212,7 @@ function Report({ days, retry }: { days: WindowDays; retry: () => void }) {
         </dl>}
       </section>
     </div>
+    </>}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <span className={small}>{new Date(data.asOf).toLocaleString(i18n.language)} · {t('business.privacy')}</span>
       <button className={`${control} inline-flex items-center gap-2`} onClick={() => download(data)}>

@@ -35,6 +35,25 @@
     "privacy": "Ekspor tanpa data akun individual.",
     "export": "Ekspor JSON perbandingan"
   },
+  "engagement": {
+    "title": "Pengguna aktif",
+    "all": "Semua aktivitas",
+    "unique": "Akun unik per periode",
+    "partial": "Berlangsung",
+    "unavailable": "Detail aktivitas belum tersedia. Muat ulang saat laporan tersedia.",
+    "backtest": "Pekan lalu · perkiraan {{predicted}} · aktual {{actual}} · selisih {{error}}",
+    "model": "Setiap perkiraan memakai WAU empat pekan sebelumnya dengan bobot 1, 2, 3, 4 dari yang terlama.",
+    "net": "Perubahan pengguna aktif",
+    "rate": "Retensi",
+    "retained": "Kedua periode",
+    "newcomers": "Baru dan aktif",
+    "existing": "Akun lama lainnya",
+    "lost": "Tidak kembali",
+    "flow": "Akun lama lainnya tidak aktif pada periode lalu. Pengguna yang tidak kembali hanya aktif pada periode lalu dan bisa saja masih punya akun.",
+    "frequency": "Hari aktif dalam periode",
+    "cohorts": "Aktif tepat pada hari tersebut setelah mendaftar / pendaftar yang hari pengamatannya sudah berakhir · 8 pekan",
+    "check": "{{source}} turun bersih {{value}} pengguna. Tinjau sesi pertama dan alur kembali."
+  },
   "overview": {
     "title": "Ikhtisar",
     "totalUsers": "Total Pengguna",

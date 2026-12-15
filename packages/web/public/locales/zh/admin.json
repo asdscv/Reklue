@@ -35,6 +35,25 @@
     "privacy": "导出不含个人账号信息。",
     "export": "导出对比JSON"
   },
+  "engagement": {
+    "title": "活跃用户分析",
+    "all": "全部活动",
+    "unique": "按周期去重",
+    "partial": "统计中",
+    "unavailable": "暂无活动明细。新报表启用后请刷新。",
+    "backtest": "上周预测 {{predicted}} · 实际 {{actual}} · 绝对误差 {{error}}",
+    "model": "每次预测均取此前四周的 WAU，由远到近按 1、2、3、4 加权平均。",
+    "net": "活跃用户净变化",
+    "rate": "留存率",
+    "retained": "连续活跃",
+    "newcomers": "新增活跃",
+    "existing": "其他老用户",
+    "lost": "未回访",
+    "flow": "其他老用户上期未活跃。未回访指仅上期活跃的用户，无法据此判断是否注销。",
+    "frequency": "周期内活跃天数",
+    "cohorts": "注册后指定日的活跃人数 / 已过观察日的注册人数 · 最近八周",
+    "check": "{{source}} 净减少 {{value}} 人，请检查首次学习和回访路径。"
+  },
   "overview": {
     "title": "概览",
     "totalUsers": "总用户数",

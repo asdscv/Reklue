@@ -1,7 +1,55 @@
 import type { AdminBillingOverview } from '../stores/admin-store'
 import type { ActivityFilters, ActivityReport } from './activity-analytics'
 
-type Period = Pick<ActivityReport, 'summary' | 'daily' | 'funnel'>
+type Period = {
+  summary: Pick<ActivityReport['summary'], 'signups' | 'active_users' | 'learners' | 'dormant_30d' | 'total_users'>
+  daily: ActivityReport['daily']
+  funnel: Pick<ActivityReport['funnel'], 'first_learning' | 'returned_later' | 'paid'> | null
+}
+type Flow = { previous: number; current: number; retained: number; newcomers: number; existing: number; lost: number }
+type Pair = [number, number]
+type Source = 'ai' | 'direct' | 'external' | 'search' | 'campaign' | 'unknown'
+export type Engagement = Flow & {
+  from: null; today: number; frequency: number[]
+  trend: { day: string; dau: number; wau: number; mau: number }[]
+  cohorts: { start: string; size: number; d1: Pair; d7: Pair; d30: Pair }[]
+  channels: (Flow & { key: Source })[]
+}
+export type BusinessReport = {
+  current: Period | null; previous: Period | null; engagement: Record<'broad' | 'core', Engagement> | null
+}
+
+// A new RPC field must never silently appear in a downloaded report.
+function snapshot(data: BusinessReport['engagement'], end: string): BusinessReport['engagement'] {
+  if (!data) return null
+  const flow = ({ previous, current, retained, newcomers, existing, lost }: Flow) =>
+    ({ previous, current, retained, newcomers, existing, lost })
+  const pair = ([returned, eligible]: Pair): Pair => [returned, eligible]
+  const channels: Source[] = ['ai', 'direct', 'external', 'search', 'campaign', 'unknown']
+  function pick(a: Engagement): Engagement {
+    return {
+      ...flow(a), from: null, today: a.today, frequency: a.frequency.slice(0, 4),
+      trend: a.trend.map(({ day, dau, wau, mau }) => ({ day, dau, wau, mau })),
+      cohorts: a.cohorts.map(({ start, size, d1, d7, d30 }) => ({ start, size, d1: pair(d1), d7: pair(d7), d30: pair(d30) })),
+      channels: a.channels.map(c => ({ ...flow(c), key: channels.includes(c.key) ? c.key : 'unknown' })),
+    }
+  }
+  try {
+    if (![data.broad, data.core].every(a => a.trend.length === 60 && a.trend.at(-1)?.day === end &&
+      a.current === a.retained + a.newcomers + a.existing && a.previous === a.retained + a.lost &&
+      a.frequency.length === 4 && a.frequency.reduce((sum, n) => sum + n, 0) === a.current)) return null
+    return { broad: pick(data.broad), core: pick(data.core) }
+  } catch {
+    return null
+  }
+}
+
+export function weeklyActive(rows: Engagement['trend'], offset = 0) {
+  const weeks = [21, 14, 7, 0].map(i => rows.at(-1 - i - offset)?.wau)
+  if (!weeks.every((n): n is number => n != null && Number.isFinite(n)) || weeks.filter(n => n > 0).length < 2)
+    return null
+  return Math.round(weeks.reduce((a, v, i) => a + v * (i + 1), 0) / 10)
+}
 export type WindowDays = 7 | 30 | 90
 type DailyMetric = 'signups' | 'active_users' | 'learners'
 type Finance = Pick<AdminBillingOverview, 'active_subscriptions' | 'canceling' | 'past_due' | 'mrr_micro_usd' | 'paid_revenue_30d_micro' | 'refunds_30d'>
@@ -43,7 +91,7 @@ export function outlook(values: (number | null)[], dailyAverage: boolean) {
 }
 
 export function summarize(periods: ReturnType<typeof businessPeriods>, recent: Period | null,
-  priorPeriod: Period | null, billing: Finance | null) {
+  priorPeriod: Period | null, billing: Finance | null, engagement: BusinessReport['engagement'] = null) {
   const { days, start, end, priorStart, priorEnd, asOf, futureStart, futureEnd } = periods
   const current = aligned(recent, days, start)
   const previous = aligned(priorPeriod, days, priorStart)
@@ -56,6 +104,7 @@ export function summarize(periods: ReturnType<typeof businessPeriods>, recent: P
   const funnel = current?.funnel
   return {
     version: 1, product: 'reklue', days, start, end, priorStart, priorEnd, asOf, futureStart, futureEnd,
+    engagement: current && previous ? snapshot(engagement, end) : null,
     metrics: [metric('signups'), metric('active_users'), metric('learners')],
     activation: funnel?.first_learning ?? null,
     returning: funnel?.returned_later ?? null, paid: funnel?.paid ?? null,
