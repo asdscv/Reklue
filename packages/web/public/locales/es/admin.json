@@ -79,6 +79,15 @@
     "delta": "Previsión − real",
     "cursor": "Elegir fecha del gráfico"
   },
+  "weekday": {
+    "strip": "DAU de 7 días frente a la mediana del mismo día de la semana",
+    "legend": "4–8 semanas anteriores · ● Cambio atípico",
+    "history": "{{n}} días de la semana equivalentes",
+    "missing": "Historial insuficiente",
+    "earlier": "7 días antes",
+    "later": "7 días después",
+    "latest": "Último día completo"
+  },
   "weekly": {
     "title": "Revisión semanal",
     "falls": "Caídas en 7 días",

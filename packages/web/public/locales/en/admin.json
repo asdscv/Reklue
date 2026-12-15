@@ -79,6 +79,15 @@
     "delta": "Forecast − actual",
     "cursor": "Select chart date"
   },
+  "weekday": {
+    "strip": "7-day DAU vs. same-weekday median",
+    "legend": "Prior 4–8 weeks · ● Unusual change",
+    "history": "{{n}} prior matching weekdays",
+    "missing": "Insufficient history",
+    "earlier": "7 days earlier",
+    "later": "7 days later",
+    "latest": "Latest full day"
+  },
   "weekly": {
     "title": "Weekly review",
     "falls": "7d drops",

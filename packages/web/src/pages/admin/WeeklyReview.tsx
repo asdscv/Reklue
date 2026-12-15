@@ -15,15 +15,17 @@ const primary = 'h-9 cursor-pointer rounded-lg bg-brand px-3 text-sm text-brand-
 const table = 'w-full text-end text-sm whitespace-nowrap [&_th]:font-medium [&_tr]:border-b [&_tr]:border-border [&_td]:p-2 [&_th]:p-2 [&_th]:text-end [&_th:first-child]:text-start'
 const range = (a: string, b: string) => a.slice(5) + ' – ' + b.slice(5)
 
-export function WeeklyReview({ data, full, open }: { data: BusinessSummary; full: boolean; open: () => void }) {
-  const userId = useAuthStore(s => s.user?.id)
-  const storage = userId ? 'reklue.weekly.v1.' + userId : ''
-  return <Review key={storage} storage={storage} data={data} full={full} open={open} />
+type WeeklyProps = {
+  data: BusinessSummary; full: boolean; open: () => void; openDay: (day: string, scope: string) => void
 }
 
-function Review({ storage, data, full, open }: {
-  storage: string; data: BusinessSummary; full: boolean; open: () => void
-}) {
+export function WeeklyReview(props: WeeklyProps) {
+  const userId = useAuthStore(s => s.user?.id)
+  const storage = userId ? 'reklue.weekly.v1.' + userId : ''
+  return <Review key={storage} storage={storage} {...props} />
+}
+
+function Review({ storage, data, full, open, openDay }: WeeklyProps & { storage: string }) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const [prefs, setPrefs] = useState(() => weeklyPreferences(storage, data.end))
   const [start, setStart] = useState(prefs.start)
@@ -157,7 +159,8 @@ function Review({ storage, data, full, open }: {
       {alerts.length ? <div className="mt-3 max-h-80 overflow-auto" role="region" tabIndex={0} aria-label={t('weekly.signals')}><table className={table}>
         <thead className="sticky top-0 bg-muted"><tr><th>{t('activity:daily.title')}</th><th>DAU</th>
           <th>{t('weekly.baseline')}</th><th>{t('weekly.actual')}</th><th>Δ</th><th>{t('weekly.compare')}</th></tr></thead>
-        <tbody>{alerts.map(a => <tr key={a.day + a.scope}><th>{a.day}</th>
+        <tbody>{alerts.map(a => <tr key={a.day + a.scope}><th><button type="button" className="min-h-9 cursor-pointer text-brand underline underline-offset-2"
+            data-week-jump={a.day} onClick={() => openDay(a.day, a.scope)}>{a.day} ↗</button></th>
           <td>{a.scope === 'core' ? core : t('engagement.all')}</td><td>{n(a.baseline)} (n={a.observations})</td>
           <td>{n(a.actual)}</td><td>{delta(a.actual - a.baseline)}</td>
           <td><button type="button" className={button} onClick={() => preview(a.day)}>{t('weekly.start')}</button></td>
