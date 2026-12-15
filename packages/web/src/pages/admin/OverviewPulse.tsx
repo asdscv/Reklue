@@ -94,7 +94,11 @@ export function OverviewPulse({ data, pending, failed, refresh }: {
   return <section className="space-y-3 tabular-nums" aria-busy={pending} aria-label={t('tabs.business')}>
     <AdminProgress busy={pending} />
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-base font-semibold">{t('activity:today')} · KST</h2>
+      <div className="flex flex-wrap items-center gap-3"><h2 className="text-base font-semibold">{t('activity:today')} · KST</h2>
+        <Link data-ai-open to="/admin/business?days=30&tab=ai" className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-brand/10 px-3 text-sm font-semibold text-brand hover:underline">
+          {t('aiBrief.title')} <ArrowUpRight size={15} aria-hidden />
+        </Link>
+      </div>
       <button type="button" className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-muted"
         disabled={pending} onClick={refresh}>
         {data && <time dateTime={data.asOf}>{new Date(data.asOf).toLocaleString(i18n.language, { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' })}</time>}
