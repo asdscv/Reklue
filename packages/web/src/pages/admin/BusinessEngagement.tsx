@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom'
+import { ActivitySourceWarning } from './ActivitySourceWarning'
 import { ChartDate } from './ChartDate'
 import { useChartDate } from './useChartDate'
 import { BusinessForecast } from './BusinessForecast'
@@ -8,6 +10,7 @@ import { weeklyActive, type Engagement } from '../../lib/business-summary'
 const panel = 'min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5'
 const small = 'text-xs leading-5 text-muted-foreground'
 const chartKeys = ['dau', 'wau', 'mau'] as const
+const lags = { dau: 1, wau: 7, mau: 30 }
 const colors = ['#0c9479', '#3675dd', '#925ecc']
 const heat = ['bg-brand/5', 'bg-brand/10', 'bg-brand/20', 'bg-brand/30', 'bg-brand/40']
 const flow = ['previous', 'retained', 'newcomers', 'existing', 'lost', 'current'] as const
@@ -19,7 +22,18 @@ export function BusinessEngagement({ data, core, setCore }: {
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const a = core ? data.core : data.broad
   const cursor = useChartDate(30)
-  const recent = a.trend.slice(-30)
+  const [params, setParams] = useSearchParams()
+  const focus = chartKeys.find(k => k === params.get('focus'))
+  function chooseSeries(key: string) {
+    if ((focus ?? 'all') === key) return
+    const next = new URLSearchParams(params)
+    next.set('focus', key)
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
+  const recent = a.trend.slice(-30).map((row, i) => {
+    const prior = focus ? a.trend[a.trend.length - 30 + i - lags[focus]] : undefined
+    return { ...row, previous: focus && prior ? prior[focus] : null, priorDay: prior?.day }
+  })
   const point = recent[cursor.index]
   const last = a.trend.at(-1)!
   const estimate = weeklyActive(a.trend)
@@ -27,12 +41,19 @@ export function BusinessEngagement({ data, core, setCore }: {
   const n = (v: number | null) => v == null ? '—' : v.toLocaleString(i18n.language, { maximumFractionDigits: 1 })
   const rate = (x: number, y: number) => y ? n(100 * x / y) + '%' : '—'
   const badge = (v: number) => <b className={v < 0 ? 'text-destructive' : v > 0 ? 'text-success' : ''}>{v > 0 ? '+' : ''}{n(v)}</b>
+  const delta = focus && point[focus] != null && point.previous != null ? point[focus] - point.previous : null
+  const signed = (value: number | null) => (value != null && value > 0 ? '+' : '') + n(value)
+  const percent = delta != null && point.previous ? ' (' + signed(100 * delta / point.previous) + '%)' : ''
+  const lines = chartKeys.map((k, i) => ({ key: k as string, label: k.toUpperCase(), color: colors[i], dash: '' }))
+  const shown = focus ? [
+    lines[chartKeys.indexOf(focus)],
+    { key: 'previous', label: t('activity:daysAgo', { count: lags[focus] }), color: '#78859e', dash: '5 4' },
+  ] : lines
   const sources = [...a.channels].sort((p, q) => p.current - p.previous - (q.current - q.previous))
   const source = (key: string) => t('activity:sourceKinds.' + (key === 'campaign' ? 'utm' : key === 'external' ? 'referral' : key))
-  const worst = sources[0]
   const label = (key: typeof flow[number]) => t((key === 'previous' || key === 'current' ? 'business.' : 'engagement.') + key)
-  return <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+  return <div className="flex min-w-0 flex-col gap-4">
+    <div className="order-first flex flex-wrap items-center justify-between gap-2">
       <div>
         <h3 className="font-semibold">{t('engagement.title')}</h3>
         <p className={small}>{t(core ? 'activity:summary.learnersHint' : 'activity:summary.activeUsersHint')} · {t('engagement.unique')}</p>
@@ -43,22 +64,29 @@ export function BusinessEngagement({ data, core, setCore }: {
           onClick={() => setCore(value)}>{t(value ? 'tabs.study' : 'engagement.all')}</button>)}
       </div>
     </div>
+    <div className="order-first flex flex-wrap gap-1.5" role="group" aria-label={t('activity:daily.title')}>
+      {['all', ...chartKeys].map(key => <button key={key} type="button" data-series={key}
+        aria-pressed={(focus ?? 'all') === key} onClick={() => chooseSeries(key)}
+        className="min-h-10 cursor-pointer rounded-lg border border-border px-2 text-xs font-semibold hover:border-brand aria-pressed:bg-brand aria-pressed:text-brand-foreground sm:px-4">
+        {key === 'all' ? t('weekly.all') : key.toUpperCase()}
+      </button>)}
+    </div>
     <div className={panel + ' grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 [&_strong]:block [&_strong]:text-2xl'}>
-      {chartKeys.map((key, i) => {
-        const lag = [1, 7, 30][i]
+      {chartKeys.map(key => {
+        const lag = lags[key]
         const prev = a.trend.at(-1 - lag)![key]
         return <div key={key}><span className={small}>{key.toUpperCase()} · {t('activity:days', { count: lag })}</span>
-          <strong>{n(last[key])}</strong><span className={small}>{badge(last[key] - prev)} · {t('activity:daysAgo', { count: lag })} {n(prev)}</span></div>
+          <strong>{n(last[key])}</strong><span className={small}>{last[key] == null || prev == null ? '—' : badge(last[key] - prev)} · {t('activity:daysAgo', { count: lag })} {n(prev)}</span></div>
       })}
       <div><span className={small}>DAU / MAU</span><strong>{rate(last.dau, last.mau)}</strong></div>
       <div><span className={small}>{t('activity:today')} · {t('engagement.partial')}</span><strong>{n(a.today)}</strong></div>
     </div>
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(270px,1fr)]">
-      <section className={panel}>
+    <div className="contents gap-4 sm:grid lg:grid-cols-[minmax(0,2fr)_minmax(270px,1fr)]">
+      <section className={panel + ' max-sm:order-first'}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">{t('activity:daily.title')} · {t('activity:days', { count: 30 })}</h3>
-          <div className="flex gap-3 text-xs">{chartKeys.map((key, i) => <span key={key}>
-            <span className="me-1 inline-block w-4 border-b-2 align-middle" style={{ borderColor: colors[i] }} />{key.toUpperCase()}</span>)}</div>
+          <div className="flex gap-3 text-xs">{shown.map(line => <span key={line.key}>
+            <span className="me-1 inline-block w-4 border-b-2 align-middle" style={{ borderColor: line.color, borderStyle: line.dash ? 'dashed' : 'solid' }} />{line.label}</span>)}</div>
         </div>
         <ResponsiveContainer width="100%" height={180}>
           <LineChart data={recent} onClick={cursor.point} onMouseMove={cursor.point} margin={{ right: 16, top: 5 }}>
@@ -66,12 +94,17 @@ export function BusinessEngagement({ data, core, setCore }: {
             <XAxis dataKey="day" tickFormatter={s => s.slice(5)} tick={{ fontSize: 11 }} minTickGap={24} />
             <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={44} />
             <Tooltip contentStyle={{ background: 'var(--card)', borderRadius: 10, borderColor: 'var(--border)' }} />
-            {chartKeys.map((key, i) => <Line key={key} dataKey={key} name={key.toUpperCase()} stroke={colors[i]} strokeWidth={2.4} dot={false} isAnimationActive={false} />)}
+            {shown.map(line => <Line key={line.key} dataKey={line.key} name={line.label} stroke={line.color} strokeDasharray={line.dash}
+              strokeWidth={2.4} dot={false} isAnimationActive={false} />)}
             <ReferenceLine x={point.day} stroke="var(--brand)" strokeDasharray="3 3" />
           </LineChart>
         </ResponsiveContainer>
         <ChartDate cursor={cursor} label={t('replay.cursor')}
-          values={[point.day.slice(5), ...chartKeys.map(k => k.toUpperCase() + ' ' + n(point[k]))]} />
+          values={focus ? [
+            point.day.slice(5) + ' · ' + n(point[focus]),
+            point.priorDay?.slice(5) + ' · ' + n(point.previous),
+            'Δ ' + signed(delta) + percent,
+          ] : [point.day.slice(5), ...chartKeys.map(k => k.toUpperCase() + ' ' + n(point[k]))]} />
         <details className="text-sm"><summary className="cursor-pointer text-brand">{t('business.table')} · {t('activity:days', { count: 60 })}</summary>
           <div className="max-h-64 overflow-auto" tabIndex={0} role="region" aria-label={t('business.table')}><table className={table}><thead><tr>
             <th>{t('activity:daily.title')}</th><th>DAU</th><th>WAU</th><th>MAU</th>
@@ -110,8 +143,8 @@ export function BusinessEngagement({ data, core, setCore }: {
           <td>{source(c.key)}</td><td>{n(c.previous)}</td><td>{n(c.current)}</td><td>{badge(c.current - c.previous)}</td>
           <td>{n(c.newcomers)}</td><td>{n(c.lost)}</td><td>{rate(c.retained, c.previous)}</td>
         </tr>)}</tbody></table></div>
-        {!worst && <p className={small}>{t('activity:empty')}</p>}
-        {worst && worst.current < worst.previous && <p className={small}>{t('engagement.check', { source: source(worst.key), value: worst.previous - worst.current })}</p>}
+        {!sources.length && <p className={small}>{t('activity:empty')}</p>}
+        <ActivitySourceWarning channels={sources} />
       </section>
       <section className={panel}>
         <h3 className="font-semibold">{t('engagement.frequency')}</h3>

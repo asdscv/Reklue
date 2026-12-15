@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, RefreshCw } from 'lucide-react'
-import { weeklyActive, type BusinessSummary } from '../../lib/business-summary'
+import { weeklyActive, type BusinessSummary, type Engagement } from '../../lib/business-summary'
+import { ActivitySourceWarning } from './ActivitySourceWarning'
 import { AdminProgress } from '../../components/admin/AdminProgress'
 
 const series = [['dau', 1, '#079573'], ['wau', 7, '#376fda'], ['mau', 30, '#865bcf']] as const
@@ -21,11 +21,60 @@ function Trend({ values, color }: { values: number[]; color: string }) {
   </svg>
 }
 
+function ActivityBridge({ activity, href }: { activity: Engagement; href: string }) {
+  const { t, i18n } = useTranslation(['admin', 'activity'])
+  const { current, previous, newcomers, existing, lost, retained } = activity
+  if (current == null || previous == null) return null
+  const number = (n: number) => n.toLocaleString(i18n.language)
+  const signed = (n: number) => (n > 0 ? '+' : '') + number(n || 0)
+  const mix = [
+    { key: 'retained', value: retained, color: 'bg-[#574486]' },
+    { key: 'newcomers', value: newcomers, color: 'bg-[#178171]' },
+    { key: 'existing', value: existing, color: 'bg-[#5896dc]' },
+  ]
+  const figures = [
+    ['newcomers', signed(newcomers), 'text-success'],
+    ['existing', signed(existing), 'text-success'],
+    ['lost', signed(-lost), 'text-destructive'],
+    ['rate', previous ? (retained / previous).toLocaleString(i18n.language, { style: 'percent', maximumFractionDigits: 1 }) : '—', ''],
+  ]
+  return <Link className={card + ' block space-y-2'} to={href}>
+    <div className="flex flex-wrap items-center justify-between gap-1">
+      <span className="text-sm font-semibold">{t('activity:days', { count: 30 })} · {t('engagement.net')}{' '}
+        <b className={current < previous ? 'text-destructive' : current > previous ? 'text-success' : ''}>{signed(current - previous)}</b>
+      </span>
+      <span className={muted + ' flex items-center gap-1'}>{t('business.previous')} {number(previous)} → {number(current)} <ArrowUpRight size={14} aria-hidden /></span>
+    </div>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {figures.map(([key, value, color]) => <div key={key} className="min-w-0">
+        <span className={muted}>{t('engagement.' + key)}</span>
+        <strong className={'block text-lg [overflow-wrap:anywhere] ' + color}>{value}</strong>
+      </div>)}
+    </div>
+    <div aria-hidden className="flex h-1.5 overflow-hidden rounded-full bg-muted">
+      {mix.map(row => <span key={row.key} className={row.color} style={{ width: (current ? 100 * row.value / current : 0) + '%' }} />)}
+    </div>
+    <div className={muted + ' flex flex-wrap gap-x-3'}>
+      {mix.map(row => <span key={row.key}>
+        <span className={'me-1 inline-block size-2 rounded-full ' + row.color} />{t('engagement.' + row.key)} {number(row.value)}
+      </span>)}
+    </div>
+    <ActivitySourceWarning channels={activity.channels} />
+  </Link>
+}
+
 export function OverviewPulse({ data, pending, failed, refresh }: {
   data?: BusinessSummary | null; pending: boolean; failed?: boolean; refresh: () => void
 }) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
-  const [scope, setScope] = useState<'broad' | 'core'>('broad')
+  const [params, setParams] = useSearchParams()
+  const scope = params.get('scope') === 'core' ? 'core' : 'broad'
+  function setScope(key: string) {
+    if (scope === key) return
+    const next = new URLSearchParams(params)
+    next.set('scope', key)
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
   const engagement = data?.engagement
   const trend = engagement?.[scope].trend
   const activity = '/admin/business?days=30&tab=activity&scope=' + scope
@@ -70,7 +119,7 @@ export function OverviewPulse({ data, pending, failed, refresh }: {
         const current = trend?.at(-1)?.[key]
         const prior = trend?.at(-1 - lag)?.[key]
         const delta = current == null || prior == null ? null : current - prior
-        return <Link key={key} to={activity} className={card}>
+        return <Link key={key} to={activity + '&focus=' + key} className={card}>
           <span className="text-sm font-semibold">{key.toUpperCase()}</span>
           <strong className={amount}>{n(current)}</strong>
           <span className={muted}>{trend?.at(-1 - lag)?.day.slice(5)}{' '}
@@ -80,6 +129,7 @@ export function OverviewPulse({ data, pending, failed, refresh }: {
         </Link>
       })}
     </div>
+    {engagement && <ActivityBridge activity={engagement[scope]} href={activity + '&focus=mau'} />}
     <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
       {stat('/admin/business?days=30&metric=signups', t('activity:summary.signups'), n(signup?.current), t('activity:days', { count: 30 }) + ' · ' + t('business.previous') + ' ' + n(signup?.previous))}
       {stat('/admin/business?tab=weekly', t('business.forecast'), n(engagement && weeklyActive(engagement.core.trend)), t('activity:summary.learners') + ' · ' + t('weekly.title'))}

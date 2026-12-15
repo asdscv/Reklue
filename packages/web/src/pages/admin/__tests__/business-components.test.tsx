@@ -45,7 +45,13 @@ describe('business dashboard components', () => {
     expect(first.querySelector('strong')).toHaveTextContent('3')
     fireEvent.click(toggle[1])
     expect(link()).toBe(first)
-    expect(link()).toHaveAttribute('href', '/admin/business?days=30&tab=activity&scope=core')
+    const activity = '/admin/business?days=30&tab=activity&scope=core'
+    for (const key of ['dau', 'wau', 'mau']) {
+      expect(screen.getByText(key.toUpperCase()).closest('a')).toHaveAttribute('href', activity + '&focus=' + key)
+    }
+    const bridge = container.querySelectorAll('a[href$="focus=mau"]')[1]
+    expect(bridge).toHaveTextContent('+7')
+    expect(bridge).toHaveTextContent('-4')
     expect(link().querySelector('strong')).toHaveTextContent('2')
   })
   it('changes the scenario base and audience together while retaining rates across sources', () => {
