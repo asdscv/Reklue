@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { businessPeriods, summarize, type Engagement } from '../../../lib/business-summary'
+import { analysisBundle, type BriefOptions } from '../../../lib/analysis-brief'
 import { createReportHistory } from '../../../components/admin/report-history'
 import { forecastReview } from '../../../lib/weekly-forecast'
 import { BusinessForecast } from '../BusinessForecast'
@@ -33,6 +34,43 @@ function report() {
   const core = scope(4, 7, 4)
   return { ...base, engagement: { broad, core, overlap: [{ key: 'direct', count: 2 }] } }
 }
+
+describe('AI analysis brief', () => {
+  const options: BriefOptions = { objective: 'review', request: 'test', language: 'ko', daily: false, finance: false }
+  function sample() {
+    const data = report()
+    const core = data.engagement.core
+    const marker = 'private@example.invalid'
+    core.channels[0] = Object.assign(core.channels[0], { email: marker })
+    const finance = { active: 8, canceling: 0, pastDue: 2, mrr: 99999, paid30: 5, refunds: 1, note: marker }
+    return { ...data, finance, email: marker, paid: 3, metrics: data.metrics.map((m, i) => ({
+      ...m, current: [12, 25, 11][i], previous: [0, 4, 4][i],
+    })) }
+  }
+
+  it('exports selected aggregates only and never expands user fields or unrequested financials', () => {
+    const data = sample()
+    for (const objective of ['review', 'retention', 'acquisition', 'forecast'] as const) {
+      const result = analysisBundle([data], { ...options, objective })
+      expect(JSON.stringify(result)).not.toMatch(/private@example|99999|email|"paid"|finance|last_60_closed_days/)
+      expect(result.reports[0].signups.change_pct).toBeNull()
+      expect(result.reports[0].core_share_pct.current).toBe(44)
+    }
+    const details = analysisBundle([data], { ...options, daily: true, finance: true })
+    expect(details.reports[0].finance?.mrr).toBe(99999)
+    expect(details.reports[0].last_60_closed_days?.core).toHaveLength(60)
+    expect(JSON.stringify(details)).not.toContain('private@example')
+  })
+
+  it('preserves unknowns and rejects mismatched windows', () => {
+    const data = summarize(businessPeriods(7, new Date('2026-03-02T15:00:00Z')), null, null, null)
+    const result = analysisBundle([data], { ...options, objective: 'forecast' })
+    expect(result.reports[0].core.delta).toBeNull()
+    expect(result.reports[0].backtest).toBeNull()
+    expect(result.reports[0].quality.missing_activity_detail).toBe(true)
+    expect(() => analysisBundle([data, sample()], options)).toThrow()
+  })
+})
 
 describe('business dashboard components', () => {
   it('only reuses fresh reports in the same admin layout, window and Korean reporting day', () => {
