@@ -440,7 +440,7 @@ function App() {
                 </AdminRoute>
               }
             >
-              <Route element={<AdminLayout />}>
+              <Route element={<AdminLayout key={userId} />}>
                 <Route index element={<AdminOverviewPage />} />
                 <Route path="business" element={<AdminBusinessPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
