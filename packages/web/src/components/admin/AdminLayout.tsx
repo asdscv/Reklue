@@ -1,8 +1,11 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Suspense, useDeferredValue } from 'react'
+import { AdminProgress } from './AdminProgress'
+import { NavLink, useOutlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
 const TABS = [
   { key: 'overview', path: '/admin', end: true },
+  { key: 'business', path: '/admin/business', end: false },
   { key: 'users', path: '/admin/users', end: false },
   { key: 'activity', path: '/admin/activity', end: false },
   { key: 'study', path: '/admin/study', end: false },
@@ -16,6 +19,8 @@ const TABS = [
 
 export function AdminLayout() {
   const { t } = useTranslation('admin')
+  const outlet = useOutlet()
+  const content = useDeferredValue(outlet)
 
   return (
     <div>
@@ -42,7 +47,10 @@ export function AdminLayout() {
           ))}
         </nav>
       </div>
-      <Outlet />
+      <AdminProgress busy={outlet !== content} />
+      <Suspense fallback={<div className="min-h-64 p-4 text-sm text-muted-foreground" role="status">{t('loading')}</div>}>
+        <div className="contents" inert={outlet !== content}>{content}</div>
+      </Suspense>
     </div>
   )
 }

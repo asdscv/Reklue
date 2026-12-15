@@ -30,6 +30,7 @@ export function DeviceBreakdownChart({ data }: DeviceBreakdownChartProps) {
         <ResponsiveContainer width="100%" height={240}>
           <PieChart>
             <Pie
+              isAnimationActive={false}
               data={translatedData}
               dataKey="count"
               nameKey="name"

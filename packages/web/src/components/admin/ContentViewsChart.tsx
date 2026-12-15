@@ -39,8 +39,8 @@ export function ContentViewsChart({ data }: ContentViewsChartProps) {
               }}
             />
             <Legend />
-            <Bar dataKey="views" name={t('contents.views')} fill="#6366f1" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="unique_viewers" name={t('contents.uniqueLabel')} fill="#10b981" radius={[4, 4, 0, 0]} />
+            <Bar isAnimationActive={false} dataKey="views" name={t('contents.views')} fill="#6366f1" radius={[4, 4, 0, 0]} />
+            <Bar isAnimationActive={false} dataKey="unique_viewers" name={t('contents.uniqueLabel')} fill="#10b981" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}

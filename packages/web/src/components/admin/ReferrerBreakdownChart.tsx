@@ -32,6 +32,7 @@ export function ReferrerBreakdownChart({ data }: ReferrerBreakdownChartProps) {
         <ResponsiveContainer width="100%" height={240}>
           <PieChart>
             <Pie
+              isAnimationActive={false}
               data={translatedData}
               dataKey="count"
               nameKey="name"

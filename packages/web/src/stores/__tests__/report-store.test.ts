@@ -86,6 +86,25 @@ describe('submitReport', () => {
 
 // ─── fetchReports (admin) ──────────────────────────────────
 describe('fetchReports', () => {
+  it('ignores late rows and errors even when returning to the first filter', async () => {
+    let resolveOld!: (value: unknown) => void
+    let rejectMiddle!: (error: Error) => void
+    mockSupabase.rpc
+      .mockReturnValueOnce(new Promise(resolve => { resolveOld = resolve }))
+      .mockReturnValueOnce(new Promise((_, reject) => { rejectMiddle = reject }))
+      .mockResolvedValueOnce({ data: [{ id: 'fresh' }], error: null })
+    const { fetchReports } = useReportStore.getState()
+    const old = fetchReports(null)
+    const middle = fetchReports('pending')
+    await fetchReports(null)
+    resolveOld({ data: [{ id: 'obsolete' }], error: null })
+    rejectMiddle(new Error('obsolete failure'))
+    await Promise.all([old, middle])
+    expect(useReportStore.getState()).toMatchObject({
+      reports: [{ id: 'fresh' }], reportsLoading: false, reportsError: null,
+    })
+  })
+
   it('should fetch reports via admin_get_reports RPC', async () => {
     const mockReports = [
       {

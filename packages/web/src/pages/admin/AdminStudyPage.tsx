@@ -1,3 +1,4 @@
+import { AdminProgress } from '../../components/admin/AdminProgress'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAdminStore } from '../../stores/admin-store'
@@ -20,10 +21,11 @@ export function AdminStudyPage() {
   const { t } = useTranslation('admin')
   const {
     dailyActivity, modeBreakdown, ratingDistribution, srsBreakdown,
-    studyLoading, studyError, fetchStudyActivity,
+    studyDays, studyLoading, studyError, fetchStudyActivity,
   } = useAdminStore()
   const [days, setDays] = useState<number>(30)
-  const filledActivity = useMemo(() => fillDailyActivityGaps(dailyActivity, days), [dailyActivity, days])
+  const shownDays = studyDays ?? days
+  const filledActivity = useMemo(() => fillDailyActivityGaps(dailyActivity, shownDays), [dailyActivity, shownDays])
   const modePercentages = useMemo(() => computeModeUsagePercentages(modeBreakdown), [modeBreakdown])
   const modeEffectiveness = useMemo(() => computeModeEffectiveness(modeBreakdown), [modeBreakdown])
   const totalCards = useMemo(() => srsBreakdown.reduce((s, b) => s + b.count, 0), [srsBreakdown])
@@ -46,10 +48,11 @@ export function AdminStudyPage() {
             <button
               key={p}
               type="button"
-              aria-pressed={days === p}
+              aria-pressed={shownDays === p}
+              aria-busy={studyLoading && days === p}
               onClick={() => setDays(p)}
               className={`px-3 py-1 text-xs rounded-full border transition cursor-pointer ${
-                days === p
+                shownDays === p
                   ? 'bg-brand text-brand-foreground border-brand'
                   : 'bg-card text-muted-foreground border-border hover:border-border'
               }`}
@@ -60,7 +63,8 @@ export function AdminStudyPage() {
         </div>
       </div>
 
-      {studyLoading && dailyActivity.length === 0 ? (
+      <AdminProgress busy={studyLoading} />
+      {studyDays == null ? (
         <p className="text-sm text-content-tertiary py-8 text-center">{t('loading')}</p>
       ) : (
         <>

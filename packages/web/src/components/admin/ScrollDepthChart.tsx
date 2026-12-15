@@ -21,7 +21,7 @@ export function ScrollDepthChart({ data }: ScrollDepthChartProps) {
             <XAxis dataKey="label" tick={{ fontSize: 11 }} />
             <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={35} />
             <Tooltip />
-            <Bar dataKey="count" name={t('contents.views')} fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+            <Bar isAnimationActive={false} dataKey="count" name={t('contents.views')} fill="#8b5cf6" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}
