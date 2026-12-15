@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { growthGroups } from '../../lib/business-audit'
 import { ActivitySourceWarning } from './ActivitySourceWarning'
@@ -46,6 +46,8 @@ export function BusinessEngagement({ data, core, setCore, cursor }: {
     return { ...row, previous: focus && prior ? prior[focus] : null, priorDay: prior?.day }
   })
   const point = recent[cursor.index]
+  // Crossing the chart to reach a date button must not move its starting day.
+  const [preview, setPreview] = useState<string | null>(null)
   const last = a.trend.at(-1)!
   const estimate = weeklyActive(a.trend)
   const predicted = weeklyActive(a.trend, 7)
@@ -103,11 +105,13 @@ export function BusinessEngagement({ data, core, setCore, cursor }: {
             <span className="me-1 inline-block w-4 border-b-2 align-middle" style={{ borderColor: line.color, borderStyle: line.dash ? 'dashed' : 'solid' }} />{line.label}</span>)}</div>
         </div>
         <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={recent} onClick={cursor.point} onMouseMove={cursor.point} margin={{ right: 16, top: 5 }}>
+          <LineChart data={recent} onClick={cursor.point}
+            onMouseMove={state => setPreview(recent[Number(state.activeTooltipIndex)]?.day ?? null)}
+            onMouseLeave={() => setPreview(null)} margin={{ right: 16, top: 5 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis dataKey="day" tickFormatter={s => s.slice(5)} tick={{ fontSize: 11 }} minTickGap={24} />
             <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={44} />
-            <Tooltip cursor={false} content={props => props.label === point.day ? <DefaultTooltipContent {...props} /> : null}
+            <Tooltip cursor={false} content={props => props.label === preview ? <DefaultTooltipContent {...props} /> : null}
               contentStyle={{ background: 'var(--card)', borderRadius: 10, borderColor: 'var(--border)' }} />
             {shown.map(line => <Line key={line.key} dataKey={line.key} name={line.label} stroke={line.color} strokeDasharray={line.dash}
               strokeWidth={2.4} dot={false} isAnimationActive={false} />)}
