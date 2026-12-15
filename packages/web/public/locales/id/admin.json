@@ -54,6 +54,22 @@
     "note": "Semua pelajar saat ini diasumsikan tetap belajar. Jumlah tambahan dibulatkan sekali.",
     "invalid": "Angka yang tidak konsisten dikecualikan."
   },
+  "replay": {
+    "title": "Evaluasi prediksi WAU",
+    "weeks": "{{value}} dari 4 minggu dapat dibandingkan",
+    "mae": "Rata-rata galat absolut dalam jumlah pengguna",
+    "average": "Rata-rata tertimbang 4 minggu",
+    "flat": "Sama dengan minggu lalu",
+    "weighted": "Galat rata-rata tertimbang lebih kecil.",
+    "previous": "Menggunakan angka minggu lalu menghasilkan galat lebih kecil.",
+    "equal": "Galat kedua metode sama.",
+    "waiting": "Perlu empat minggu lengkap untuk membandingkan metode.",
+    "hint": "Prediksi hanya memakai data terdahulu. Kedua metode dinilai pada minggu yang sama.",
+    "date": "Akhir minggu",
+    "estimate": "Tertimbang",
+    "delta": "Prediksi − aktual",
+    "cursor": "Pilih tanggal grafik"
+  },
   "weekly": {
     "title": "Tinjauan mingguan",
     "falls": "Penurunan 7 hari",

@@ -54,6 +54,22 @@
     "note": "Giả sử mọi người học hiện tại tiếp tục học. Làm tròn tổng số tăng thêm một lần.",
     "invalid": "Đã loại số liệu không nhất quán."
   },
+  "replay": {
+    "title": "Đánh giá dự báo WAU",
+    "weeks": "So sánh được {{value}} trong 4 tuần",
+    "mae": "Sai số tuyệt đối trung bình theo số người",
+    "average": "Trung bình có trọng số 4 tuần",
+    "flat": "Giữ nguyên tuần trước",
+    "weighted": "Trung bình có trọng số có sai số thấp hơn.",
+    "previous": "Giữ nguyên tuần trước có sai số thấp hơn.",
+    "equal": "Hai cách có cùng sai số.",
+    "waiting": "Cần đủ 4 tuần để so sánh hai phương pháp.",
+    "hint": "Chỉ dùng dữ liệu trước mỗi tuần và đánh giá hai cách trên cùng các tuần.",
+    "date": "Cuối tuần",
+    "estimate": "Có trọng số",
+    "delta": "Dự báo − thực tế",
+    "cursor": "Chọn ngày trên biểu đồ"
+  },
   "weekly": {
     "title": "Đánh giá tuần",
     "falls": "Giảm mạnh 7 ngày",

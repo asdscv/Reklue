@@ -54,6 +54,22 @@
     "note": "Supone que siguen todos los estudiantes actuales. Se redondea la suma final.",
     "invalid": "Se excluyeron las cifras incoherentes."
   },
+  "replay": {
+    "title": "Evaluación de la previsión de WAU",
+    "weeks": "{{value}} de 4 semanas comparables",
+    "mae": "Error absoluto medio en usuarios",
+    "average": "Media ponderada de 4 semanas",
+    "flat": "Repetir la semana anterior",
+    "weighted": "La media ponderada tuvo menos error.",
+    "previous": "Repetir la semana anterior tuvo menos error.",
+    "equal": "Los dos métodos tuvieron el mismo error.",
+    "waiting": "Se necesitan cuatro semanas completas para comparar métodos.",
+    "hint": "Solo se usan datos anteriores y se evalúan ambas estimaciones en las mismas semanas.",
+    "date": "Fin de semana",
+    "estimate": "Ponderada",
+    "delta": "Previsión − real",
+    "cursor": "Elegir fecha del gráfico"
+  },
   "weekly": {
     "title": "Revisión semanal",
     "falls": "Caídas en 7 días",

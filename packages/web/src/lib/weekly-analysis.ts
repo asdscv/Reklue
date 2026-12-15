@@ -1,3 +1,5 @@
+import { weeklyActive } from './weekly-forecast'
+
 type Point = { day: string; dau: number | null; wau: number | null }
 type History = { broad: { trend: Point[] }; core: { trend: Point[] } }
 type Scope = keyof History
@@ -65,9 +67,7 @@ export function weeklyAnalysis(h: History | null, end: string) {
   const { core: previous, broad: before } = weeks[6]
   const { core: current, broad: after } = weeks[7]
   const split = drivers(previous, current, before, after)
-  const recent = weeks.slice(-4).map(w => w.core)
-  const forecast = recent.every(observed) && recent.filter(n => n > 0).length >= 2 ?
-    Math.round(recent.reduce((a, n, i) => a + (i + 1) * n, 0) / 10) : null
+  const forecast = weeklyActive(h.core.trend)
   const delta = previous != null && current != null ? current - previous : null
   const action = !split ? 'wait' : split.participation < Math.min(0, split.reach) ? 'participation' :
     split.reach < 0 ? 'reach' : 'sustain'

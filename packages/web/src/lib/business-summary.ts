@@ -43,12 +43,7 @@ function snapshot(data: BusinessReport['engagement']): BusinessReport['engagemen
   }
 }
 
-export function weeklyActive(rows: Engagement['trend'], offset = 0) {
-  const weeks = [21, 14, 7, 0].map(i => rows.at(-1 - i - offset)?.wau)
-  if (!weeks.every((n): n is number => n != null && Number.isFinite(n)) || weeks.filter(n => n > 0).length < 2)
-    return null
-  return Math.round(weeks.reduce((a, v, i) => a + v * (i + 1), 0) / 10)
-}
+export { weeklyActive } from './weekly-forecast'
 export type WindowDays = 7 | 30 | 90
 type DailyMetric = 'signups' | 'active_users' | 'learners'
 type Finance = Pick<AdminBillingOverview, 'active_subscriptions' | 'canceling' | 'past_due' | 'mrr_micro_usd' | 'paid_revenue_30d_micro' | 'refunds_30d'>

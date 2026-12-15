@@ -149,6 +149,15 @@ export function growthGroups(h: Activity | null) {
   return { rows, totals, groups, largest, size: sumCounts(Object.values(totals)), active: h.broad.current, core: h.core.current }
 }
 
+export function growthForSource(all: NonNullable<ReturnType<typeof growthGroups>>, source: string) {
+  const row = all.rows.find(c => c.key === source)
+  if (!row) return all
+  const { unengaged, paused, absent, total, engaged, active } = row
+  const totals = { unengaged, paused, absent }
+  const largest = all.groups.reduce((best, k) => totals[k] > totals[best] ? k : best)
+  return { ...all, totals, largest, size: total, active, core: engaged }
+}
+
 export function projectGrowth(a: NonNullable<ReturnType<typeof growthGroups>>, rates: Record<OpportunityGroup, number>) {
   const extra = Math.round(a.groups.reduce((n, k) => n + a.totals[k] * Math.min(100, Math.max(0, rates[k])), 0) / 100)
   return { extra, result: a.core + extra }

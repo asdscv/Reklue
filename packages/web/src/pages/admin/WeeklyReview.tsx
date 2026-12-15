@@ -1,3 +1,4 @@
+import { BusinessForecast } from './BusinessForecast'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -68,6 +69,7 @@ function Review({ storage, data, full, open }: {
     setStart(date)
     setSpan(7)
     setNotice('')
+    comparison.current?.querySelector('input')?.focus({ preventScroll: true })
     comparison.current?.scrollIntoView({ block: 'center' })
   }
   const changeRow = (name: string, a: number | null, b: number | null, unit = '') =>
@@ -107,7 +109,7 @@ function Review({ storage, data, full, open }: {
     <section className={panel + ' grid items-center gap-4 lg:grid-cols-2'}>
       <div>
         <div className={row}><h3 className="font-semibold">{t('weekly.goal')} · {n(prefs.target)}</h3><b className="text-xl text-brand">{n(percent, '%')}</b></div>
-        {percent != null && <progress value={Math.min(100, percent)} max="100" className="h-2 w-full" style={{ accentColor: 'var(--brand)' }} />}
+        {percent != null && <progress aria-label={t('weekly.goal')} value={Math.min(100, percent)} max="100" className="h-2 w-full" style={{ accentColor: 'var(--brand)' }} />}
         <div className={row + ' text-sm'}>
           <span>{t('weekly.gap')} {n(prefs.target && r.current != null ? Math.max(0, prefs.target - r.current) : null)}</span>
           <span>{t('business.forecast')} {n(r.forecast)} {prefs.target && r.forecast != null && <> ({delta(r.forecast - prefs.target)})</>}</span>
@@ -115,13 +117,14 @@ function Review({ storage, data, full, open }: {
       </div>
       <div>
         <form className="flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); save('target') }}>
-          <input ref={target} aria-label={t('weekly.goal')} type="number" min="1" max="999999999" step="1" required defaultValue={prefs.target ?? ''} className={field + ' w-32'} />
+          <input ref={target} aria-label={t('weekly.goal')} type="number" onChange={() => setNotice('')} min="1" max="999999999" step="1" required defaultValue={prefs.target ?? ''} className={field + ' w-32'} />
           <button className={primary}>{t('weekly.save')}</button>
           <button className={button} type="button" onClick={() => save('target', true)}>{t('weekly.clear')}</button>
         </form>
         <p className={small}>{t('weekly.local')} {status('target')}</p>
       </div>
     </section>
+    <BusinessForecast trend={data.engagement.core.trend} />
     <section className={panel} ref={comparison}>
       <div className={row}>
         <h3 className="font-semibold">{t('weekly.compare')}</h3>
@@ -134,7 +137,7 @@ function Review({ storage, data, full, open }: {
           <button className={button} type="button" onClick={() => preview(first)}>{t('weekly.latest')}</button>
         </form>
       </div>
-      {c.state === 'ready' ? <div className="my-3 overflow-x-auto"><table className={table}><thead><tr>
+      {c.state === 'ready' ? <div className="my-3 overflow-x-auto" role="region" tabIndex={0} aria-label={t('weekly.compare')}><table className={table}><thead><tr>
         <th>WAU</th><th>{range(c.first, c.priorEnd)}</th><th>{range(c.start, c.last)}</th><th>Δ</th>
       </tr></thead><tbody>
         {changeRow(core, c.previous, c.current)}{changeRow(t('engagement.all'), c.before, c.after)}
@@ -151,7 +154,7 @@ function Review({ storage, data, full, open }: {
             {t('weekly.' + key)} {count}
           </button>)}</div></div>
       <p className={small}>{t('weekly.threshold')}</p>
-      {alerts.length ? <div className="mt-3 max-h-80 overflow-auto"><table className={table}>
+      {alerts.length ? <div className="mt-3 max-h-80 overflow-auto" role="region" tabIndex={0} aria-label={t('weekly.signals')}><table className={table}>
         <thead className="sticky top-0 bg-muted"><tr><th>{t('activity:daily.title')}</th><th>DAU</th>
           <th>{t('weekly.baseline')}</th><th>{t('weekly.actual')}</th><th>Δ</th><th>{t('weekly.compare')}</th></tr></thead>
         <tbody>{alerts.map(a => <tr key={a.day + a.scope}><th>{a.day}</th>

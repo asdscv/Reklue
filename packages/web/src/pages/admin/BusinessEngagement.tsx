@@ -1,5 +1,8 @@
+import { ChartDate } from './ChartDate'
+import { useChartDate } from './useChartDate'
+import { BusinessForecast } from './BusinessForecast'
 import { useTranslation } from 'react-i18next'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { weeklyActive, type Engagement } from '../../lib/business-summary'
 
 const panel = 'min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5'
@@ -15,6 +18,9 @@ export function BusinessEngagement({ data, core, setCore }: {
 }) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const a = core ? data.core : data.broad
+  const cursor = useChartDate(30)
+  const recent = a.trend.slice(-30)
+  const point = recent[cursor.index]
   const last = a.trend.at(-1)!
   const estimate = weeklyActive(a.trend)
   const predicted = weeklyActive(a.trend, 7)
@@ -55,16 +61,19 @@ export function BusinessEngagement({ data, core, setCore }: {
             <span className="me-1 inline-block w-4 border-b-2 align-middle" style={{ borderColor: colors[i] }} />{key.toUpperCase()}</span>)}</div>
         </div>
         <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={a.trend.slice(-30)} margin={{ right: 16, top: 5 }}>
+          <LineChart data={recent} onClick={cursor.point} onMouseMove={cursor.point} margin={{ right: 16, top: 5 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis dataKey="day" tickFormatter={s => s.slice(5)} tick={{ fontSize: 11 }} minTickGap={24} />
             <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={44} />
             <Tooltip contentStyle={{ background: 'var(--card)', borderRadius: 10, borderColor: 'var(--border)' }} />
             {chartKeys.map((key, i) => <Line key={key} dataKey={key} name={key.toUpperCase()} stroke={colors[i]} strokeWidth={2.4} dot={false} isAnimationActive={false} />)}
+            <ReferenceLine x={point.day} stroke="var(--brand)" strokeDasharray="3 3" />
           </LineChart>
         </ResponsiveContainer>
+        <ChartDate cursor={cursor} label={t('replay.cursor')}
+          values={[point.day.slice(5), ...chartKeys.map(k => k.toUpperCase() + ' ' + n(point[k]))]} />
         <details className="text-sm"><summary className="cursor-pointer text-brand">{t('business.table')} · {t('activity:days', { count: 60 })}</summary>
-          <div className="max-h-64 overflow-auto"><table className={table}><thead><tr>
+          <div className="max-h-64 overflow-auto" tabIndex={0} role="region" aria-label={t('business.table')}><table className={table}><thead><tr>
             <th>{t('activity:daily.title')}</th><th>DAU</th><th>WAU</th><th>MAU</th>
           </tr></thead><tbody>{[...a.trend].reverse().map(r => <tr key={r.day}>
             <td>{r.day}</td>{chartKeys.map(k => <td key={k}>{n(r[k])}</td>)}
@@ -80,6 +89,7 @@ export function BusinessEngagement({ data, core, setCore }: {
         <p className="text-xs leading-5 text-blue-100">{t('engagement.model')}</p>
       </section>
     </div>
+    <BusinessForecast trend={a.trend} />
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{t('engagement.net')} {badge(a.current - a.previous)}</h3>
@@ -93,7 +103,7 @@ export function BusinessEngagement({ data, core, setCore }: {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(270px,1fr)]">
       <section className={panel}>
         <h3 className="font-semibold">{t('activity:sources.source')} · {t('engagement.net')}</h3>
-        <div className="my-2 overflow-x-auto"><table className={table}><thead><tr>
+        <div className="my-2 overflow-x-auto" tabIndex={0} role="region" aria-label={t('activity:sources.source')}><table className={table}><thead><tr>
           <th>{t('activity:sources.source')}</th><th>{label('previous')}</th><th>{label('current')}</th><th>Δ</th>
           <th>{label('newcomers')}</th><th>{label('lost')}</th><th>{t('engagement.rate')}</th>
         </tr></thead><tbody>{sources.map(c => <tr key={c.key}>
@@ -107,7 +117,7 @@ export function BusinessEngagement({ data, core, setCore }: {
         <h3 className="font-semibold">{t('engagement.frequency')}</h3>
         {a.frequency.map((value, i) => <div className="mt-4 flex items-center gap-2 text-sm" key={i}>
           <span className="w-11">{['1', '2–3', '4–6', '7+'][i]}</span>
-          <progress className="h-2 min-w-0 flex-1 accent-brand" max={a.current || 1} value={value} />
+          <progress aria-label={t('engagement.frequency') + ' · ' + ['1', '2–3', '4–6', '7+'][i]} className="h-2 min-w-0 flex-1 accent-brand" max={a.current || 1} value={value} />
           <b>{n(value)}</b><span className="w-14 text-end">{rate(value, a.current)}</span>
         </div>)}
       </section>
@@ -115,7 +125,7 @@ export function BusinessEngagement({ data, core, setCore }: {
     <section className={panel}>
       <h3 className="font-semibold">{t('activity:cohorts.title')}</h3>
       <p className={small}>{t('engagement.cohorts')}</p>
-      <div className="mt-2 overflow-x-auto"><table className={table}><thead><tr>
+      <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label={t('activity:cohorts.title')}><table className={table}><thead><tr>
         <th>{t('activity:cohorts.week')}</th><th>{t('activity:cohorts.size')}</th><th>D1</th><th>D7</th><th>D30</th>
       </tr></thead><tbody>{a.cohorts.map(c => <tr key={c.start}>
         <td>{c.start.slice(5)} – {new Date(Date.parse(c.start) + 6 * 86400000).toISOString().slice(5, 10)}</td><td>{n(c.size)}</td>

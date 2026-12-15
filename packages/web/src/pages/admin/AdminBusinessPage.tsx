@@ -1,8 +1,10 @@
+import { ChartDate } from './ChartDate'
+import { useChartDate } from './useChartDate'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Download, RefreshCw } from 'lucide-react'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fetchActivity } from '../../lib/activity-analytics'
 import { BusinessGrowth } from './BusinessGrowth'
 import { WeeklyReview } from './WeeklyReview'
@@ -29,6 +31,7 @@ function download(data: BusinessSummary) {
 export function AdminBusinessPage() {
   const { t } = useTranslation(['admin', 'activity'])
   const [days, setDays] = useState<WindowDays>(30)
+  const [selected, select] = useState(0)
   const [view, setView] = useState('summary')
   const [core, setCore] = useState(false)
   const [revision, refresh] = useState(0)
@@ -50,13 +53,16 @@ export function AdminBusinessPage() {
         className={control + (view === value ? ' bg-brand text-brand-foreground hover:bg-brand-hover' : '')}
         onClick={() => setView(value)}>{t(label)}</button>)}
     </div>
-    <Report view={view} setView={setView} core={core} setCore={setCore} days={days} key={days + '-' + revision} retry={() => refresh(x => x + 1)} />
+    <Report selected={selected} select={select} view={view} setView={setView} core={core} setCore={setCore} days={days} key={days + '-' + revision} retry={() => refresh(x => x + 1)} />
   </section>
 }
 
 async function loadActivity(windows: ReturnType<typeof businessPeriods>, signal: AbortSignal): Promise<BusinessReport> {
   const { data, error } = await supabase.rpc('admin_business_report', { p_days: windows.days }).abortSignal(signal)
-  if (!error) return data as BusinessReport
+  if (!error) {
+    if (data?.end && data.end !== windows.end) throw new Error('Report period changed')
+    return data as BusinessReport
+  }
   // The previous report remains usable while the database migration rolls out.
   if (!['PGRST202', '42883'].includes(error.code) || signal.aborted) throw error
   const [current, previous] = await Promise.allSettled([
@@ -69,12 +75,13 @@ async function loadActivity(windows: ReturnType<typeof businessPeriods>, signal:
   }
 }
 
-function Report({ days, retry, view, setView, core, setCore }: {
+function Report({ days, retry, view, setView, core, setCore, selected, select }: {
+  selected: number; select: (value: number) => void
   days: WindowDays; retry: () => void; view: string; setView: (key: string) => void; core: boolean; setCore: (value: boolean) => void
 }) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const [data, setData] = useState<BusinessSummary | null>(null)
-  const [selected, select] = useState(0)
+  const cursor = useChartDate(days)
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -104,6 +111,8 @@ function Report({ days, retry, view, setView, core, setCore }: {
     const at = (date: string) => new Date(Date.parse(date) + i * 86_400_000).toISOString().slice(5, 10)
     return { date: at(data.start), previousDate: at(data.priorStart), current, previous: metric.prior[i] }
   })
+  const currentDay = points[cursor.index]
+  const diff = currentDay.current != null && currentDay.previous != null ? currentDay.current - currentDay.previous : null
   const forecasts = [metrics[0], metrics[2]].map(m => ({
     key: m.key, result: outlook([...m.prior, ...m.series], m.key === 'learners'),
   }))
@@ -131,7 +140,8 @@ function Report({ days, retry, view, setView, core, setCore }: {
     {data.integrity && <p className="text-sm text-destructive" role="alert">{t('growth.invalid')}</p>}
     {view === 'summary' && <BusinessGrowth data={data} open={() => setView('growth')} />}
     {view !== 'activity' && view !== 'growth' && <WeeklyReview data={data} full={view === 'weekly'} open={() => setView('weekly')} />}
-    {view === 'growth' ? <BusinessGrowth data={data} /> : view === 'activity' ? <>
+    <div hidden={view !== 'growth'}><BusinessGrowth data={data} /></div>
+    {view === 'growth' ? null : view === 'activity' ? <>
       {data.engagement ? <BusinessEngagement data={data.engagement} core={core} setCore={setCore} /> :
         <p className={panel} role="status">{t('engagement.unavailable')}</p>}
       {link('activity')}
@@ -154,7 +164,7 @@ function Report({ days, retry, view, setView, core, setCore }: {
           <span><span className="me-1 inline-block w-5 border-b-2 border-content-tertiary border-dashed align-middle" />{t('business.previous')}</span>
         </div>
         <ResponsiveContainer width="100%" height={185}>
-          <LineChart data={points} margin={{ top: 6, right: 14, bottom: 0, left: 0 }}>
+          <LineChart data={points} onClick={cursor.point} onMouseMove={cursor.point} margin={{ top: 6, right: 14, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis dataKey="date" tick={{ fontSize: 11 }} minTickGap={25} tickLine={false} axisLine={false} />
             <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={40} tickLine={false} axisLine={false} />
@@ -162,10 +172,15 @@ function Report({ days, retry, view, setView, core, setCore }: {
               labelFormatter={(date, payload) => date + ' / ' + (payload?.[0]?.payload?.previousDate ?? '')} />
             <Line dataKey="previous" name={t('business.previous')} stroke="var(--content-tertiary)" strokeWidth={2} strokeDasharray="5 5" dot={false} isAnimationActive={false} />
             <Line dataKey="current" name={t('business.current')} stroke="var(--brand)" strokeWidth={2.8} dot={false} isAnimationActive={false} />
+            <ReferenceLine x={currentDay.date} stroke="var(--brand)" strokeDasharray="3 3" />
           </LineChart>
         </ResponsiveContainer>
+        <ChartDate cursor={cursor} label={label(metric.key) + ' · ' + t('replay.cursor')} values={[
+          currentDay.date + '  ' + n(currentDay.current), currentDay.previousDate + '  ' + n(currentDay.previous),
+          'Δ ' + (diff != null && diff > 0 ? '+' : '') + n(diff),
+        ]} />
         <details className="mt-3 text-sm"><summary className="cursor-pointer text-brand">{t('business.table')}</summary>
-          <div className="max-h-64 overflow-auto"><table className="w-full text-start"><thead><tr>
+          <div className="max-h-64 overflow-auto" tabIndex={0} role="region" aria-label={t('business.table')}><table className="w-full text-start"><thead><tr>
             <th colSpan={2}>{t('business.current')}</th><th colSpan={2}>{t('business.previous')}</th>
           </tr></thead><tbody>{points.map(p => <tr key={p.date} className="border-t border-border text-center">
             <td>{p.date}</td><td>{n(p.current)}</td><td>{p.previousDate}</td><td>{n(p.previous)}</td>
@@ -202,9 +217,9 @@ function Report({ days, retry, view, setView, core, setCore }: {
             <div className="flex justify-between gap-2 text-sm"><span>{t('activity:funnel.' + key)} · {n(value)} / {n(signups)}</span>
               <strong>{signups && value != null ? n(100 * value / signups) + '%' : '—'}</strong>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            {value != null && signups != null && signups > 0 && <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
               <div className="h-full rounded-full bg-brand" style={{ width: signups && value ? (value / signups * 100) + '%' : '0%' }} />
-            </div>
+            </div>}
           </div>)}
       </section>
       <section className={panel}>

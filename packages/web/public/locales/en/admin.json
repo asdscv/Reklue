@@ -54,6 +54,22 @@
     "note": "Assumes all current learners stay. The combined gain is rounded once.",
     "invalid": "Figures that failed consistency checks were excluded."
   },
+  "replay": {
+    "title": "WAU forecast review",
+    "weeks": "{{value}} of 4 weeks comparable",
+    "mae": "Mean absolute error in users",
+    "average": "4-week weighted average",
+    "flat": "Repeat the previous week",
+    "weighted": "The weighted average had less error.",
+    "previous": "Repeating the previous week had less error.",
+    "equal": "Both methods had equal error.",
+    "waiting": "Four complete weeks are needed to compare methods.",
+    "hint": "Each estimate uses only earlier data. Both methods are scored on the same weeks.",
+    "date": "Week end",
+    "estimate": "Weighted",
+    "delta": "Forecast − actual",
+    "cursor": "Select chart date"
+  },
   "weekly": {
     "title": "Weekly review",
     "falls": "7d drops",
