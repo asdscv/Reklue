@@ -123,6 +123,7 @@
     "check": "{{source}} giảm ròng {{value}} người. Kiểm tra lần học đầu và luồng quay lại."
   },
   "overview": {
+    "totals": "Tổng tích lũy, gồm tài khoản nội bộ",
     "title": "Tổng quan",
     "totalUsers": "Tổng người dùng",
     "totalDecks": "Tổng bộ thẻ",
@@ -151,7 +152,7 @@
     "title": "Người dùng",
     "userGrowth": "Tăng trưởng người dùng",
     "dailySignups": "Đăng ký hàng ngày",
-    "activeVsInactive": "Hoạt động vs Không hoạt động (30 ngày)",
+    "activeVsInactive": "Đăng nhập trong 30 ngày",
     "active": "Hoạt động",
     "inactive": "Không hoạt động",
     "userList": "Danh sách người dùng",

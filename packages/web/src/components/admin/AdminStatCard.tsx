@@ -26,8 +26,8 @@ interface AdminStatCardProps {
 
 export function AdminStatCard({ label, value, icon, color = 'blue', subtitle, trend, size = 'default' }: AdminStatCardProps) {
   return (
-    <div className="bg-card rounded-xl border border-border p-4">
-      <div className="flex items-center gap-3">
+    <div className="bg-card min-w-0 rounded-xl border border-border p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         {icon && (
           <div
             className={`${size === 'lg' ? 'w-12 h-12 text-xl' : 'w-10 h-10 text-lg'} rounded-lg flex items-center justify-center ${COLOR_MAP[color] ?? COLOR_MAP.blue}`}
@@ -36,10 +36,10 @@ export function AdminStatCard({ label, value, icon, color = 'blue', subtitle, tr
             {icon}
           </div>
         )}
-        <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground truncate">{label}</p>
-          <div className="flex items-baseline gap-2">
-            <p className={`${size === 'lg' ? 'text-xl' : 'text-lg'} font-semibold text-foreground truncate`}>
+        <div className="min-w-0 flex-[1_1_6rem]">
+          <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{label}</p>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <p className={`${size === 'lg' ? 'text-xl' : 'text-base sm:text-lg'} font-semibold text-foreground [overflow-wrap:anywhere]`}>
               {formatStatNumber(value)}
             </p>
             {trend && trend.direction !== 'flat' && (
@@ -49,7 +49,7 @@ export function AdminStatCard({ label, value, icon, color = 'blue', subtitle, tr
             )}
           </div>
           {subtitle && (
-            <p className="text-xs text-content-tertiary truncate mt-0.5">{subtitle}</p>
+            <p className="text-xs text-content-tertiary [overflow-wrap:anywhere] mt-0.5">{subtitle}</p>
           )}
         </div>
       </div>

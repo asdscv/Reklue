@@ -123,6 +123,7 @@
     "check": "{{source}} perdió {{value}} usuarios netos. Revisa el primer estudio y el retorno."
   },
   "overview": {
+    "totals": "Acumulado con cuentas internas",
     "title": "Resumen",
     "totalUsers": "Total de usuarios",
     "totalDecks": "Total de mazos",
@@ -151,7 +152,7 @@
     "title": "Usuarios",
     "userGrowth": "Crecimiento de usuarios",
     "dailySignups": "Registros diarios",
-    "activeVsInactive": "Activos vs inactivos (30d)",
+    "activeVsInactive": "Inicio de sesión en 30 días",
     "active": "Activos",
     "inactive": "Inactivos",
     "userList": "Lista de usuarios",

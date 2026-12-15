@@ -261,7 +261,7 @@ interface AdminState {
   billingUserError: string | null
 
   // Actions
-  fetchOverview: () => Promise<void>
+  fetchOverview: (force?: boolean) => Promise<void>
   fetchUsers: (page?: number, pageSize?: number, filters?: { search?: string; role?: string; official?: boolean }) => Promise<void>
   fetchStudyActivity: (days?: number) => Promise<void>
   fetchMarket: () => Promise<void>
@@ -403,9 +403,9 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   billingUserError: null,
 
 
-  fetchOverview: async () => {
+  fetchOverview: async (force = false) => {
     if (get().overviewLoading) return
-    if (!adminCache.shouldFetch('overview') && get().overviewStats) return
+    if (!force && !adminCache.shouldFetch('overview') && get().overviewStats) return
     set({ overviewLoading: true, overviewError: null })
     try {
       const [overviewRes, activeRes, recentRes] = await Promise.all([
@@ -415,6 +415,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       ])
 
       if (overviewRes.error) throw overviewRes.error
+      if (!overviewRes.data) throw new Error('Overview unavailable')
       if (activeRes.error) throw activeRes.error
       if (recentRes.error) throw recentRes.error
 

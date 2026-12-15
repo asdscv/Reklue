@@ -1,17 +1,15 @@
 import { ChartDate } from './ChartDate'
 import { useChartDate } from './useChartDate'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Download, RefreshCw } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { fetchActivity } from '../../lib/activity-analytics'
+import { useBusinessReport } from './useBusinessReport'
 import { BusinessGrowth } from './BusinessGrowth'
 import { WeeklyReview } from './WeeklyReview'
 import { BusinessEngagement } from './BusinessEngagement'
-import { type BusinessReport, businessPeriods, nextSteps, outlook, summarize, type BusinessSummary, type WindowDays } from '../../lib/business-summary'
-import { supabase } from '../../lib/supabase'
-import type { AdminBillingOverview } from '../../stores/admin-store'
+import { nextSteps, outlook, type BusinessSummary, type WindowDays } from '../../lib/business-summary'
 
 const panel = 'min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5'
 const control = 'cursor-pointer rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent'
@@ -30,10 +28,22 @@ function download(data: BusinessSummary) {
 
 export function AdminBusinessPage() {
   const { t } = useTranslation(['admin', 'activity'])
-  const [days, setDays] = useState<WindowDays>(30)
-  const [selected, select] = useState(0)
-  const [view, setView] = useState('summary')
-  const [core, setCore] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const requested = Number(params.get('days'))
+  const days: WindowDays = requested === 7 || requested === 90 ? requested : 30
+  const tab = params.get('tab')
+  const view = tab === 'weekly' || tab === 'growth' || tab === 'activity' ? tab : 'summary'
+  const core = params.get('scope') === 'core'
+  const selected = Math.max(0, Object.keys(labels).indexOf(params.get('metric') ?? ''))
+  const update = (key: string, value: string) => {
+    if (params.get(key) === value) return
+    const next = new URLSearchParams(params)
+    next.set(key, value)
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
+  const setView = (tab: string) => update('tab', tab)
+  const setCore = (value: boolean) => update('scope', value ? 'core' : 'broad')
+  const select = (index: number) => update('metric', Object.keys(labels)[index])
   const [revision, refresh] = useState(0)
   const { data, pending, failed } = useBusinessReport(days, revision)
   const shown = data?.days ?? days
@@ -43,7 +53,7 @@ export function AdminBusinessPage() {
       <div className="flex flex-wrap items-center gap-2">
         {([7, 30, 90] as const).map(n => <button key={n} aria-pressed={shown === n} aria-busy={pending && n === days}
           className={`${control} ${shown === n ? 'bg-brand text-brand-foreground hover:bg-brand-hover' : ''}`}
-          onClick={() => failed && days === n ? refresh(x => x + 1) : setDays(n)}>{t('activity:days', { count: n })}</button>)}
+          onClick={() => failed && days === n ? refresh(x => x + 1) : days !== n && update('days', String(n))}>{t('activity:days', { count: n })}</button>)}
         <button className={control} disabled={pending} onClick={() => refresh(x => x + 1)} aria-label={t('activity:refresh')}>
           <RefreshCw size={17} className={pending ? "motion-safe:animate-spin" : undefined} />
         </button>
@@ -64,63 +74,6 @@ export function AdminBusinessPage() {
     {data && <Report selected={selected} select={select} view={view} setView={setView} core={core} setCore={setCore}
       data={data} pending={pending} retry={() => refresh(x => x + 1)} />}
   </section>
-}
-
-class TemporaryReportError extends Error {}
-
-async function loadActivity(windows: ReturnType<typeof businessPeriods>, signal: AbortSignal): Promise<BusinessReport> {
-  const { data, error, status } = await supabase.rpc('admin_business_report', { p_days: windows.days }).abortSignal(signal)
-  if (!error) {
-    if (data?.end && data.end !== windows.end) throw new Error('Report period changed')
-    return data as BusinessReport
-  }
-  // The previous report remains usable while the database migration rolls out.
-  if (!['PGRST202', '42883'].includes(error.code) || signal.aborted) {
-    if (status >= 500 || status === 0) throw new TemporaryReportError()
-    throw error
-  }
-  const [current, previous] = await Promise.allSettled([
-    fetchActivity(windows.current, signal), fetchActivity(windows.previous, signal),
-  ])
-  return {
-    current: current.status === 'fulfilled' ? current.value : null,
-    previous: previous.status === 'fulfilled' ? previous.value : null,
-    engagement: null,
-  }
-}
-
-// Always display the dates, links and values of the same completed request.
-function useBusinessReport(days: WindowDays, revision: number) {
-  const [result, setResult] = useState<{
-    days: WindowDays; revision: number; data: BusinessSummary | null; failed: boolean
-  } | null>(null)
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    const windows = businessPeriods(days, new Date())
-    async function load() {
-      const [report, billing] = await Promise.allSettled([
-        loadActivity(windows, signal),
-        supabase.rpc('admin_billing_overview').abortSignal(signal),
-      ])
-      if (signal.aborted) return
-      const detail = report.status === 'fulfilled' ? report.value : null
-      const data = summarize(windows, detail?.current ?? null, detail?.previous ?? null,
-        billing.status === 'fulfilled' && !billing.value.error ? billing.value.data as AdminBillingOverview | null : null,
-        detail?.engagement ?? null)
-      const transient = report.status === 'rejected' && report.reason instanceof TemporaryReportError
-      const billingAllowed = billing.status === 'fulfilled' && !billing.value.error
-      setResult(previous => transient && billingAllowed && previous?.data?.metrics[0].current != null
-        ? { days, revision, data: previous.data, failed: true }
-        : { days, revision, data, failed: false })
-    }
-    void load().catch(() => {
-      if (!signal.aborted) setResult({ days, revision, data: null, failed: true })
-    })
-    return () => controller.abort()
-  }, [days, revision])
-  const pending = result?.days !== days || result.revision !== revision
-  return { data: result?.data, pending, failed: !pending && result?.failed }
 }
 
 function Report({ data, pending, retry, view, setView, core, setCore, selected, select }: {

@@ -123,6 +123,7 @@
     "check": "{{source}}は{{value}}人の純減です。初回学習と再訪の導線を確認してください。"
   },
   "overview": {
+    "totals": "累計（運営アカウントを含む）",
     "title": "概要",
     "totalUsers": "ユーザー総数",
     "totalDecks": "デッキ総数",
@@ -151,7 +152,7 @@
     "title": "ユーザー",
     "userGrowth": "ユーザー増加",
     "dailySignups": "日別登録者数",
-    "activeVsInactive": "アクティブ vs 非アクティブ（30日）",
+    "activeVsInactive": "過去30日間のログイン有無",
     "active": "アクティブ",
     "inactive": "非アクティブ",
     "userList": "ユーザー一覧",

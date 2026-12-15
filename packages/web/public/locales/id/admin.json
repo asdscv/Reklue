@@ -123,6 +123,7 @@
     "check": "{{source}} turun bersih {{value}} pengguna. Tinjau sesi pertama dan alur kembali."
   },
   "overview": {
+    "totals": "Total sepanjang waktu termasuk akun internal",
     "title": "Ikhtisar",
     "totalUsers": "Total Pengguna",
     "totalDecks": "Total Dek",
@@ -151,7 +152,7 @@
     "title": "Pengguna",
     "userGrowth": "Pertumbuhan Pengguna",
     "dailySignups": "Pendaftaran Harian",
-    "activeVsInactive": "Aktif vs Tidak Aktif (30 hari)",
+    "activeVsInactive": "Login dalam 30 hari",
     "active": "Aktif",
     "inactive": "Tidak Aktif",
     "userList": "Daftar Pengguna",

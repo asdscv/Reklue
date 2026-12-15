@@ -123,6 +123,7 @@
     "check": "{{source}} lost a net {{value}} users. Review the first study session and return path."
   },
   "overview": {
+    "totals": "All-time totals including staff accounts",
     "title": "Overview",
     "totalUsers": "Total Users",
     "totalDecks": "Total Decks",
@@ -158,7 +159,7 @@
     "confirmSuspend": "Are you sure you want to suspend this user?",
     "dailySignups": "Daily Signups",
     "userGrowth": "User Growth",
-    "activeVsInactive": "Active vs Inactive",
+    "activeVsInactive": "Signed in within 30 days",
     "active": "Active",
     "inactive": "Inactive",
     "retention": "Retention",

@@ -123,6 +123,7 @@
     "check": "{{source}} 净减少 {{value}} 人，请检查首次学习和回访路径。"
   },
   "overview": {
+    "totals": "累计数据（含运营账号）",
     "title": "概览",
     "totalUsers": "总用户数",
     "totalDecks": "总牌组数",
@@ -151,7 +152,7 @@
     "title": "用户",
     "userGrowth": "用户增长",
     "dailySignups": "每日注册",
-    "activeVsInactive": "活跃 vs 非活跃（30天）",
+    "activeVsInactive": "最近30天登录情况",
     "active": "活跃",
     "inactive": "非活跃",
     "userList": "用户列表",

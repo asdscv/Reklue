@@ -4,6 +4,8 @@ import { businessPeriods, summarize, type Engagement } from '../../../lib/busine
 import { forecastReview } from '../../../lib/weekly-forecast'
 import { BusinessForecast } from '../BusinessForecast'
 import { BusinessGrowth } from '../BusinessGrowth'
+import { MemoryRouter } from 'react-router-dom'
+import { OverviewPulse } from '../OverviewPulse'
 import { ChartDate } from '../ChartDate'
 import { useChartDate } from '../useChartDate'
 
@@ -32,6 +34,20 @@ function report() {
 }
 
 describe('business dashboard components', () => {
+  it('uses the selected audience for both activity cards and drill-down links without a refetch', () => {
+    const data = report()
+    data.engagement.core.today = 6
+    data.engagement.core.trend = trend.map(row => ({ ...row, dau: 2 }))
+    const { container } = render(<MemoryRouter><OverviewPulse data={data} pending={false} refresh={() => {}} /></MemoryRouter>)
+    const toggle = container.querySelectorAll('button[aria-pressed]')
+    const link = () => screen.getByText('DAU').closest('a')!
+    const first = link()
+    expect(first.querySelector('strong')).toHaveTextContent('3')
+    fireEvent.click(toggle[1])
+    expect(link()).toBe(first)
+    expect(link()).toHaveAttribute('href', '/admin/business?days=30&tab=activity&scope=core')
+    expect(link().querySelector('strong')).toHaveTextContent('2')
+  })
   it('changes the scenario base and audience together while retaining rates across sources', () => {
     const { container } = render(<BusinessGrowth data={report()} />)
     const select = screen.getByRole('combobox')

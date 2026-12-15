@@ -123,6 +123,7 @@
     "check": "{{source}} 유입 계정에서 {{value}}명 순감했습니다. 첫 학습과 재방문 경로를 점검하세요."
   },
   "overview": {
+    "totals": "전체 누적 · 운영 계정 포함",
     "title": "개요",
     "totalUsers": "전체 사용자",
     "totalDecks": "전체 덱",
@@ -151,7 +152,7 @@
     "title": "사용자",
     "userGrowth": "사용자 증가 추이",
     "dailySignups": "일별 가입자",
-    "activeVsInactive": "활성 vs 비활성 (30일)",
+    "activeVsInactive": "최근 30일 로그인 여부",
     "active": "활성",
     "inactive": "비활성",
     "userList": "사용자 목록",
