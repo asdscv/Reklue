@@ -112,6 +112,9 @@ const AchievementsPage = lazy(() =>
 )
 
 // Admin pages
+const AdminBusinessPage = lazy(() =>
+  import('./pages/admin/AdminBusinessPage').then(m => ({ default: m.AdminBusinessPage }))
+)
 const AdminOverviewPage = lazy(() =>
   import('./pages/admin/AdminOverviewPage').then(m => ({ default: m.AdminOverviewPage }))
 )
@@ -439,6 +442,7 @@ function App() {
             >
               <Route element={<AdminLayout />}>
                 <Route index element={<AdminOverviewPage />} />
+                <Route path="business" element={<AdminBusinessPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="activity" element={<AdminActivityPage />} />
                 <Route path="study" element={<AdminStudyPage />} />

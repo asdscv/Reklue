@@ -1,4 +1,7 @@
+import { AdminProgress } from '../../components/admin/AdminProgress'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { businessPeriods, type WindowDays } from '../../lib/business-summary'
 import { useTranslation } from 'react-i18next'
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AdminStatCard } from '../../components/admin/AdminStatCard'
@@ -32,18 +35,29 @@ function initialFilters(): ActivityFilters {
 }
 
 export function AdminActivityPage() {
+  const [params] = useSearchParams()
+  const requested = Number(params.get('closedDays'))
+  const closed = requested === 7 || requested === 30 || requested === 90 ? requested : null
+  return <ActivityView key={closed ?? 'live'} closed={closed} />
+}
+
+function ActivityView({ closed }: { closed: WindowDays | null }) {
   const { t, i18n } = useTranslation('activity')
-  const [filters, setFilters] = useState(initialFilters)
-  const [range, setRange] = useState(30)
+  const [filters, setFilters] = useState(() => closed
+    ? { ...businessPeriods(closed, new Date()).current, limit: PAGE } : initialFilters())
+  const [range, setRange] = useState<WindowDays>(closed ?? 30)
   const [searchInput, setSearchInput] = useState('')
-  const [report, setReport] = useState<ActivityReport | null>(null)
+  const [result, setResult] = useState<{ report: ActivityReport; filters: ActivityFilters; days: WindowDays } | null>(null)
+  const report = result?.report
+  const shown = result?.filters ?? filters
+  const shownDays = result?.days ?? range
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
   const n = (v: number | null | undefined) => v == null ? '—' : v.toLocaleString(i18n.language)
   const pct = (v: number | null) => v == null ? '—' : `${v}%`
-  const date = (v: string | null) => v ? new Date(v).toLocaleDateString(i18n.language, { timeZone: filters.timezone }) : '—'
+  const date = (v: string | null) => v ? new Date(v).toLocaleDateString(i18n.language, { timeZone: shown.timezone }) : '—'
   const ago = (v: string | null) => {
     const d = daysSince(v)
     return d == null ? t('never') : d === 0 ? t('today') : t('daysAgo', { count: d })
@@ -63,12 +77,12 @@ export function AdminActivityPage() {
     const controller = new AbortController()
     setLoading(true); setError('')
     fetchActivity(filters, controller.signal).then(
-      data => { if (!controller.signal.aborted) setReport(data) },
-      e => { if (!controller.signal.aborted) { setReport(null); setError((e as { message?: string })?.message || t('loadFailed')) } },
+      data => { if (!controller.signal.aborted) setResult({ report: data, filters, days: range }) },
+      e => { if (!controller.signal.aborted) { setResult(null); setError((e as { message?: string })?.message || t('loadFailed')) } },
     ).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, revision])
+  }, [filters, range, revision])
 
   const s = report?.summary
   const funnelSteps = useMemo(() => report ? ([
@@ -83,11 +97,21 @@ export function AdminActivityPage() {
       <div>
         <h2 className="text-xl font-semibold text-foreground">{t('title')}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
+        {closed && <p className="text-xs text-muted-foreground">
+          {date(shown.start)} – {date(new Date(Date.parse(shown.end) - 1).toISOString())} · KST
+        </p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {[7, 30, 90].map(days => <button key={days} type="button"
-          className={`${button} ${range === days ? 'border-brand text-brand' : ''}`}
-          onClick={() => { setRange(days); update(lastDays(days)) }}>{t('days', { count: days })}</button>)}
+        {([7, 30, 90] as const).map(days => <button key={days} type="button"
+          aria-pressed={shownDays === days} aria-busy={loading && range === days}
+          className={`${button} ${shownDays === days ? 'border-brand text-brand' : ''}`}
+          onClick={() => {
+            if (days === range && !error) return
+            setRange(days)
+            if (!closed) return update(lastDays(days))
+            const { start, end } = businessPeriods(days, new Date()).current
+            update({ start, end })
+          }}>{t('days', { count: days })}</button>)}
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <input type="checkbox" checked={filters.include_internal} onChange={e => update({ include_internal: e.target.checked })} />
           {t('includeInternal')}
@@ -96,10 +120,11 @@ export function AdminActivityPage() {
       </div>
     </div>
 
+    <AdminProgress busy={loading} />
     {error && <div role="alert" className="rounded-lg bg-destructive/10 p-4 text-destructive">{t('loadFailed')} {error}</div>}
     {loading && !report && <p role="status" className="text-sm text-muted-foreground">{t('loading')}</p>}
 
-    {report && s && <div className={loading ? 'space-y-5 opacity-60' : 'space-y-5'} aria-busy={loading}>
+    {report && s && <div className="space-y-5" aria-busy={loading}>
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         <AdminStatCard label={t('summary.activeUsers')} value={n(s.active_users)} subtitle={t('summary.activeUsersHint')} />
         <AdminStatCard label={t('summary.learners')} value={n(s.learners)} color="green" subtitle={t('summary.learnersHint')} />
@@ -120,9 +145,9 @@ export function AdminActivityPage() {
             <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={32} />
             <Tooltip />
             <Legend />
-            <Bar dataKey="signups" name={t('daily.signups')} fill="#a855f7" />
-            <Line dataKey="active_users" name={t('daily.active')} stroke="#3b82f6" dot={false} strokeWidth={2} />
-            <Line dataKey="learners" name={t('daily.learners')} stroke="#10b981" dot={false} strokeWidth={2} />
+            <Bar isAnimationActive={false} dataKey="signups" name={t('daily.signups')} fill="#a855f7" />
+            <Line isAnimationActive={false} dataKey="active_users" name={t('daily.active')} stroke="#3b82f6" dot={false} strokeWidth={2} />
+            <Line isAnimationActive={false} dataKey="learners" name={t('daily.learners')} stroke="#10b981" dot={false} strokeWidth={2} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -228,7 +253,7 @@ export function AdminActivityPage() {
               {['name', 'joined', 'source', 'lastActive', 'activeDays', 'flashcard', 'quiz', 'brain', 'ai', 'visits'].map(k =>
                 <th key={k} scope="col" className="px-3 py-2 text-left font-medium whitespace-nowrap">{t(`users.col.${k}`)}</th>)}
             </tr></thead>
-            <tbody className="divide-y divide-border">
+            <tbody inert={loading} className="divide-y divide-border">
               {report.users.map(u => <tr key={u.id} className="hover:bg-muted cursor-pointer" onClick={() => setSelected(u.id)}>
                 <td className="px-3 py-2">{u.display_name || u.id.slice(0, 8)}{u.is_internal && <span className="ml-1 text-xs text-purple-600">{t('internal')}</span>}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{date(u.created_at)}</td>
@@ -247,7 +272,7 @@ export function AdminActivityPage() {
         </div>
         {report.users_total > PAGE && <div className="flex items-center justify-between px-4 py-3 border-t border-border text-xs">
           <button className={button} disabled={filters.offset === 0} onClick={() => setFilters(f => ({ ...f, offset: Math.max(0, f.offset - PAGE) }))}>{t('prev')}</button>
-          <span>{filters.offset / PAGE + 1} / {Math.ceil(report.users_total / PAGE)}</span>
+          <span>{shown.offset / PAGE + 1} / {Math.ceil(report.users_total / PAGE)}</span>
           <button className={button} disabled={filters.offset + PAGE >= report.users_total} onClick={() => setFilters(f => ({ ...f, offset: f.offset + PAGE }))}>{t('next')}</button>
         </div>}
       </div>

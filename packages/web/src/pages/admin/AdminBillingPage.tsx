@@ -1,3 +1,4 @@
+import { AdminProgress } from '../../components/admin/AdminProgress'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatUsdMicro } from '@reklue/shared/lib/ai/server-client'
@@ -263,9 +264,10 @@ export function AdminBillingPage() {
       )}
 
       {/* ── Overview tiles ── */}
+      <AdminProgress busy={billingOverviewLoading || billingSubsLoading || billingPaymentsLoading} />
       {billingOverviewLoading && !billingOverview ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-          {[...Array(7)].map((_, i) => <div key={i} className="h-20 bg-accent rounded-xl animate-pulse" />)}
+          {[...Array(7)].map((_, i) => <div key={i} className="h-20 bg-accent rounded-xl" />)}
         </div>
       ) : billingOverview && (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
@@ -301,7 +303,7 @@ export function AdminBillingPage() {
           <p className="text-sm text-content-tertiary py-8 text-center">{t('loading')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table aria-busy={billingSubsLoading} inert={billingSubsLoading} className="w-full text-sm">
               <thead className="bg-muted">
                 <tr>
                   <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">{t('billing.subscriptions.email')}</th>
@@ -416,7 +418,7 @@ export function AdminBillingPage() {
           // Bounded pane so a long payment log can't push the User Lookup panel off the
           // page; the header row stays pinned while the body scrolls.
           <div className="max-h-[26rem] overflow-auto overscroll-contain">
-            <table className="w-full text-sm">
+            <table aria-busy={billingPaymentsLoading} inert={billingPaymentsLoading} className="w-full text-sm">
               <thead className="bg-muted sticky top-0 z-10">
                 <tr>
                   <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">{t('billing.payments.email')}</th>

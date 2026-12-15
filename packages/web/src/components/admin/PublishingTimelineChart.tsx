@@ -35,8 +35,8 @@ export function PublishingTimelineChart({ data }: PublishingTimelineChartProps) 
               }}
             />
             <Legend />
-            <Area type="monotone" dataKey="cumulative" name={t('contents.cumulative')} fill="#3b82f6" fillOpacity={0.2} stroke="#3b82f6" />
-            <Area type="monotone" dataKey="count" name={t('contents.count')} fill="#f59e0b" fillOpacity={0.15} stroke="#f59e0b" />
+            <Area isAnimationActive={false} type="monotone" dataKey="cumulative" name={t('contents.cumulative')} fill="#3b82f6" fillOpacity={0.2} stroke="#3b82f6" />
+            <Area isAnimationActive={false} type="monotone" dataKey="count" name={t('contents.count')} fill="#f59e0b" fillOpacity={0.15} stroke="#f59e0b" />
           </AreaChart>
         </ResponsiveContainer>
       )}

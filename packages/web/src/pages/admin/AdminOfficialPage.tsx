@@ -1,3 +1,4 @@
+import { AdminProgress } from '../../components/admin/AdminProgress'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabase'
@@ -371,10 +372,11 @@ export function AdminOfficialPage() {
         )}
 
         {/* Table */}
-        {loading ? (
+        <AdminProgress busy={loading} />
+        {loading && !officialAccounts.length ? (
           <div className="space-y-3 p-4">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-12 bg-accent rounded animate-pulse" />
+              <div key={i} className="h-12 bg-accent rounded" />
             ))}
           </div>
         ) : officialAccounts.length === 0 ? (
@@ -395,7 +397,7 @@ export function AdminOfficialPage() {
                   <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">{t('official.colActions', 'Actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-border" aria-busy={loading} inert={loading}>
                 {officialAccounts.map((account) => (
                   <tr key={account.user_id} className="hover:bg-muted" data-testid={`official-row-${account.user_id}`}>
                     <td className="px-4 py-2 text-foreground">

@@ -37,7 +37,7 @@ export function UserGrowthChart({ data }: UserGrowthChartProps) {
                 return item?.payload?.date ?? ''
               }}
             />
-            <Area type="monotone" dataKey="cumulative" fill="#3b82f6" fillOpacity={0.2} stroke="#3b82f6" />
+            <Area isAnimationActive={false} type="monotone" dataKey="cumulative" fill="#3b82f6" fillOpacity={0.2} stroke="#3b82f6" />
           </AreaChart>
         </ResponsiveContainer>
       )}

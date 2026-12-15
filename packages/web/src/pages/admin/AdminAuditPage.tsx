@@ -1,3 +1,4 @@
+import { AdminProgress } from '../../components/admin/AdminProgress'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAdminStore } from '../../stores/admin-store'
@@ -147,8 +148,8 @@ export function AdminAuditPage() {
 
   /* ── Search handler (resets page) ── */
   const handleSearch = () => {
-    setPage(0)
-    // params will change via page reset, triggering useEffect
+    if (page === 0) doFetch()
+    else setPage(0)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -228,7 +229,7 @@ export function AdminAuditPage() {
           <button
             type="button"
             onClick={handleExportCSV}
-            disabled={!logs.length}
+            disabled={auditLoading || !logs.length}
             className="px-3 py-1.5 text-xs font-medium text-foreground bg-card border border-border rounded-lg hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition"
           >
             {t('audit.exportCSV', 'Export CSV')}
@@ -293,7 +294,7 @@ export function AdminAuditPage() {
             <input
               type="date"
               value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
+              onChange={(e) => { setDateFrom(e.target.value); setPage(0) }}
               onKeyDown={handleKeyDown}
               className="w-full text-sm border border-border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
@@ -307,7 +308,7 @@ export function AdminAuditPage() {
             <input
               type="date"
               value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
+              onChange={(e) => { setDateTo(e.target.value); setPage(0) }}
               onKeyDown={handleKeyDown}
               className="w-full text-sm border border-border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
@@ -318,10 +319,10 @@ export function AdminAuditPage() {
             <button
               type="button"
               onClick={handleSearch}
-              disabled={auditLoading}
+              aria-busy={auditLoading}
               className="flex-1 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
-              {auditLoading ? t('audit.searching', 'Searching...') : t('audit.search', 'Search')}
+              {t('audit.search', 'Search')}
             </button>
             <button
               type="button"
@@ -342,11 +343,11 @@ export function AdminAuditPage() {
 
       {/* ─── Table ─── */}
       <div className="bg-card rounded-xl border border-border overflow-hidden">
-        {/* Loading skeleton */}
+        <AdminProgress busy={auditLoading} />
         {auditLoading && logs.length === 0 ? (
           <div className="p-6 space-y-3">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-10 bg-accent rounded-lg animate-pulse" />
+              <div key={i} className="h-10 bg-accent rounded-lg" />
             ))}
           </div>
         ) : logs.length === 0 ? (
@@ -376,15 +377,6 @@ export function AdminAuditPage() {
           </div>
         ) : (
           <>
-            {/* Inline loading indicator */}
-            {auditLoading && (
-              <div className="px-4 py-2 bg-indigo-50 border-b border-indigo-100">
-                <p className="text-xs text-indigo-600 animate-pulse">
-                  {t('audit.refreshing', 'Refreshing...')}
-                </p>
-              </div>
-            )}
-
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -409,7 +401,7 @@ export function AdminAuditPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody aria-busy={auditLoading} className="divide-y divide-border">
                   {logs.map((log) => (
                     <LogRow
                       key={log.id}

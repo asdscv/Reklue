@@ -31,7 +31,7 @@ export function UtmSourceChart({ data, ctaClicks }: UtmSourceChartProps) {
               formatter={(value) => [Number(value), t('contents.views')]}
               labelFormatter={(label) => `${label}`}
             />
-            <Bar dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]} />
+            <Bar isAnimationActive={false} dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}

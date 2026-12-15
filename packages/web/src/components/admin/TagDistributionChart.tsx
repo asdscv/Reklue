@@ -21,7 +21,7 @@ export function TagDistributionChart({ data }: TagDistributionChartProps) {
             <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
             <YAxis type="category" dataKey="tag" tick={{ fontSize: 11 }} width={100} />
             <Tooltip />
-            <Bar dataKey="count" fill="#8b5cf6" radius={[0, 4, 4, 0]} />
+            <Bar isAnimationActive={false} dataKey="count" fill="#8b5cf6" radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}

@@ -37,7 +37,7 @@ export function SignupsChart({ data }: SignupsChartProps) {
                 return item?.payload?.date ?? ''
               }}
             />
-            <Bar dataKey="count" fill="#10b981" radius={[4, 4, 0, 0]} />
+            <Bar isAnimationActive={false} dataKey="count" fill="#10b981" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}

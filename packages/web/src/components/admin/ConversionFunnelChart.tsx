@@ -21,7 +21,7 @@ export function ConversionFunnelChart({ data }: ConversionFunnelChartProps) {
             <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
             <YAxis type="category" dataKey="label" tick={{ fontSize: 11 }} width={120} />
             <Tooltip formatter={(value) => [Number(value), t('contents.users')]} />
-            <Bar dataKey="count" fill="#6366f1" radius={[0, 4, 4, 0]} />
+            <Bar isAnimationActive={false} dataKey="count" fill="#6366f1" radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}
