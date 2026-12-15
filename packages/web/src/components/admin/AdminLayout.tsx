@@ -1,4 +1,5 @@
-import { Suspense, useDeferredValue } from 'react'
+import { Suspense, useDeferredValue, useState } from 'react'
+import { createReportHistory } from './report-history'
 import { AdminProgress } from './AdminProgress'
 import { NavLink, useOutlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -19,7 +20,9 @@ const TABS = [
 
 export function AdminLayout() {
   const { t } = useTranslation('admin')
-  const outlet = useOutlet()
+  // This layout is keyed by the signed-in admin. Nothing survives leaving /admin.
+  const [reports] = useState(createReportHistory)
+  const outlet = useOutlet(reports)
   const content = useDeferredValue(outlet)
 
   return (

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import type { ReportHistory } from '../../components/admin/report-history'
 import { fetchActivity } from '../../lib/activity-analytics'
 import { type BusinessReport, businessPeriods, summarize, type BusinessSummary, type WindowDays } from '../../lib/business-summary'
 import { supabase } from '../../lib/supabase'
@@ -29,9 +31,14 @@ async function loadActivity(windows: ReturnType<typeof businessPeriods>, signal:
 
 // Always display the dates, links and values of the same completed request.
 export function useBusinessReport(days: WindowDays, revision: number) {
+  const reports = useOutletContext<ReportHistory | null>()
   const [result, setResult] = useState<{
     days: WindowDays; revision: number; data: BusinessSummary | null; failed: boolean
-  } | null>(null)
+  } | null>(() => {
+    const data = reports?.read(days, new Date())
+    // No request for this mount has completed, so keep pending true.
+    return data ? { days, revision: -1, data, failed: false } : null
+  })
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -48,15 +55,19 @@ export function useBusinessReport(days: WindowDays, revision: number) {
         detail?.engagement ?? null)
       const transient = report.status === 'rejected' && report.reason instanceof TemporaryReportError
       const billingAllowed = billing.status === 'fulfilled' && !billing.value.error
+      if (billingAllowed && data.engagement && data.metrics[0].current != null) reports?.remember(data)
+      else reports?.clear()
       setResult(previous => transient && billingAllowed && previous?.data?.metrics[0].current != null
         ? { days, revision, data: previous.data, failed: true }
         : { days, revision, data, failed: false })
     }
     void load().catch(() => {
-      if (!signal.aborted) setResult({ days, revision, data: null, failed: true })
+      if (signal.aborted) return
+      reports?.clear()
+      setResult({ days, revision, data: null, failed: true })
     })
     return () => controller.abort()
-  }, [days, revision])
+  }, [days, revision, reports])
   const pending = result?.days !== days || result.revision !== revision
   return { data: result?.data, pending, failed: !pending && result?.failed }
 }
