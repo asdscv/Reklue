@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Download, RefreshCw } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useBusinessReport } from './useBusinessReport'
+import { BusinessAiBrief } from './BusinessAiBrief'
 import { BusinessGrowth } from './BusinessGrowth'
 import { WeeklyReview } from './WeeklyReview'
 import { BusinessEngagement } from './BusinessEngagement'
@@ -32,7 +33,7 @@ export function AdminBusinessPage() {
   const requested = Number(params.get('days'))
   const days: WindowDays = requested === 7 || requested === 90 ? requested : 30
   const tab = params.get('tab')
-  const view = tab === 'weekly' || tab === 'growth' || tab === 'activity' ? tab : 'summary'
+  const view = tab === 'weekly' || tab === 'growth' || tab === 'ai' || tab === 'activity' ? tab : 'summary'
   const core = params.get('scope') === 'core'
   const selected = Math.max(0, Object.keys(labels).indexOf(params.get('metric') ?? ''))
   const update = (key: string, value: string) => {
@@ -60,7 +61,7 @@ export function AdminBusinessPage() {
       </div>
     </div>
     <div className="flex flex-wrap gap-2">
-      {Object.entries({ summary: 'tabs.overview', activity: 'engagement.title', weekly: 'weekly.title', growth: 'growth.title' }).map(([value, label]) =>
+      {Object.entries({ summary: 'tabs.overview', activity: 'engagement.title', weekly: 'weekly.title', growth: 'growth.title', ai: 'aiBrief.title' }).map(([value, label]) =>
         <button key={value} aria-pressed={view === value}
         className={control + (view === value ? ' bg-brand text-brand-foreground hover:bg-brand-hover' : '')}
         onClick={() => setView(value)}>{t(label)}</button>)}
@@ -72,12 +73,12 @@ export function AdminBusinessPage() {
     </div>}
     {!data && pending && <div className="h-64 rounded-2xl bg-muted p-5" role="status">{t('activity:loading')}</div>}
     {data && <Report selected={selected} select={select} view={view} setView={setView} core={core} setCore={setCore}
-      data={data} pending={pending} retry={() => refresh(x => x + 1)} />}
+      data={data} pending={pending} failed={failed} retry={() => refresh(x => x + 1)} />}
   </section>
 }
 
-function Report({ data, pending, retry, view, setView, core, setCore, selected, select }: {
-  selected: number; select: (value: number) => void
+function Report({ data, pending, failed, retry, view, setView, core, setCore, selected, select }: {
+  failed?: boolean; selected: number; select: (value: number) => void
   data: BusinessSummary; pending: boolean; retry: () => void; view: string; setView: (key: string) => void; core: boolean; setCore: (value: boolean) => void
 }) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
@@ -140,9 +141,10 @@ function Report({ data, pending, retry, view, setView, core, setCore, selected, 
       </div>}
     {data.integrity && <p className="text-sm text-destructive" role="alert">{t('growth.invalid')}</p>}
     {view === 'summary' && <BusinessGrowth data={data} open={() => setView('growth')} />}
-    {view !== 'activity' && view !== 'growth' && <WeeklyReview data={data} openDay={openDay} full={view === 'weekly'} open={() => setView('weekly')} />}
+    {view === 'ai' && <BusinessAiBrief data={data} busy={pending || Boolean(failed)} />}
+    {(view === 'summary' || view === 'weekly') && <WeeklyReview data={data} openDay={openDay} full={view === 'weekly'} open={() => setView('weekly')} />}
     <div hidden={view !== 'growth'}><BusinessGrowth data={data} sourceKey={params.get('channel') ?? ''} onSource={pickChannel} /></div>
-    {view === 'growth' ? null : view === 'activity' ? <>
+    {view === 'growth' || view === 'ai' ? null : view === 'activity' ? <>
       {data.engagement ? <BusinessEngagement cursor={activityCursor} data={data.engagement} core={core} setCore={setCore} /> :
         <p className={panel} role="status">{t('engagement.unavailable')}</p>}
       {link('activity')}
@@ -237,9 +239,9 @@ function Report({ data, pending, retry, view, setView, core, setCore, selected, 
     </>}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <span className={small}>{new Date(data.asOf).toLocaleString(i18n.language)} · {t('business.privacy')}</span>
-      <button className={`${control} inline-flex items-center gap-2`} disabled={pending} onClick={() => download(data)}>
+      {view !== 'ai' && <button className={`${control} inline-flex items-center gap-2`} disabled={pending || failed} onClick={() => download(data)}>
         <Download size={16} />{t('business.export')}
-      </button>
+      </button>}
     </div>
   </div>
 }
