@@ -1,3 +1,4 @@
+import { AdminProgress } from '../../components/admin/AdminProgress'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts'
@@ -68,7 +69,7 @@ export function AdminContentPage() {
     return (
       <div className="space-y-4">
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="h-32 bg-accent rounded-xl animate-pulse" />
+          <div key={i} className="h-32 bg-accent rounded-xl" />
         ))}
       </div>
     )
@@ -156,7 +157,8 @@ export function AdminContentPage() {
           </div>
         </div>
 
-        {reportsLoading ? (
+        <AdminProgress busy={reportsLoading} />
+        {reportsLoading && !reports.length ? (
           <div className="p-6 text-center text-content-tertiary text-sm">
             {t('loading', { defaultValue: 'Loading...' })}
           </div>
@@ -167,7 +169,7 @@ export function AdminContentPage() {
             {t('market.noReports', { defaultValue: 'No reports found.' })}
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-border" aria-busy={reportsLoading} inert={reportsLoading}>
             {reports.map((report) => (
               <div key={report.id} className="px-4 py-3">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-3">
@@ -262,6 +264,7 @@ export function AdminContentPage() {
             <ResponsiveContainer width="100%" height={240}>
               <PieChart>
                 <Pie
+                  isAnimationActive={false}
                   data={shareModePieData}
                   dataKey="count"
                   nameKey="name"
@@ -321,7 +324,7 @@ export function AdminContentPage() {
               <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
               <YAxis type="category" dataKey="category" tick={{ fontSize: 11 }} width={120} />
               <Tooltip formatter={(value) => [Number(value).toLocaleString(), t('market.listings')]} />
-              <Bar dataKey="count" fill="#6366f1" radius={[0, 4, 4, 0]} />
+              <Bar isAnimationActive={false} dataKey="count" fill="#6366f1" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

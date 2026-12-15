@@ -35,8 +35,8 @@ export function RecentActivityChart({ data }: RecentActivityChartProps) {
               }}
             />
             <Legend />
-            <Bar dataKey="sessions" name={t('study.sessions')} fill="#6366f1" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="active_users" name={t('overview.activeUsers')} fill="#10b981" radius={[4, 4, 0, 0]} />
+            <Bar isAnimationActive={false} dataKey="sessions" name={t('study.sessions')} fill="#6366f1" radius={[4, 4, 0, 0]} />
+            <Bar isAnimationActive={false} dataKey="active_users" name={t('overview.activeUsers')} fill="#10b981" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}

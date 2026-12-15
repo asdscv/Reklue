@@ -35,15 +35,17 @@ export function AdminBusinessPage() {
   const [view, setView] = useState('summary')
   const [core, setCore] = useState(false)
   const [revision, refresh] = useState(0)
+  const { data, pending, failed } = useBusinessReport(days, revision)
+  const shown = data?.days ?? days
   return <section className="min-w-0 space-y-4 text-foreground tabular-nums">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-xl font-bold">{t('tabs.business')}</h2>
       <div className="flex flex-wrap items-center gap-2">
-        {([7, 30, 90] as const).map(n => <button key={n} aria-pressed={days === n}
-          className={`${control} ${days === n ? 'bg-brand text-brand-foreground hover:bg-brand-hover' : ''}`}
-          onClick={() => setDays(n)}>{t('activity:days', { count: n })}</button>)}
-        <button className={control} onClick={() => refresh(x => x + 1)} aria-label={t('activity:refresh')}>
-          <RefreshCw size={17} />
+        {([7, 30, 90] as const).map(n => <button key={n} aria-pressed={shown === n} aria-busy={pending && n === days}
+          className={`${control} ${shown === n ? 'bg-brand text-brand-foreground hover:bg-brand-hover' : ''}`}
+          onClick={() => failed && days === n ? refresh(x => x + 1) : setDays(n)}>{t('activity:days', { count: n })}</button>)}
+        <button className={control} disabled={pending} onClick={() => refresh(x => x + 1)} aria-label={t('activity:refresh')}>
+          <RefreshCw size={17} className={pending ? "motion-safe:animate-spin" : undefined} />
         </button>
       </div>
     </div>
@@ -53,18 +55,30 @@ export function AdminBusinessPage() {
         className={control + (view === value ? ' bg-brand text-brand-foreground hover:bg-brand-hover' : '')}
         onClick={() => setView(value)}>{t(label)}</button>)}
     </div>
-    <Report selected={selected} select={select} view={view} setView={setView} core={core} setCore={setCore} days={days} key={days + '-' + revision} retry={() => refresh(x => x + 1)} />
+    {pending && data && <span className="sr-only" role="status">{t('activity:days', { count: days })} · {t('activity:loading')}</span>}
+    {failed && <div role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+      {t('activity:days', { count: days })} · {t('activity:loadFailed')}{' '}
+      <button className="cursor-pointer underline" onClick={() => refresh(x => x + 1)}>{t('activity:refresh')}</button>
+    </div>}
+    {!data && pending && <div className="h-64 rounded-2xl bg-muted p-5" role="status">{t('activity:loading')}</div>}
+    {data && <Report selected={selected} select={select} view={view} setView={setView} core={core} setCore={setCore}
+      data={data} pending={pending} retry={() => refresh(x => x + 1)} />}
   </section>
 }
 
+class TemporaryReportError extends Error {}
+
 async function loadActivity(windows: ReturnType<typeof businessPeriods>, signal: AbortSignal): Promise<BusinessReport> {
-  const { data, error } = await supabase.rpc('admin_business_report', { p_days: windows.days }).abortSignal(signal)
+  const { data, error, status } = await supabase.rpc('admin_business_report', { p_days: windows.days }).abortSignal(signal)
   if (!error) {
     if (data?.end && data.end !== windows.end) throw new Error('Report period changed')
     return data as BusinessReport
   }
   // The previous report remains usable while the database migration rolls out.
-  if (!['PGRST202', '42883'].includes(error.code) || signal.aborted) throw error
+  if (!['PGRST202', '42883'].includes(error.code) || signal.aborted) {
+    if (status >= 500 || status === 0) throw new TemporaryReportError()
+    throw error
+  }
   const [current, previous] = await Promise.allSettled([
     fetchActivity(windows.current, signal), fetchActivity(windows.previous, signal),
   ])
@@ -75,13 +89,11 @@ async function loadActivity(windows: ReturnType<typeof businessPeriods>, signal:
   }
 }
 
-function Report({ days, retry, view, setView, core, setCore, selected, select }: {
-  selected: number; select: (value: number) => void
-  days: WindowDays; retry: () => void; view: string; setView: (key: string) => void; core: boolean; setCore: (value: boolean) => void
-}) {
-  const { t, i18n } = useTranslation(['admin', 'activity'])
-  const [data, setData] = useState<BusinessSummary | null>(null)
-  const cursor = useChartDate(days)
+// Always display the dates, links and values of the same completed request.
+function useBusinessReport(days: WindowDays, revision: number) {
+  const [result, setResult] = useState<{
+    days: WindowDays; revision: number; data: BusinessSummary | null; failed: boolean
+  } | null>(null)
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -93,15 +105,30 @@ function Report({ days, retry, view, setView, core, setCore, selected, select }:
       ])
       if (signal.aborted) return
       const detail = report.status === 'fulfilled' ? report.value : null
-      setData(summarize(windows, detail?.current ?? null, detail?.previous ?? null,
+      const data = summarize(windows, detail?.current ?? null, detail?.previous ?? null,
         billing.status === 'fulfilled' && !billing.value.error ? billing.value.data as AdminBillingOverview | null : null,
-        detail?.engagement ?? null))
+        detail?.engagement ?? null)
+      const transient = report.status === 'rejected' && report.reason instanceof TemporaryReportError
+      const billingAllowed = billing.status === 'fulfilled' && !billing.value.error
+      setResult(previous => transient && billingAllowed && previous?.data?.metrics[0].current != null
+        ? { days, revision, data: previous.data, failed: true }
+        : { days, revision, data, failed: false })
     }
-    void load()
+    void load().catch(() => {
+      if (!signal.aborted) setResult({ days, revision, data: null, failed: true })
+    })
     return () => controller.abort()
-  }, [days])
+  }, [days, revision])
+  const pending = result?.days !== days || result.revision !== revision
+  return { data: result?.data, pending, failed: !pending && result?.failed }
+}
 
-  if (!data) return <div className="h-64 animate-pulse rounded-2xl bg-muted p-5" role="status">{t('activity:loading')}</div>
+function Report({ data, pending, retry, view, setView, core, setCore, selected, select }: {
+  selected: number; select: (value: number) => void
+  data: BusinessSummary; pending: boolean; retry: () => void; view: string; setView: (key: string) => void; core: boolean; setCore: (value: boolean) => void
+}) {
+  const { t, i18n } = useTranslation(['admin', 'activity'])
+  const cursor = useChartDate(data.days)
   const { metrics, finance } = data
   const n = (v: number | null) => v == null ? '—' : v.toLocaleString(i18n.language, { maximumFractionDigits: 1 })
   const usd = (v: number) => v.toLocaleString(i18n.language, { style: 'currency', currency: 'USD' })
@@ -118,7 +145,7 @@ function Report({ days, retry, view, setView, core, setCore, selected, select }:
   }))
   const steps = nextSteps(data)
   const signups = metrics[0].current
-  const link = (page: string) => <Link className="inline-flex items-center gap-1 text-sm text-brand" to={'/admin/' + page + (page === 'activity' ? '?closedDays=' + days : '')}>
+  const link = (page: string) => <Link className="inline-flex items-center gap-1 text-sm text-brand" to={'/admin/' + page + (page === 'activity' ? '?closedDays=' + data.days : '')}>
     {t('tabs.' + page)} <ArrowRight size={14} />
   </Link>
   const change = (v: number | null, p: number | null) => {
@@ -128,7 +155,7 @@ function Report({ days, retry, view, setView, core, setCore, selected, select }:
       {v > p ? '↑ ' : '↓ '}{p ? n(Math.abs(v - p) / p * 100) + '%' : '+' + n(v)}
     </b>
   }
-  return <div className="space-y-4">
+  return <div className="space-y-4" aria-busy={pending}>
     <div className={small}>
       {dates(data.start, data.end)} / {t('business.previous')} {dates(data.priorStart, data.priorEnd)} · {t('business.scope')}
     </div>
@@ -236,7 +263,7 @@ function Report({ days, retry, view, setView, core, setCore, selected, select }:
     </>}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <span className={small}>{new Date(data.asOf).toLocaleString(i18n.language)} · {t('business.privacy')}</span>
-      <button className={`${control} inline-flex items-center gap-2`} onClick={() => download(data)}>
+      <button className={`${control} inline-flex items-center gap-2`} disabled={pending} onClick={() => download(data)}>
         <Download size={16} />{t('business.export')}
       </button>
     </div>

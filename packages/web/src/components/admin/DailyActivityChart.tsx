@@ -50,7 +50,7 @@ export function DailyActivityChart({ data, dataKey, title }: DailyActivityChartP
               }}
             />
             <Legend />
-            <Bar
+            <Bar isAnimationActive={false}
               dataKey={dataKey}
               name={dataKey === 'total_duration_ms' ? t('study.durationMinutes') : t(`study.${dataKey}`)}
               fill={fillColor}

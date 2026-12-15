@@ -1,3 +1,4 @@
+import { AdminProgress } from '../../components/admin/AdminProgress'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toIntlLocale } from '../../lib/locale-utils'
@@ -48,19 +49,21 @@ export function AdminUsersPage() {
 
   useEffect(() => {
     fetchUsers(page, PAGE_SIZE, filters)
-    fetchOverview()
-  }, [fetchUsers, fetchOverview, page, filters])
+  }, [fetchUsers, page, filters])
+
+  useEffect(() => { void fetchOverview() }, [fetchOverview])
 
   useEffect(() => {
+    if (searchInput === search) return
     const timer = setTimeout(() => {
       setSearch(searchInput)
       setPage(0)
     }, 300)
     return () => clearTimeout(timer)
-  }, [searchInput])
+  }, [searchInput, search])
 
   if (usersError) {
-    return <AdminErrorState error={usersError} onRetry={() => fetchUsers(page, PAGE_SIZE)} />
+    return <AdminErrorState error={usersError} onRetry={() => fetchUsers(page, PAGE_SIZE, filters)} />
   }
 
   return (
@@ -69,8 +72,8 @@ export function AdminUsersPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {usersLoading && userSignups.length === 0 ? (
           <>
-            <div className="h-48 bg-accent rounded-xl animate-pulse" />
-            <div className="h-48 bg-accent rounded-xl animate-pulse" />
+            <div className="h-48 bg-accent rounded-xl" />
+            <div className="h-48 bg-accent rounded-xl" />
           </>
         ) : (
           <>
@@ -87,6 +90,7 @@ export function AdminUsersPage() {
           <ResponsiveContainer width="100%" height={200}>
             <PieChart>
               <Pie
+                isAnimationActive={false}
                 data={activeInactive}
                 dataKey="value"
                 nameKey="name"
@@ -128,6 +132,7 @@ export function AdminUsersPage() {
               <h3 className="text-sm font-medium text-foreground">{t('users.userList')}</h3>
               <button
                 type="button"
+                disabled={usersLoading}
                 onClick={() => exportToCsv(EXPORT_CONFIGS.users.filename, userList, EXPORT_CONFIGS.users.columns)}
                 className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground border border-border rounded cursor-pointer"
               >
@@ -138,11 +143,18 @@ export function AdminUsersPage() {
               <input
                 type="text"
                 placeholder={t('users.searchPlaceholder')}
+                aria-label={t('users.searchPlaceholder')}
+                onKeyDown={e => {
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                  setSearch(searchInput)
+                  setPage(0)
+                }}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 className="px-3 py-1.5 text-xs border border-border rounded-lg bg-muted focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand w-40 sm:w-48"
               />
               <select
+                aria-label={t('users.allRoles')}
                 value={roleFilter}
                 onChange={(e) => { setRoleFilter(e.target.value); setPage(0) }}
                 className="px-2 py-1.5 text-xs border border-border rounded-lg bg-muted cursor-pointer"
@@ -152,6 +164,7 @@ export function AdminUsersPage() {
                 <option value="user">{t('users.roles.user')}</option>
               </select>
               <select
+                aria-label={t('users.allStatus')}
                 value={officialFilter}
                 onChange={(e) => { setOfficialFilter(e.target.value); setPage(0) }}
                 className="px-2 py-1.5 text-xs border border-border rounded-lg bg-muted cursor-pointer"
@@ -172,12 +185,13 @@ export function AdminUsersPage() {
             </div>
           </div>
         </div>
-        {usersLoading ? (
+        <AdminProgress busy={usersLoading} />
+        {usersLoading && !userList.length ? (
           <p className="text-sm text-content-tertiary py-8 text-center">{t('loading')}</p>
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table aria-busy={usersLoading} inert={usersLoading} className="w-full text-sm">
                 <thead className="bg-muted">
                   <tr>
                     <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">{t('users.displayName')}</th>

@@ -21,7 +21,7 @@ export function ModeUsagePieChart({ data }: ModeUsagePieChartProps) {
       ) : (
         <ResponsiveContainer width="100%" height={240}>
           <PieChart>
-            <Pie
+            <Pie isAnimationActive={false}
               data={data}
               dataKey="session_count"
               nameKey="mode"

@@ -1,7 +1,10 @@
 import { useState } from 'react'
 
 export function useChartDate(length: number) {
-  const [index, setIndex] = useState(length - 1)
+  // Periods share their right edge. Keep the selected day when the window changes.
+  const [offset, setOffset] = useState(0)
+  const index = Math.max(0, length - 1 - offset)
+  const setIndex = (next: number) => setOffset(length - 1 - next)
   const point = ({ activeTooltipIndex }: { activeTooltipIndex?: string | number | null }) => {
     if (activeTooltipIndex == null) return
     const next = Number(activeTooltipIndex)

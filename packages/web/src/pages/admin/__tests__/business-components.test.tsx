@@ -69,6 +69,22 @@ describe('business dashboard components', () => {
     expect(rows).toHaveLength(5)
     expect(within(rows[1]).getAllByRole('cell').slice(1).map(c => c.textContent)).toEqual(['10', '10', '14', '-4'])
   })
+  it('preserves the selected day and focused control across periods', () => {
+    function Sample({ length }: { length: number }) {
+      const cursor = useChartDate(length)
+      return <ChartDate cursor={cursor} label="Day" values={[trend.slice(-length)[cursor.index].day]} />
+    }
+    const { rerender } = render(<Sample length={30} />)
+    const slider = screen.getByRole('slider', { name: 'Day' })
+    slider.focus()
+    fireEvent.change(slider, { target: { value: 28 } })
+    rerender(<Sample length={7} />)
+    expect(slider).toHaveFocus()
+    expect(slider).toHaveValue('5')
+    expect(slider).toHaveAttribute('aria-valuetext', trend[58].day)
+    rerender(<Sample length={1} />)
+    expect(slider).toHaveAttribute('aria-valuetext', trend[59].day)
+  })
   it('keeps the chart date and the accessible readout in sync', () => {
     function Sample() {
       const cursor = useChartDate(trend.length)

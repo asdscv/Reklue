@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { supabase } from '../../lib/supabase'
 import { calendarRange, exportTraffic, fetchTraffic, type TrafficAccount, type TrafficClass, type TrafficFilters, type TrafficKind, type TrafficReport, type TrafficRow } from '../../lib/traffic-analytics'
+import { AdminProgress } from './AdminProgress'
 import { AdminStatCard } from './AdminStatCard'
 
 const control = 'rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground min-w-0'
@@ -33,7 +34,8 @@ export function TrafficDashboard() {
   const [filters, setFilters] = useState(initialFilters)
   const [draft, setDraft] = useState(filters)
   const [dates, setDates] = useState(defaultDates)
-  const [report, setReport] = useState<TrafficReport | null>(null)
+  const [result, setResult] = useState<{ report: TrafficReport; timezone: string } | null>(null)
+  const report = result?.report
   const [accounts, setAccounts] = useState<TrafficAccount[]>([])
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -44,7 +46,7 @@ export function TrafficDashboard() {
   const [selected, setSelected] = useState<string | null>(null)
   const n = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString(i18n.language)
   const seconds = (value: number | null) => value == null ? '—' : `${n(Math.round(value / 1000))}${t('seconds')}`
-  const stamp = (value: string | null) => value ? new Date(value).toLocaleString(i18n.language, { timeZone: filters.timezone }) : t('notCollected')
+  const stamp = (value: string | null) => value ? new Date(value).toLocaleString(i18n.language, { timeZone: result?.timezone ?? filters.timezone }) : t('notCollected')
   const failure = (e: unknown) => e instanceof Error ? e.message : (e as { message?: string })?.message || t('loadFailed')
   const refresh = () => { setSelected(null); setRevision(v => v + 1) }
 
@@ -52,8 +54,8 @@ export function TrafficDashboard() {
     const controller = new AbortController()
     setLoading(true); setError('')
     fetchTraffic(filters, page * 50, 50, controller.signal).then(
-      data => { if (!controller.signal.aborted) setReport(data) },
-      e => { if (!controller.signal.aborted) { setReport(null); setError(failure(e)) } },
+      data => { if (!controller.signal.aborted) setResult({ report: data, timezone: filters.timezone }) },
+      e => { if (!controller.signal.aborted) { setResult(null); setError(failure(e)) } },
     ).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
     // Error localization is read at failure time; changing language doesn't refetch data.
@@ -129,8 +131,9 @@ export function TrafficDashboard() {
     </form>
     {error && <div role="alert" className="rounded-lg bg-destructive/10 p-4 text-destructive">{t('loadFailed')} {error}<button className={`${button} ml-2`} onClick={refresh}>{t('refresh')}</button></div>}
     {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-    {loading && <p role="status" className="text-sm text-muted-foreground">{t('loading')}</p>}
-    {report && summary && <div className={loading ? 'space-y-5 opacity-50 pointer-events-none' : 'space-y-5'} aria-busy={loading}>
+    <AdminProgress busy={loading} />
+    {loading && !report && <p role="status" className="text-sm text-muted-foreground">{t('loading')}</p>}
+    {report && summary && <div className="space-y-5" aria-busy={loading} inert={loading}>
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <AdminStatCard label={t('pageViews')} value={summary.page_views} subtitle={t('pageDefinition')} />
         <AdminStatCard label={t('contentViews')} value={summary.content_views} color="green" subtitle={t('contentDefinition')} />
@@ -152,7 +155,7 @@ export function TrafficDashboard() {
       {!!report.daily.length && <Panel title={t('dailyTitle')}><div className="h-64" role="img" aria-label={t('dailyTitle')}>
         <ResponsiveContainer width="100%" height="100%"><BarChart data={report.daily}><CartesianGrid strokeDasharray="3 3" opacity={0.2} />
           <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={v => String(v).slice(5)} /><YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-          <Tooltip /><Legend /><Bar dataKey="page_views" name={t('pageViews')} fill="#6366f1" /><Bar dataKey="content_views" name={t('contentViews')} fill="#10b981" /><Bar dataKey="http_requests" name={t('httpRequests')} fill="#f59e0b" />
+          <Tooltip /><Legend /><Bar isAnimationActive={false} dataKey="page_views" name={t('pageViews')} fill="#6366f1" /><Bar isAnimationActive={false} dataKey="content_views" name={t('contentViews')} fill="#10b981" /><Bar isAnimationActive={false} dataKey="http_requests" name={t('httpRequests')} fill="#f59e0b" />
         </BarChart></ResponsiveContainer></div></Panel>}
       <Panel title={t('pagesTitle')}><p className="text-xs text-muted-foreground mb-2">{t('top30')}</p><Table headers={[t('page'),t('pageViews'),t('contentViews'),t('httpRequests'),t('engagedReads'),t('averageDuration'),t('maxScroll')]} rows={report.pages.map(p => [
         <button className="text-left text-brand hover:underline max-w-xs break-words" onClick={() => apply({ ...filters, search: p.page_path })}>{p.title || p.page_path}</button>,n(p.page_views),n(p.content_views),n(p.http_requests),n(p.engaged_reads),seconds(p.avg_duration_ms),p.max_scroll_percent == null ? '—' : `${n(p.max_scroll_percent)}%`,

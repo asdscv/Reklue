@@ -1,6 +1,9 @@
 import { create } from 'zustand'
+import { latestRead } from '@reklue/shared/lib/latest-read'
 import { supabase } from '../lib/supabase'
 import type { MarketplaceReport, ReportCategory, ReportStatus } from '../types/database'
+
+const readReports = latestRead()
 
 interface ReportState {
   // User reports
@@ -58,13 +61,15 @@ export const useReportStore = create<ReportState>((set, get) => ({
   },
 
   fetchReports: async (status) => {
-    if (get().reportsLoading) return
+    const read = readReports(status ?? null)
+    if (!read) return
     set({ reportsLoading: true, reportsError: null })
     try {
       const { data, error } = await supabase.rpc('admin_get_reports', {
         p_status: status ?? null,
       } as Record<string, unknown>)
 
+      if (!read.current()) return
       if (error) throw error
 
       set({
@@ -72,8 +77,11 @@ export const useReportStore = create<ReportState>((set, get) => ({
         reportsLoading: false,
       })
     } catch (e) {
+      if (!read.current()) return
       const msg = e instanceof Error ? e.message : 'Failed to fetch reports'
       set({ reportsError: msg, reportsLoading: false })
+    } finally {
+      read.finish()
     }
   },
 

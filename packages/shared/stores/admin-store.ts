@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
 import { validateAdminDays, extractErrorMessage } from '../lib/admin-stats'
+import { latestRead } from '../lib/latest-read'
 import { createStaleCache } from '../lib/cache/stale-cache'
 import type {
   AdminOverviewStats,
@@ -22,6 +23,11 @@ import type {
 // Per-section TTL cache (unified on the shared util — replaces the former private
 // `_fetchedAt` map + `isFresh`). Freshness is not render state → lives outside the store.
 const adminCache = createStaleCache({ ttlMs: 5 * 60_000 })
+const readUsers = latestRead()
+const readStudy = latestRead()
+const readAudit = latestRead()
+const readSubscriptions = latestRead()
+const readPayments = latestRead()
 
 type SectionKey = 'overview' | 'users' | 'study' | 'market' | 'contents' | 'pageViews' | 'system' | 'audit' | 'billing'
 
@@ -205,6 +211,7 @@ interface AdminState {
   modeBreakdown: AdminModeBreakdown[]
   ratingDistribution: AdminRatingDistribution[]
   srsBreakdown: AdminSrsStatusBreakdown[]
+  studyDays: number | null
   studyLoading: boolean
   studyError: string | null
 
@@ -355,6 +362,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   modeBreakdown: [],
   ratingDistribution: [],
   srsBreakdown: [],
+  studyDays: null,
   studyLoading: false,
   studyError: null,
 
@@ -424,7 +432,8 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   fetchUsers: async (page = 0, pageSize = 20, filters?: { search?: string; role?: string; official?: boolean }) => {
-    if (get().usersLoading) return
+    const read = readUsers(page, pageSize, filters)
+    if (!read) return
     // Users page always fetches for pagination, but skip chart data if fresh
     const chartsFresh = !adminCache.shouldFetch('users') && get().userSignups.length > 0
     set({ usersLoading: true, usersError: null })
@@ -461,6 +470,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       }
 
       const results = await Promise.all(promises)
+      if (!read.current()) return
 
       const usersRes = results[0] as { data?: unknown[]; error?: unknown }
       const countRes = results[1] as { count: number | null; error: unknown }
@@ -487,14 +497,15 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       set(updates)
       if (!chartsFresh) adminCache.markFetched('users')
     } catch (e) {
-      set({ usersError: extractErrorMessage(e) })
+      if (read.current()) set({ usersError: extractErrorMessage(e) })
     } finally {
-      set({ usersLoading: false })
+      if (read.finish()) set({ usersLoading: false })
     }
   },
 
   fetchStudyActivity: async (days = 30) => {
-    if (get().studyLoading) return
+    const read = readStudy(days)
+    if (!read) return
     const safeDays = validateAdminDays(days)
     set({ studyLoading: true, studyError: null })
     try {
@@ -505,12 +516,14 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         supabase.rpc('admin_srs_status_breakdown'),
       ])
 
+      if (!read.current()) return
       if (activityRes.error) throw activityRes.error
       if (modeRes.error) throw modeRes.error
       if (ratingRes.error) throw ratingRes.error
       if (srsRes.error) throw srsRes.error
 
       set({
+        studyDays: safeDays,
         dailyActivity: (activityRes.data as AdminDailyStudyActivity[] | null) ?? [],
         modeBreakdown: (modeRes.data as AdminModeBreakdown[] | null) ?? [],
         ratingDistribution: (ratingRes.data as AdminRatingDistribution[] | null) ?? [],
@@ -518,9 +531,9 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       })
       adminCache.markFetched('study')
     } catch (e) {
-      set({ studyError: extractErrorMessage(e) })
+      if (read.current()) set({ studyError: extractErrorMessage(e) })
     } finally {
-      set({ studyLoading: false })
+      if (read.finish()) set({ studyLoading: false })
     }
   },
 
@@ -664,7 +677,8 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   fetchAuditLogs: async (page = 0, pageSize = 50, filters?: AuditFilters) => {
-    if (get().auditLoading) return
+    const read = readAudit(page, pageSize, filters)
+    if (!read) return
     set({ auditLoading: true, auditError: null })
     try {
       const { data, error } = await supabase.rpc('admin_get_audit_logs', {
@@ -677,6 +691,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       })
       if (error) throw error
 
+      if (!read.current()) return
       const result = data as { data: AdminAuditLog[]; total: number } | null
       set({
         auditLogs: result?.data ?? [],
@@ -684,9 +699,9 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       })
       adminCache.markFetched('audit')
     } catch (e) {
-      set({ auditError: extractErrorMessage(e) })
+      if (read.current()) set({ auditError: extractErrorMessage(e) })
     } finally {
-      set({ auditLoading: false })
+      if (read.finish()) set({ auditLoading: false })
     }
   },
 
@@ -720,7 +735,8 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   fetchBillingSubscriptions: async (status?: string, page = 0, pageSize = 50) => {
-    if (get().billingSubsLoading) return
+    const read = readSubscriptions(status, page, pageSize)
+    if (!read) return
     set({ billingSubsLoading: true, billingError: null })
     try {
       const { data, error } = await supabase.rpc('admin_list_subscriptions', {
@@ -729,16 +745,18 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         p_offset: page * pageSize,
       })
       if (error) throw error
+      if (!read.current()) return
       set({ billingSubscriptions: (data as AdminSubscriptionRow[] | null) ?? [] })
     } catch (e) {
-      set({ billingError: extractErrorMessage(e) })
+      if (read.current()) set({ billingError: extractErrorMessage(e) })
     } finally {
-      set({ billingSubsLoading: false })
+      if (read.finish()) set({ billingSubsLoading: false })
     }
   },
 
   fetchBillingPayments: async (page = 0, pageSize = 50, append = false, platform = null) => {
-    if (get().billingPaymentsLoading) return
+    const read = readPayments(page, pageSize, append, platform)
+    if (!read) return
     set({ billingPaymentsLoading: true, billingError: null })
     try {
       const { data, error } = await supabase.rpc('admin_list_payments', {
@@ -747,6 +765,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         p_platform: platform,
       })
       if (error) throw error
+      if (!read.current()) return
       const rows = (data as AdminPaymentRow[] | null) ?? []
       const hasMore = rows.length === pageSize
       // De-dupe on merchant_uid: offset paging over a live table can repeat a row when
@@ -761,9 +780,9 @@ export const useAdminStore = create<AdminState>((set, get) => ({
           }
         : { billingPayments: rows, billingPaymentsHasMore: hasMore })
     } catch (e) {
-      set({ billingError: extractErrorMessage(e) })
+      if (read.current()) set({ billingError: extractErrorMessage(e) })
     } finally {
-      set({ billingPaymentsLoading: false })
+      if (read.finish()) set({ billingPaymentsLoading: false })
     }
   },
 
