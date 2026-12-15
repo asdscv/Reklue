@@ -79,6 +79,15 @@
     "delta": "예측 − 실제",
     "cursor": "차트 기준일 선택"
   },
+  "weekday": {
+    "strip": "최근 7일 DAU · 같은 요일 중앙값 대비",
+    "legend": "직전 4~8주 기준 · ● 급변",
+    "history": "직전 {{n}}회 같은 요일",
+    "missing": "비교 기록 부족",
+    "earlier": "7일 전",
+    "later": "7일 후",
+    "latest": "최근 마감일"
+  },
   "weekly": {
     "title": "주간 진단·목표",
     "falls": "7일 급감",

@@ -1,7 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { compareChange, saveWeeklyPreferences, shiftDay, weeklyAnalysis, weeklyPreferences } from '../weekly-analysis'
+import { compareChange, saveWeeklyPreferences, shiftDay, weekdayPoint, weeklyAnalysis, weeklyPreferences } from '../weekly-analysis'
 
 const end = '2026-12-14'
+
+it('uses earlier matching weekdays, including real zeros and excluding missing and future observations', () => {
+  const trend = history().core.trend.map(row => ({ ...row, dau: null as number | null }))
+  for (const [week, count] of [0, 2, 4, 9].entries()) trend[49 - week * 7].dau = count
+  trend[55].dau = 1000
+  trend[56].dau = 42
+  trend[57].dau = 2000
+  expect(weekdayPoint(trend, 56)).toMatchObject({ baseline: 3, difference: 39, observations: 4, unusual: true })
+  expect(weekdayPoint(trend, 49)).toBeNull()
+  trend[49].dau = null
+  expect(weekdayPoint(trend, 56)).toBeNull()
+})
+
+it('keeps the daily signal consistent with the weekly alert and ignores a missing day', () => {
+  const data = history()
+  data.core.trend[59].dau = 500
+  const point = weekdayPoint(data.core.trend, 59)!
+  expect(point.observations).toBe(8)
+  expect(point.unusual).toBe(true)
+  expect(weeklyAnalysis(data, end)?.alerts.find(a => a.scope === 'core' && a.day === end)?.baseline).toBe(point.baseline)
+  expect(weekdayPoint(data.core.trend, -1)).toBeNull()
+})
+
 function history() {
   const build = (n: number, latest: number) => ({
     trend: Array.from({ length: 60 }, (_, i) => ({

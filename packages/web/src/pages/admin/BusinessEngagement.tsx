@@ -1,11 +1,13 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { growthGroups } from '../../lib/business-audit'
 import { ActivitySourceWarning } from './ActivitySourceWarning'
 import { ChartDate } from './ChartDate'
-import { useChartDate } from './useChartDate'
+import { WeekdayDetail } from './WeekdayComparison'
+import type { useChartDate } from './useChartDate'
 import { BusinessForecast } from './BusinessForecast'
 import { useTranslation } from 'react-i18next'
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, DefaultTooltipContent, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { weeklyActive, type Engagement } from '../../lib/business-summary'
 
 const panel = 'min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5'
@@ -17,13 +19,21 @@ const heat = ['bg-brand/5', 'bg-brand/10', 'bg-brand/20', 'bg-brand/30', 'bg-bra
 const flow = ['previous', 'retained', 'newcomers', 'existing', 'lost', 'current'] as const
 const table = 'w-full text-end text-sm whitespace-nowrap [&_th]:font-medium [&_th]:text-muted-foreground [&_tr]:border-b [&_tr]:border-border [&_td]:p-2 [&_th]:p-2 [&_th]:text-end [&_td:first-child]:text-start [&_th:first-child]:text-start'
 
-export function BusinessEngagement({ data, core, setCore }: {
+export function BusinessEngagement({ data, core, setCore, cursor }: {
+  cursor: ReturnType<typeof useChartDate>
   data: Record<'broad' | 'core', Engagement>; core: boolean; setCore: (value: boolean) => void
 }) {
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const a = core ? data.core : data.broad
-  const cursor = useChartDate(30)
   const [params, setParams] = useSearchParams()
+  const chart = useRef<HTMLElement>(null)
+  const requestedDay = params.get('day')
+  useLayoutEffect(() => {
+    // A link from a row at the bottom of the weekly report must land on the chart.
+    if (!requestedDay || !chart.current) return
+    chart.current.querySelector<HTMLInputElement>('[data-chart-date]')?.focus({ preventScroll: true })
+    chart.current.scrollIntoView({ block: 'nearest' })
+  }, [requestedDay])
   const focus = chartKeys.find(k => k === params.get('focus'))
   function chooseSeries(key: string) {
     if ((focus ?? 'all') === key) return
@@ -36,6 +46,8 @@ export function BusinessEngagement({ data, core, setCore }: {
     return { ...row, previous: focus && prior ? prior[focus] : null, priorDay: prior?.day }
   })
   const point = recent[cursor.index]
+  // Crossing the chart to reach a date button must not move its starting day.
+  const [preview, setPreview] = useState<string | null>(null)
   const last = a.trend.at(-1)!
   const estimate = weeklyActive(a.trend)
   const predicted = weeklyActive(a.trend, 7)
@@ -86,18 +98,21 @@ export function BusinessEngagement({ data, core, setCore }: {
       <div><span className={small}>{t('activity:today')} · {t('engagement.partial')}</span><strong>{n(a.today)}</strong></div>
     </div>
     <div className="contents gap-4 sm:grid lg:grid-cols-[minmax(0,2fr)_minmax(270px,1fr)]">
-      <section className={panel + ' max-sm:order-first'}>
+      <section ref={chart} className={panel + ' max-sm:order-first'}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">{t('activity:daily.title')} · {t('activity:days', { count: 30 })}</h3>
           <div className="flex gap-3 text-xs">{shown.map(line => <span key={line.key}>
             <span className="me-1 inline-block w-4 border-b-2 align-middle" style={{ borderColor: line.color, borderStyle: line.dash ? 'dashed' : 'solid' }} />{line.label}</span>)}</div>
         </div>
         <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={recent} onClick={cursor.point} onMouseMove={cursor.point} margin={{ right: 16, top: 5 }}>
+          <LineChart data={recent} onClick={cursor.point}
+            onMouseMove={state => setPreview(recent[Number(state.activeTooltipIndex)]?.day ?? null)}
+            onMouseLeave={() => setPreview(null)} margin={{ right: 16, top: 5 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis dataKey="day" tickFormatter={s => s.slice(5)} tick={{ fontSize: 11 }} minTickGap={24} />
             <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={44} />
-            <Tooltip contentStyle={{ background: 'var(--card)', borderRadius: 10, borderColor: 'var(--border)' }} />
+            <Tooltip cursor={false} content={props => props.label === preview ? <DefaultTooltipContent {...props} /> : null}
+              contentStyle={{ background: 'var(--card)', borderRadius: 10, borderColor: 'var(--border)' }} />
             {shown.map(line => <Line key={line.key} dataKey={line.key} name={line.label} stroke={line.color} strokeDasharray={line.dash}
               strokeWidth={2.4} dot={false} isAnimationActive={false} />)}
             <ReferenceLine x={point.day} stroke="var(--brand)" strokeDasharray="3 3" />
@@ -109,6 +124,7 @@ export function BusinessEngagement({ data, core, setCore }: {
             point.priorDay?.slice(5) + ' · ' + n(point.previous),
             'Δ ' + signed(delta) + percent,
           ] : [point.day.slice(5), ...chartKeys.map(k => k.toUpperCase() + ' ' + n(point[k]))]} />
+        {focus === 'dau' && <WeekdayDetail trend={a.trend} cursor={cursor} />}
         <details className="text-sm"><summary className="cursor-pointer text-brand">{t('business.table')} · {t('activity:days', { count: 60 })}</summary>
           <div className="max-h-64 overflow-auto" tabIndex={0} role="region" aria-label={t('business.table')}><table className={table}><thead><tr>
             <th>{t('activity:daily.title')}</th><th>DAU</th><th>WAU</th><th>MAU</th>

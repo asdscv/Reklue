@@ -79,6 +79,15 @@
     "delta": "Prediksi − aktual",
     "cursor": "Pilih tanggal grafik"
   },
+  "weekday": {
+    "strip": "DAU 7 hari dibanding median hari yang sama",
+    "legend": "4–8 minggu sebelumnya · ● Perubahan tidak biasa",
+    "history": "{{n}} hari yang sama sebelumnya",
+    "missing": "Riwayat tidak cukup",
+    "earlier": "7 hari sebelumnya",
+    "later": "7 hari berikutnya",
+    "latest": "Hari lengkap terakhir"
+  },
   "weekly": {
     "title": "Tinjauan mingguan",
     "falls": "Penurunan 7 hari",

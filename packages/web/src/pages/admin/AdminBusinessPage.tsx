@@ -83,6 +83,20 @@ function Report({ data, pending, retry, view, setView, core, setCore, selected, 
   const { t, i18n } = useTranslation(['admin', 'activity'])
   const cursor = useChartDate(data.days)
   const [params, setParams] = useSearchParams()
+  // Keep the activity day when changing tabs, scope or report periods.
+  const recent = data.engagement?.broad.trend.slice(-30)
+  const activityCursor = useChartDate(30, recent?.findIndex(row => row.day === params.get('day')))
+  function openDay(day: string, scope: string) {
+    const index = recent?.findIndex(row => row.day === day) ?? -1
+    if (index < 0) return
+    activityCursor.setIndex(index)
+    const next = new URLSearchParams(params)
+    next.set('tab', 'activity')
+    next.set('scope', scope)
+    next.set('focus', 'dau')
+    next.set('day', day)
+    setParams(next, { replace: true })
+  }
   function pickChannel(channel: string) {
     const next = new URLSearchParams(params)
     if (channel) next.set('channel', channel)
@@ -126,10 +140,10 @@ function Report({ data, pending, retry, view, setView, core, setCore, selected, 
       </div>}
     {data.integrity && <p className="text-sm text-destructive" role="alert">{t('growth.invalid')}</p>}
     {view === 'summary' && <BusinessGrowth data={data} open={() => setView('growth')} />}
-    {view !== 'activity' && view !== 'growth' && <WeeklyReview data={data} full={view === 'weekly'} open={() => setView('weekly')} />}
+    {view !== 'activity' && view !== 'growth' && <WeeklyReview data={data} openDay={openDay} full={view === 'weekly'} open={() => setView('weekly')} />}
     <div hidden={view !== 'growth'}><BusinessGrowth data={data} sourceKey={params.get('channel') ?? ''} onSource={pickChannel} /></div>
     {view === 'growth' ? null : view === 'activity' ? <>
-      {data.engagement ? <BusinessEngagement data={data.engagement} core={core} setCore={setCore} /> :
+      {data.engagement ? <BusinessEngagement cursor={activityCursor} data={data.engagement} core={core} setCore={setCore} /> :
         <p className={panel} role="status">{t('engagement.unavailable')}</p>}
       {link('activity')}
     </> : view === 'weekly' ? link('activity') : <>
