@@ -1,6 +1,7 @@
 {
   "title": "Admin Dashboard",
   "tabs": {
+    "business": "Business dashboard",
     "overview": "Overview",
     "users": "Users",
     "activity": "Activity",
@@ -11,6 +12,28 @@
     "system": "System",
     "billing": "Billing",
     "audit": "Audit Log"
+  },
+  "business": {
+    "current": "Selected",
+    "previous": "Previous",
+    "scope": "Seoul time · Staff excluded · Select a metric to see daily values",
+    "table": "Daily values",
+    "forecast": "Next 7 days",
+    "perDay": "Learners per day",
+    "range": "Last {{weeks}} weeks · {{low}} to {{high}}",
+    "wait": "Needs two weeks with activity.",
+    "method": "Weighted average of the last 2–4 complete weeks, with weights 1, 2, … from oldest to newest. The range shows past extremes.",
+    "next": "What to check first",
+    "recover": "{{value}} subscriptions are past due. Check failure reasons by billing channel.",
+    "acquire": "Signups fell by {{value}}. Identify sources with fewer signups and test their landing pages.",
+    "activate": "{{value}} new users have yet to study. Offer a starter deck and compare first-study rates.",
+    "engage": "Learners fell by {{value}}. Check which study modes lost the most sessions.",
+    "return": "{{value}} accounts have been dormant for 30 days. Offer a short review on return and measure study restarts.",
+    "test": "{{value}} signups. Compare first-study rates by source to plan the next acquisition test.",
+    "cohort": "Each share uses all signups. Groups may overlap.",
+    "billingScope": "Current subscriptions and trailing 30-day payments · USD · Independent of period",
+    "privacy": "Export excludes individual account data.",
+    "export": "Export comparison JSON"
   },
   "overview": {
     "title": "Overview",

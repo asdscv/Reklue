@@ -1,6 +1,7 @@
 {
   "title": "Dasbor Admin",
   "tabs": {
+    "business": "Dasbor bisnis",
     "overview": "Ikhtisar",
     "users": "Pengguna",
     "activity": "Aktivitas",
@@ -11,6 +12,28 @@
     "system": "Sistem",
     "audit": "Audit Log",
     "billing": "Penagihan"
+  },
+  "business": {
+    "current": "Periode pilihan",
+    "previous": "Sebelumnya",
+    "scope": "Waktu Seoul · Tanpa staf · Pilih metrik untuk tren harian",
+    "table": "Data harian",
+    "forecast": "Proyeksi 7 hari",
+    "perDay": "Pelajar per hari",
+    "range": "{{weeks}} minggu terakhir · {{low}} hingga {{high}}",
+    "wait": "Perlu dua minggu dengan aktivitas.",
+    "method": "Rata-rata tertimbang 2–4 minggu penuh terakhir, bobot 1, 2, … dari terlama. Rentang menunjukkan nilai terendah dan tertinggi yang tercatat.",
+    "next": "Prioritas",
+    "recover": "{{value}} langganan menunggak. Periksa kegagalan per kanal pembayaran.",
+    "acquire": "Pendaftaran turun {{value}}. Cari sumber penurunan dan uji halaman masuknya.",
+    "activate": "{{value}} pengguna baru belum belajar. Tawarkan dek awal dan bandingkan tingkat belajar pertama.",
+    "engage": "Pelajar berkurang {{value}}. Periksa mode dengan penurunan sesi terbesar.",
+    "return": "{{value}} akun tidak aktif selama 30 hari. Tawarkan ulasan singkat saat kembali dan ukur yang belajar lagi.",
+    "test": "{{value}} pendaftaran. Bandingkan tingkat belajar pertama per sumber untuk uji berikutnya.",
+    "cohort": "Persentase dari semua pendaftar. Kelompok dapat tumpang tindih.",
+    "billingScope": "Langganan saat ini dan pembayaran 30 hari · USD · Terpisah dari periode",
+    "privacy": "Ekspor tanpa data akun individual.",
+    "export": "Ekspor JSON perbandingan"
   },
   "overview": {
     "title": "Ikhtisar",

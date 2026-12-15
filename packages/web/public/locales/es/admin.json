@@ -1,6 +1,7 @@
 {
   "title": "Panel de administración",
   "tabs": {
+    "business": "Panel de negocio",
     "overview": "Resumen",
     "users": "Usuarios",
     "activity": "Actividad",
@@ -11,6 +12,28 @@
     "system": "Sistema",
     "audit": "Audit Log",
     "billing": "Facturación"
+  },
+  "business": {
+    "current": "Período elegido",
+    "previous": "Anterior",
+    "scope": "Hora de Seúl · Sin personal interno · Elige una métrica para ver días",
+    "table": "Datos diarios",
+    "forecast": "Próximos 7 días",
+    "perDay": "Estudiantes por día",
+    "range": "Últimas {{weeks}} semanas · {{low}} a {{high}}",
+    "wait": "Se necesitan dos semanas con actividad.",
+    "method": "Media ponderada de las últimas 2 a 4 semanas completas con pesos 1, 2, … de la más antigua a la más reciente. El rango indica extremos observados.",
+    "next": "Prioridades",
+    "recover": "Hay {{value}} suscripciones en mora. Revisa los fallos por canal de pago.",
+    "acquire": "Los registros bajaron en {{value}}. Identifica las fuentes que cayeron y prueba sus páginas de entrada.",
+    "activate": "Aún no han estudiado {{value}} usuarios nuevos. Ofrece un mazo inicial y compara la tasa de primer estudio.",
+    "engage": "Hay {{value}} estudiantes menos. Revisa qué modos perdieron más sesiones.",
+    "return": "Hay {{value}} cuentas inactivas desde hace 30 días. Ofrece un repaso breve al volver y mide los reinicios.",
+    "test": "{{value}} registros. Compara el primer estudio por fuente para elegir la próxima prueba.",
+    "cohort": "Los grupos pueden coincidir. Cada porcentaje usa todos los registros.",
+    "billingScope": "Suscripciones actuales y pagos de 30 días · USD · Independiente del período",
+    "privacy": "La exportación excluye datos individuales.",
+    "export": "Exportar JSON comparativo"
   },
   "overview": {
     "title": "Resumen",

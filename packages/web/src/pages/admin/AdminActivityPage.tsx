@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { businessPeriods, type WindowDays } from '../../lib/business-summary'
 import { useTranslation } from 'react-i18next'
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AdminStatCard } from '../../components/admin/AdminStatCard'
@@ -32,9 +34,17 @@ function initialFilters(): ActivityFilters {
 }
 
 export function AdminActivityPage() {
+  const [params] = useSearchParams()
+  const requested = Number(params.get('closedDays'))
+  const closed = requested === 7 || requested === 30 || requested === 90 ? requested : null
+  return <ActivityView key={closed ?? 'live'} closed={closed} />
+}
+
+function ActivityView({ closed }: { closed: WindowDays | null }) {
   const { t, i18n } = useTranslation('activity')
-  const [filters, setFilters] = useState(initialFilters)
-  const [range, setRange] = useState(30)
+  const [filters, setFilters] = useState(() => closed
+    ? { ...businessPeriods(closed, new Date()).current, limit: PAGE } : initialFilters())
+  const [range, setRange] = useState<WindowDays>(closed ?? 30)
   const [searchInput, setSearchInput] = useState('')
   const [report, setReport] = useState<ActivityReport | null>(null)
   const [loading, setLoading] = useState(true)
@@ -83,11 +93,19 @@ export function AdminActivityPage() {
       <div>
         <h2 className="text-xl font-semibold text-foreground">{t('title')}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
+        {closed && <p className="text-xs text-muted-foreground">
+          {date(filters.start)} – {date(new Date(Date.parse(filters.end) - 1).toISOString())} · KST
+        </p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {[7, 30, 90].map(days => <button key={days} type="button"
+        {([7, 30, 90] as const).map(days => <button key={days} type="button"
           className={`${button} ${range === days ? 'border-brand text-brand' : ''}`}
-          onClick={() => { setRange(days); update(lastDays(days)) }}>{t('days', { count: days })}</button>)}
+          onClick={() => {
+            setRange(days)
+            if (!closed) return update(lastDays(days))
+            const { start, end } = businessPeriods(days, new Date()).current
+            update({ start, end })
+          }}>{t('days', { count: days })}</button>)}
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <input type="checkbox" checked={filters.include_internal} onChange={e => update({ include_internal: e.target.checked })} />
           {t('includeInternal')}

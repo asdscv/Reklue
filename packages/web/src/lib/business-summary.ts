@@ -1,0 +1,86 @@
+import type { AdminBillingOverview } from '../stores/admin-store'
+import type { ActivityFilters, ActivityReport } from './activity-analytics'
+
+type Period = Pick<ActivityReport, 'summary' | 'daily' | 'funnel'>
+export type WindowDays = 7 | 30 | 90
+type DailyMetric = 'signups' | 'active_users' | 'learners'
+type Finance = Pick<AdminBillingOverview, 'active_subscriptions' | 'canceling' | 'past_due' | 'mrr_micro_usd' | 'paid_revenue_30d_micro' | 'refunds_30d'>
+const day = 86_400_000
+
+// Each boundary is midnight in Seoul. The RPC's end is exclusive.
+export function businessPeriods(days: WindowDays, now: Date) {
+  const midnight = Math.floor((now.getTime() + 9 * 3600_000) / day) * day
+  const date = (n: number) => new Date(midnight + n * day).toISOString().slice(0, 10)
+  const filters = (offset: number): ActivityFilters => ({
+    start: date(offset - days) + 'T00:00:00+09:00',
+    end: date(offset) + 'T00:00:00+09:00',
+    timezone: 'Asia/Seoul', feature: 'all', sort: 'last_active', include_internal: false,
+    search: '', offset: 0, limit: 1,
+  })
+  return { days, asOf: now.toISOString(), start: date(-days), end: date(-1), priorStart: date(-2 * days),
+    priorEnd: date(-days - 1), futureStart: date(0), futureEnd: date(6),
+    current: filters(0), previous: filters(-days) }
+}
+
+function aligned(data: Period | null, days: number, start: string) {
+  return data?.daily.length === days && data.daily.every((row, i) =>
+    row.date === new Date(Date.parse(start) + i * day).toISOString().slice(0, 10)) ? data : null
+}
+
+// Compare complete weeks. The min/max are historical observations, not
+// confidence bounds. A daily person count must not become a weekly distinct.
+export function outlook(values: (number | null)[], dailyAverage: boolean) {
+  const weeks: number[] = []
+  for (let i = values.length; i >= 7 && weeks.length < 4; i -= 7) {
+    const week = values.slice(i - 7, i)
+    if (!week.every((v): v is number => v != null && Number.isFinite(v))) break
+    weeks.unshift(week.reduce((sum, n) => sum + n, 0) / (dailyAverage ? 7 : 1))
+  }
+  if (weeks.filter(n => n > 0).length < 2) return null
+  const weight = weeks.length * (weeks.length + 1) / 2
+  const estimate = weeks.reduce((sum, n, i) => sum + n * (i + 1), 0) / weight
+  return { weeks, estimate: dailyAverage ? estimate : Math.round(estimate), low: Math.min(...weeks), high: Math.max(...weeks) }
+}
+
+export function summarize(periods: ReturnType<typeof businessPeriods>, recent: Period | null,
+  priorPeriod: Period | null, billing: Finance | null) {
+  const { days, start, end, priorStart, priorEnd, asOf, futureStart, futureEnd } = periods
+  const current = aligned(recent, days, start)
+  const previous = aligned(priorPeriod, days, priorStart)
+  const metric = (key: DailyMetric) => {
+    const series = (report: Period | null) => Array.from({ length: days }, (_, i) => report?.daily[i][key] ?? null)
+    return { key, current: current?.summary[key] ?? null, previous: previous?.summary[key] ?? null,
+      series: series(current), prior: series(previous) }
+  }
+  // Explicit aggregate allowlist. Never serialize profiles, sources or user timelines.
+  const funnel = current?.funnel
+  return {
+    version: 1, product: 'reklue', days, start, end, priorStart, priorEnd, asOf, futureStart, futureEnd,
+    metrics: [metric('signups'), metric('active_users'), metric('learners')],
+    activation: funnel?.first_learning ?? null,
+    returning: funnel?.returned_later ?? null, paid: funnel?.paid ?? null,
+    dormant: current?.summary.dormant_30d ?? null,
+    total: current?.summary.total_users ?? null,
+    finance: billing && {
+      active: billing.active_subscriptions, canceling: billing.canceling, pastDue: billing.past_due,
+      mrr: billing.mrr_micro_usd / 1e6, paid30: billing.paid_revenue_30d_micro / 1e6, refunds: billing.refunds_30d,
+    },
+  }
+}
+
+export type BusinessSummary = ReturnType<typeof summarize>
+
+export function nextSteps(data: BusinessSummary) {
+  const [signups, , learners] = data.metrics
+  const steps: { key: 'recover' | 'acquire' | 'activate' | 'engage' | 'return' | 'test'; count: number }[] = []
+  if (data.finance?.pastDue) steps.push({ key: 'recover', count: data.finance.pastDue })
+  if (signups.current != null && signups.previous != null && signups.previous > signups.current)
+    steps.push({ key: 'acquire', count: signups.previous - signups.current })
+  if (data.activation != null && signups.current != null && signups.current > data.activation)
+    steps.push({ key: 'activate', count: signups.current - data.activation })
+  if (learners.current != null && learners.previous != null && learners.previous > learners.current)
+    steps.push({ key: 'engage', count: learners.previous - learners.current })
+  if (data.dormant) steps.push({ key: 'return', count: data.dormant })
+  if (!steps.length && signups.current != null) steps.push({ key: 'test', count: signups.current })
+  return steps.slice(0, 3)
+}

@@ -1,6 +1,7 @@
 {
   "title": "Bảng quản trị",
   "tabs": {
+    "business": "Bảng kinh doanh",
     "overview": "Tổng quan",
     "users": "Người dùng",
     "activity": "Hoạt động",
@@ -11,6 +12,28 @@
     "system": "Hệ thống",
     "audit": "Audit Log",
     "billing": "Thanh toán"
+  },
+  "business": {
+    "current": "Kỳ đã chọn",
+    "previous": "Kỳ trước",
+    "scope": "Giờ Seoul · Loại trừ nội bộ · Chọn chỉ số để xem theo ngày",
+    "table": "Số liệu hằng ngày",
+    "forecast": "Dự báo 7 ngày tới",
+    "perDay": "Người học mỗi ngày",
+    "range": "{{weeks}} tuần qua · {{low}} đến {{high}}",
+    "wait": "Cần hai tuần có hoạt động.",
+    "method": "Trung bình có trọng số của 2–4 tuần trọn vẹn gần nhất, trọng số 1, 2, … từ cũ đến mới. Khoảng là mức thấp và cao đã ghi nhận.",
+    "next": "Ưu tiên kiểm tra",
+    "recover": "{{value}} gói quá hạn. Kiểm tra lỗi theo kênh thanh toán.",
+    "acquire": "Đăng ký giảm {{value}}. Tìm nguồn giảm và thử nghiệm trang đích.",
+    "activate": "{{value}} người mới chưa học. Gợi ý bộ thẻ mẫu và so sánh tỷ lệ học lần đầu.",
+    "engage": "Giảm {{value}} người học. Kiểm tra chế độ mất nhiều phiên học nhất.",
+    "return": "{{value}} tài khoản đã nghỉ 30 ngày. Gợi ý ôn nhanh khi quay lại và đo tỷ lệ học tiếp.",
+    "test": "{{value}} lượt đăng ký. So sánh tỷ lệ học lần đầu theo nguồn để chọn thử nghiệm.",
+    "cohort": "Các tỷ lệ tính trên toàn bộ đăng ký và có thể trùng nhau.",
+    "billingScope": "Gói hiện tại và thanh toán 30 ngày · USD · Không đổi theo kỳ",
+    "privacy": "Không xuất dữ liệu cá nhân.",
+    "export": "Xuất JSON so sánh"
   },
   "overview": {
     "title": "Tổng quan",
