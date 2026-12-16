@@ -1,5 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { ActivityIndicator, AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
+import { TrialSwipe } from '../components/TrialSwipe'
 import { Feather } from '@expo/vector-icons'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -15,7 +17,7 @@ import { Button, Screen } from '../components/ui'
 import { GuestArt, GuestBar, GuestOption, focus } from '../components/GuestStart'
 import { SUPPORTED_LANGS } from '@reklue/shared/lib/deck-audience'
 import { useGuestPackFlow } from '@reklue/shared/stores/use-starter-packs'
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated'
+import Animated, { FadeInDown, ReduceMotion, runOnJS } from 'react-native-reanimated'
 import type { RootStackParamList } from '../navigation/types'
 import { GuestSelection } from '../navigation/guest-selection'
 import { useTheme } from '../theme'
@@ -192,7 +194,11 @@ export function GuestStudyScreen({ route }: NativeStackScreenProps<RootStackPara
     return () => { active = false }
   }, [pack.id, attempt])
 
-  if (rows && rows.length >= 3) return <TrialCards rows={rows} pack={pack} />
+  if (rows && rows.length >= 3) return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <TrialCards rows={rows} pack={pack} />
+    </GestureHandlerRootView>
+  )
   return (
     <Screen scroll padding={false} contentContainerStyle={focus.page}>
       <GuestBar />
@@ -217,6 +223,11 @@ function TrialCards({ rows, pack }: { rows: TrialRow[]; pack: StarterPack }) {
   if (blocked || done) return <StudyEnd pack={pack} score={done ? copy.doneTitle(round.known, total) : undefined}
     extra={remaining ? round.start : undefined} />
   if (!card) return <ActivityIndicator color={colors.primary} />
+  // A Pressable spanning the full screen can fire even after a long drag inside its bounds.
+  const reveal = round.reveal
+  const tap = Gesture.Tap().maxDistance(10).onEnd((_event, success) => {
+    if (success) runOnJS(reveal)()
+  })
   return (
     <Screen scroll testID="guest-study" padding={false} contentContainerStyle={focus.page}>
       <GuestBar>
@@ -225,29 +236,28 @@ function TrialCards({ rows, pack }: { rows: TrialRow[]; pack: StarterPack }) {
         </View>
         <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>{card.retry ? t('status.review') + ' ' : ''}{copy.progress(step, steps)}</Text>
       </GuestBar>
-      <Pressable accessibilityRole="button" testID="guest-card" onPress={() => void round.reveal()} disabled={revealed} style={focus.center}>
-        <Animated.View key={round.index} entering={enter} style={{ width: '100%' }}>
+      {revealed ? (
+        <TrialSwipe key={round.index} copy={copy} onAnswer={round.answer}>
           <Text style={[styles.term, { color: colors.text }]}>{card.term}</Text>
-          {revealed && <Animated.View entering={enter} accessibilityLiveRegion="polite">
+          <Animated.View entering={enter} accessibilityLiveRegion="polite">
             <Text style={[styles.meaning, { color: colors.primary }]}>{card.meaning}</Text>
             {!!card.example && <Text style={[styles.example, { color: colors.textSecondary }]}>{card.example}</Text>}
             {!!card.exampleNote && <Text style={[focus.note, { color: colors.textSecondary, marginTop: 6 }]}>{card.exampleNote}</Text>}
-          </Animated.View>}
-        </Animated.View>
-      </Pressable>
-      <View style={styles.actions}>
-        <Text style={{ color: colors.textSecondary, textAlign: 'center', paddingBottom: 8 }}>
-          {revealed ? t(card.retry ? 'starterPacks.guest.recallAgain' : 'cardGuide.compare') : t('cardGuide.recall')}
-        </Text>
-        {revealed ? (
-          <View style={styles.rating}>
-            <Button style={styles.half} textStyle={focus.buttonLabel} fullWidth={false} variant="secondary" testID="guest-unknown"
-              icon={<Feather name="rotate-ccw" size={16} color={colors.text} />} title={copy.unknown} onPress={() => round.answer(false)} />
-            <Button style={styles.half} textStyle={focus.buttonLabel} fullWidth={false} testID="guest-known"
-              icon={<Feather name="check" size={18} color={colors.primaryText} />} title={copy.known} onPress={() => round.answer(true)} />
+          </Animated.View>
+        </TrialSwipe>
+      ) : (
+        <>
+          <GestureDetector gesture={tap}>
+            <View testID="guest-card" style={focus.center}>
+              <Animated.Text entering={enter} style={[styles.term, { color: colors.text }]}>{card.term}</Animated.Text>
+            </View>
+          </GestureDetector>
+          <View style={styles.actions}>
+            <Text style={{ color: colors.textSecondary, textAlign: 'center', paddingBottom: 8 }}>{t('cardGuide.recall')}</Text>
+            <Button style={focus.button} textStyle={focus.buttonLabel} title={copy.reveal} testID="guest-reveal" onPress={() => void round.reveal()} />
           </View>
-        ) : <Button style={focus.button} textStyle={focus.buttonLabel} title={copy.reveal} testID="guest-reveal" onPress={() => void round.reveal()} />}
-      </View>
+        </>
+      )}
     </Screen>
   )
 }
@@ -266,6 +276,4 @@ const styles = StyleSheet.create({
   term: { fontSize: 40, fontWeight: '800', letterSpacing: -0.9, textAlign: 'center' },
   meaning: { fontSize: 26, fontWeight: '700', marginTop: 18, textAlign: 'center' },
   example: { fontSize: 18, marginTop: 28, textAlign: 'center' },
-  rating: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1, paddingHorizontal: 8, minHeight: 58, borderRadius: 18 },
 })

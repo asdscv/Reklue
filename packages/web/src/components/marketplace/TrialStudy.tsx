@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Brain, Check, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useCardGuide } from '@reklue/shared/hooks/useCardGuide'
+import { TrialPrompt, TrialSwipe } from '../study/TrialSwipe'
 import { CardGuide, GuideToggle } from '../study/CardGuide'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
 import { TRIAL_SIZE, trialCopy, type TrialRow } from '@reklue/shared/lib/trial-study'
@@ -87,6 +88,21 @@ function TrialSession({
     ? t('status.review', { lng: lang }) + ' ' + copy.progress(index - total + 1, queue.length - total)
     : copy.progress(Math.min(index + 1, total), total)
 
+  const swipe = !signedIn && revealed
+  const faceStyle = "w-full min-h-48 rounded-2xl bg-muted flex flex-col items-center justify-center gap-3 p-6 text-center"
+  const face = card && (
+    <>
+      <span className="text-3xl sm:text-4xl font-extrabold text-foreground max-w-full [overflow-wrap:anywhere]" lang={termLang}>{card.term}</span>
+      {revealed && (
+        <span className="max-w-full space-y-1 [overflow-wrap:anywhere]">
+          <span className="block text-xl font-semibold text-brand">{card.meaning}</span>
+          {card.example && <span className="block text-sm text-muted-foreground" lang={termLang}>{card.example}</span>}
+          {card.exampleNote && <span className="block text-xs text-muted-foreground">{card.exampleNote}</span>}
+        </span>
+      )}
+    </>
+  )
+
   return (
     <section ref={rootRef} className="mb-8 rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-sm scroll-mt-20" lang={lang} data-testid="trial-study" aria-live="polite">
       <div className="flex items-center justify-between gap-3 mb-4">
@@ -94,30 +110,21 @@ function TrialSession({
           <div className="h-full bg-brand transition-all" style={{ width: `${Math.min(100, (index / total) * 100)}%` }} />
         </div>
         <span className="text-sm tabular-nums text-muted-foreground">{progress}</span>
-        {card && <GuideToggle guide={guide} lang={lang} />}
+        {card && !swipe && <GuideToggle guide={guide} lang={lang} />}
         <button type="button" onClick={close} aria-label={copy.close} className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent border-none bg-transparent cursor-pointer">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
       {!signedIn && !done && <p className="mb-3 text-sm text-muted-foreground" data-testid="daily-remaining">{daily}</p>}
-      {card && (
+      {card && swipe && (
+        <TrialSwipe key={index} lang={lang} onAnswer={answer}>
+          <div className={faceStyle}>{face}</div>
+        </TrialSwipe>
+      )}
+      {card && !swipe && (
         <div>
-          <button
-            type="button"
-            onClick={() => void reveal()}
-            className="w-full min-h-48 rounded-2xl bg-muted flex flex-col items-center justify-center gap-3 p-6 text-center border-none cursor-pointer"
-            data-testid="trial-card"
-          >
-            <span className="text-3xl sm:text-4xl font-extrabold text-foreground max-w-full [overflow-wrap:anywhere]" lang={termLang}>{card.term}</span>
-            {revealed ? (
-              <span className="max-w-full space-y-1 [overflow-wrap:anywhere]">
-                <span className="block text-xl font-semibold text-brand">{card.meaning}</span>
-                {card.example && <span className="block text-sm text-muted-foreground" lang={termLang}>{card.example}</span>}
-                {card.exampleNote && <span className="block text-xs text-muted-foreground">{card.exampleNote}</span>}
-              </span>
-            ) : null}
-          </button>
+          <TrialPrompt className={faceStyle + ' cursor-pointer select-none'} reveal={reveal}>{face}</TrialPrompt>
           <div className="mt-4">
             <CardGuide guide={guide} revealed={revealed} detail="trial" lang={lang} />
           </div>
