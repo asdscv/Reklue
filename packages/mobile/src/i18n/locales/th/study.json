@@ -88,6 +88,15 @@
     "noActiveSession": "ไม่มีเซสชันการเรียนที่ใช้งานอยู่",
     "backToSetup": "กลับไปยังการตั้งค่าการเรียน"
   },
+  "interval": {
+    "lessThanTenMin": "< 10 นาที",
+    "minutes": "{{count, number}} นาที",
+    "hours": "{{count, number}} ชม.",
+    "oneDay": "1 วัน",
+    "days": "{{count, number}} วัน",
+    "months": "{{count, number}} เดือน",
+    "years": "{{count, number}} ปี"
+  },
   "srsRating": {
     "again": "อีกครั้ง",
     "hard": "ยาก",

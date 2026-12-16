@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Menu, X } from 'lucide-react'
+import { STARTER_PACKS_PATH } from '../../lib/starter-paths'
 import { useAuthStore } from '../../stores/auth-store'
 
 interface ContentNavProps {
@@ -11,6 +12,8 @@ interface ContentNavProps {
 
 export function ContentNav({ backTo, backLabel }: ContentNavProps) {
   const { t } = useTranslation('landing')
+  const { pathname } = useLocation()
+  const inStarter = pathname === STARTER_PACKS_PATH || pathname.startsWith(STARTER_PACKS_PATH + '/')
   const { user } = useAuthStore()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -50,12 +53,12 @@ export function ContentNav({ backTo, backLabel }: ContentNavProps) {
               >
                 {t('nav.login')}
               </Link>
-              <Link
-                to="/auth/login"
+              {!inStarter && <Link
+                to={STARTER_PACKS_PATH}
                 className="px-4 py-2 bg-brand text-brand-foreground text-sm font-semibold rounded-lg hover:bg-brand-hover transition no-underline"
               >
                 {t('hero.cta.start', 'Get Started')}
-              </Link>
+              </Link>}
             </>
           )}
         </div>
@@ -91,13 +94,13 @@ export function ContentNav({ backTo, backLabel }: ContentNavProps) {
                 >
                   {t('nav.login')}
                 </Link>
-                <Link
-                  to="/auth/login"
+                {!inStarter && <Link
+                  to={STARTER_PACKS_PATH}
                   onClick={() => setMenuOpen(false)}
                   className="mx-3 mt-1 px-4 py-2.5 bg-brand text-brand-foreground text-sm font-semibold rounded-lg hover:bg-brand-hover transition no-underline text-center"
                 >
                   {t('hero.cta.start', 'Get Started')}
-                </Link>
+                </Link>}
               </>
             )}
           </nav>

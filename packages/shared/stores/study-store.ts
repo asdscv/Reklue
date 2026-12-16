@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
 import { modeFeedsSrsSchedule } from '../lib/study-mode-scheduling'
-import { calculateSRS, getSrsDayStart, type SrsRating } from '../lib/srs'
+import { calculateSRS, type SrsRating } from '../lib/srs'
 import { buildSequentialQueue, buildSequentialReviewQueue, computeSequentialPosition, computeSequentialReviewPositions } from '../lib/study-session-utils'
 import { SrsQueueManager, type QueueCard, type SrsQueueSnapshot } from '../lib/study-queue'
 import { CrammingQueueManager, filterCardsForCramming, type CrammingFilter, type CrammingRating, type CrammingQueueSnapshot } from '../lib/cramming-queue'
@@ -12,6 +12,8 @@ import { fetchAllRows, fetchRowsByIds } from '../lib/fetch-all-rows'
 import { newPersistenceId } from '../lib/persistence-id'
 import { normalizeRatingForMode, normalizeStudyConfig } from '../lib/study-validation'
 import { useCardStore } from './card-store'
+import { useDeckStore } from './deck-store'
+import { remainingNewCards } from './new-card-budget'
 import type { Card, CardTemplate, StudyMode, DeckStudyState, SrsSettings } from '../types/database'
 
 type Phase = 'idle' | 'loading' | 'studying' | 'completed'
@@ -465,36 +467,8 @@ export const useStudyStore = create<StudyState>((set, get) => ({
           break
         }
 
-        // Fetch user's daily_new_limit from profile
-        let newCardLimit = config.batchSize
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('daily_new_limit')
-          .eq('id', user.id)
-          .single()
-        const dnl = (profile as { daily_new_limit: number } | null)?.daily_new_limit
-        if (typeof dnl === 'number' && dnl >= 0) {
-          newCardLimit = dnl  // honor an explicit 0 (= "no new cards today") — S-N1
-        }
-
-        // Count new cards already studied today (across all sessions)
-        // Uses SRS day boundary (4AM) instead of midnight for consistency
-        // prev_srs_status is derived server-side by apply_study_rating from previous_srs
-        const todayStart = getSrsDayStart()
-        const { count: todayNewCount } = await supabase
-          .from('study_logs')
-          .select('*', { count: 'exact', head: true })
-          .eq('deck_id', config.deckId)
-          .eq('user_id', user.id)
-          .eq('study_mode', 'srs')
-          .eq('prev_srs_status', 'new')
-          .gte('studied_at', todayStart.toISOString())
-
-        // Remaining new cards for today
-        const remainingNewToday = Math.min(
-          config.maxCards ?? Infinity,
-          Math.max(0, newCardLimit - (todayNewCount ?? 0)),
-        )
+        const { remaining } = await remainingNewCards(user.id, config.deckId, config.batchSize)
+        const remainingNewToday = Math.min(config.maxCards ?? Infinity, remaining)
 
         if (mergedAll) {
           // Non-owned deck: partition the VIEWER's merged progress (S-M1). Due
@@ -1123,6 +1097,8 @@ export const useStudyStore = create<StudyState>((set, get) => ({
       // Drain queued rating writes first: finalize_study_session aggregates the events
       // the server already has, and it closes the session against later applies.
       await get().persistenceChain
+      // Refresh due counts and last_studied when the dashboard regains focus.
+      useDeckStore.getState().invalidate('stats')
 
       // An undo can settle while this finalize waits its turn in the chain, so the
       // cursor inputs are re-read: the entry-time snapshot would push the cursor past

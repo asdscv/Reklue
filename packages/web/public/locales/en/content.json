@@ -23,6 +23,12 @@
     "listDescription": "Discover science-backed learning strategies and spaced repetition tips.",
     "breadcrumbInsights": "Learning Insights"
   },
+  "quickCheck": {
+    "blank": "Which word fits the blank?",
+    "question": "Which heading matches this description?",
+    "right": "You got it!",
+    "answer": "The answer is “{{answer}}”."
+  },
   "appCta": {
     "answer": {
       "title": "Read it once, and it fades",

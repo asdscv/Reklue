@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { STARTER_ROUND_SIZE, starterPackLanguages, starterPackTitle, type StarterPack } from '@reklue/shared/lib/starter-decks'
-import { fetchStarterPack, startStarterPack } from '@reklue/shared/stores/starter-decks'
+import { fetchStarterPack } from '@reklue/shared/stores/starter-decks'
 import { ContentNav } from '../components/content/ContentNav'
 import { SEOHead } from '../components/content/SEOHead'
 import { TrialStudy, type TrialRow } from '../components/marketplace/TrialStudy'
 import { StarterPackPicker } from '../components/onboarding/StarterPackPicker'
 import { useAuthStore } from '../stores/auth-store'
-import { useOnboardingStore } from '../stores/onboarding-store'
-import { useTrackEvent } from '../hooks/useTrackEvent'
+import { useStarterLaunch } from '../hooks/useStarterLaunch'
 import { supabase } from '../lib/supabase'
-import { isStarterPackId, starterPackPath, starterStudyPath, STARTER_PACKS_PATH } from '../lib/starter-paths'
+import { isStarterPackId, starterPackPath, STARTER_PACKS_PATH } from '../lib/starter-paths'
 import type { PublicListingPreview } from '../types/database'
 
 function starterTrialRows(preview: PublicListingPreview): TrialRow[] {
@@ -30,14 +29,10 @@ function starterTrialRows(preview: PublicListingPreview): TrialRow[] {
 
 function PackSession({ listingId }: { listingId: string }) {
   const { t, i18n } = useTranslation('common')
-  const userId = useAuthStore((s) => s.user?.id ?? null)
-  const navigate = useNavigate()
-  const trackEvent = useTrackEvent()
+  const { userId, start, busyId, failed } = useStarterLaunch()
   const [result, setResult] = useState<{ pack: StarterPack | null; rows: TrialRow[] } | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -55,30 +50,6 @@ function PackSession({ listingId }: { listingId: string }) {
     void load().catch(() => { if (active) setLoadFailed(true) })
     return () => { active = false }
   }, [attempt, listingId, userId])
-
-  const start = async (pack: StarterPack) => {
-    if (!userId || busy) return
-    setBusy(true)
-    setFailed(false)
-    try {
-      const acquired = await startStarterPack(userId, pack)
-      if (!acquired) {
-        setFailed(true)
-        return
-      }
-      trackEvent({ category: 'trial', action: 'starter_account_start', label: pack.id })
-      const onboarding = useOnboardingStore.getState()
-      if (!onboarding.hydrated || !onboarding.isCompleted) {
-        await onboarding.completeStep('quick_start')
-        await onboarding.skip()
-      }
-      navigate(starterStudyPath(acquired.deckId), { replace: true })
-    } catch {
-      setFailed(true)
-    } finally {
-      setBusy(false)
-    }
-  }
 
   if (loadFailed) return (
     <div role="alert">
@@ -106,10 +77,10 @@ function PackSession({ listingId }: { listingId: string }) {
       </div>
       {userId ? (
         <>
-          <button type="button" disabled={busy} onClick={() => void start(pack)}
+          <button type="button" disabled={!!busyId} onClick={() => void start(pack)}
             data-testid="start-account-pack"
             className="flex min-h-12 items-center gap-2 rounded-xl bg-brand px-5 font-semibold text-brand-foreground disabled:opacity-60">
-            {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : null}
+            {busyId ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : null}
             {t('starterPacks.tryCount', { count: Math.min(pack.card_count, STARTER_ROUND_SIZE) })}
           </button>
           {failed && <p role="alert" className="text-destructive">{t('onboarding.quickStart.failed')}</p>}
@@ -123,10 +94,18 @@ function PackSession({ listingId }: { listingId: string }) {
   )
 }
 
+function StartPicker() {
+  const { t } = useTranslation('common')
+  const { userId, start, busyId, failed } = useStarterLaunch()
+  return <>
+    <StarterPackPicker userId={userId} busyId={busyId} onPick={start} />
+    {failed && <p role="alert" className="text-sm text-destructive">{t('onboarding.quickStart.failed')}</p>}
+  </>
+}
+
 export function StarterPacksPage() {
   const { t } = useTranslation('common')
   const userId = useAuthStore((s) => s.user?.id ?? null)
-  const navigate = useNavigate()
   const { listingId } = useParams<{ listingId?: string }>()
 
   return (
@@ -141,7 +120,7 @@ export function StarterPacksPage() {
               <h1 className="text-3xl font-bold text-foreground">{t('starterPacks.title')}</h1>
               <p className="mt-2 text-muted-foreground">{t('starterPacks.description')}</p>
             </div>
-            <StarterPackPicker userId={userId} onPick={(pack) => navigate(starterPackPath(pack.id))} />
+            <StartPicker key={userId} />
             {!userId && <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand" to="/auth/login">
               {t('starterPacks.signIn')}<ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>}

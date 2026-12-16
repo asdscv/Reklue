@@ -89,9 +89,36 @@
     "confirm": "確認"
   },
   "guideHelp": "ヘルプ",
+  "cardGuide": {
+    "help": "学習方法",
+    "recall": "まず答えを思い出してみましょう",
+    "hint": "わからなければ、すぐに答えを見ても大丈夫です。",
+    "compare": "答えを見ずに思い出せましたか？",
+    "simple": "迷ったら「もう一度」を選びましょう。",
+    "detailed": "思い出しやすさを選ぶと、次の復習時期が決まります。",
+    "swipe": "迷ったら左、思い出せたら右にスワイプ。",
+    "trial": "わからなかった単語は最後にもう一度出ます。",
+    "firstDone": "1枚目が完了！次もやってみましょう。",
+    "question": "問題",
+    "answer": "答え",
+    "next": "{{time}}後"
+  },
+  "quickRound": {
+    "review": "復習から始める",
+    "start": "新しいカードを学ぶ",
+    "choose": "デッキや学習方法を選ぶ",
+    "reveal": "答えを見る",
+    "again": "もう一度",
+    "good": "覚えている",
+    "four": "4段階で評価",
+    "two": "2段階で評価",
+    "home": "ホームに戻る"
+  },
   "starterPacks": {
     "title": "入門パック",
-    "description": "解説を読む言語と学びたい言語を選んで、最初のカードから始めましょう。",
+    "description": "おすすめの単語パックですぐに始められます。",
+    "change": "言語やパックを変更",
+    "pair": "{{learning}}を学習 · {{explanation}}で解説",
     "explanation": "解説の言語",
     "learning": "学ぶ言語",
     "tryCount": "カード{{count, number}}枚を学ぶ",

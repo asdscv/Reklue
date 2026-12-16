@@ -23,6 +23,12 @@
     "listDescription": "과학적으로 검증된 학습 전략과 간격 반복 팁을 알아보세요.",
     "breadcrumbInsights": "학습 인사이트"
   },
+  "quickCheck": {
+    "blank": "빈칸에 들어갈 말은 무엇일까요?",
+    "question": "이 설명에 어울리는 제목은 무엇일까요?",
+    "right": "맞았어요!",
+    "answer": "정답은 ‘{{answer}}’입니다."
+  },
   "appCta": {
     "answer": {
       "title": "한 번 읽은 건 금방 흐려집니다",

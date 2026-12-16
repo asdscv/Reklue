@@ -8,6 +8,7 @@ import { useStudy } from '../hooks/useStudy'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '../theme'
 import { haptics } from '../utils/haptics'
+import { isQuickRound } from '@reklue/shared/lib/quick-round'
 import { ratingColors } from '@reklue/shared/design-tokens/colors'
 import type { StudyStackParamList } from '../navigation/types'
 
@@ -58,6 +59,7 @@ export function StudySummaryScreen() {
    * menu they never asked for, with the plan they were working through still open one tab away.
    */
   const fromGoalId = config?.fromGoalId
+  const quick = isQuickRound(config)
 
   const handleStudyAgain = () => {
     reset()
@@ -69,6 +71,10 @@ export function StudySummaryScreen() {
     // Leave the Study stack where an ordinary session would leave it, so returning to the tab
     // later does not land back on a finished summary...
     navigation.popToTop()
+    if (quick) {
+      navigation.getParent()?.navigate('HomeTab', { screen: 'Dashboard' })
+      return
+    }
     if (!fromGoalId) return
     // ...then cross back to the plan. Same shape LearningTodayScreen uses to reach this stack:
     // the tabs are siblings under the drawer, not parent and child.
@@ -85,7 +91,9 @@ export function StudySummaryScreen() {
       : ['unknown', 'known'] as const
 
   const ratingLabels: Record<string, string> = {
-    again: th('ratings.again'), hard: th('ratings.hard'), good: th('ratings.good'), easy: th('ratings.easy'),
+    again: quick ? t('common:quickRound.again') : th('ratings.again'),
+    good: quick ? t('common:quickRound.good') : th('ratings.good'),
+    hard: th('ratings.hard'), easy: th('ratings.easy'),
     missed: th('ratings.missed'), got_it: th('ratings.got_it'), unknown: th('ratings.unknown'), known: th('ratings.known'),
   }
 
@@ -147,13 +155,13 @@ export function StudySummaryScreen() {
         <View style={styles.actions}>
           <Button
             testID="summary-back-to-deck"
-            title={fromGoalId ? t('summary.backToPlan') : t('summary.backToDeck')}
-            variant={fromGoalId ? 'primary' : 'outline'}
+            title={quick ? t('common:quickRound.home') : fromGoalId ? t('summary.backToPlan') : t('summary.backToDeck')}
+            variant={fromGoalId || quick ? 'primary' : 'outline'}
             onPress={handleBackToDeck}
           />
           {/* 다시 학습 restarts the DECK, not the plan cards — offering it after a plan session
               would send the learner somewhere they did not come from. Web hides it too. */}
-          {!fromGoalId && (
+          {!fromGoalId && !quick && (
             <Button
               testID="summary-study-again"
               title={isCramming ? t('summary.crammingAgain') : t('summary.studyAgain')}

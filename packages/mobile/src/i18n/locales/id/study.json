@@ -88,6 +88,15 @@
     "noActiveSession": "Tidak ada sesi belajar yang aktif",
     "backToSetup": "Kembali ke pengaturan belajar"
   },
+  "interval": {
+    "lessThanTenMin": "< 10mnt",
+    "minutes": "{{count, number}}mnt",
+    "hours": "{{count, number}}j",
+    "oneDay": "1hr",
+    "days": "{{count, number}}hr",
+    "months": "{{count, number}}bl",
+    "years": "{{count, number}}th"
+  },
   "srsRating": {
     "again": "Ulangi",
     "hard": "Sulit",

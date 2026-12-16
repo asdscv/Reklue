@@ -13,11 +13,7 @@ import {
 import { supabase } from '../../lib/supabase'
 import { useOnboardingStore } from '../../stores/onboarding-store'
 import { useTemplateStore } from '../../stores/template-store'
-import { startStarterPack } from '@reklue/shared/stores/starter-decks'
-import type { StarterPack } from '@reklue/shared/lib/starter-decks'
-import { useAuthStore } from '../../stores/auth-store'
-import { useTrackEvent } from '../../hooks/useTrackEvent'
-import { starterStudyPath } from '../../lib/starter-paths'
+import { useStarterLaunch } from '../../hooks/useStarterLaunch'
 import { StarterPackPicker } from './StarterPackPicker'
 import { getSampleDeck, getSampleCards } from '../../lib/onboarding-samples'
 
@@ -75,31 +71,9 @@ export function WelcomeStep({ onNext }: StepProps) {
 // and hand-typed cards before anything was studiable. The catalog already holds
 // hundreds of free official decks, so hand one over and go straight to study.
 
-export function QuickStartStep({ onNext, onAction }: StepProps) {
+export function QuickStartStep({ onNext }: StepProps) {
   const { t } = useTranslation('common')
-  const userId = useAuthStore((s) => s.user?.id ?? null)
-  const trackEvent = useTrackEvent()
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  const start = async (pack: StarterPack) => {
-    if (!userId || busyId) return
-    setBusyId(pack.id)
-    setFailed(false)
-    try {
-      const result = await startStarterPack(userId, pack)
-      if (result) {
-        trackEvent({ category: 'trial', action: 'starter_account_start', label: pack.id })
-        onAction('starter:' + starterStudyPath(result.deckId))
-      } else {
-        setFailed(true)
-      }
-    } catch {
-      setFailed(true)
-    } finally {
-      setBusyId(null)
-    }
-  }
+  const { userId, start, busyId, failed } = useStarterLaunch()
 
   return (
     <div className="w-full space-y-5 px-5 pb-5 sm:px-7">
@@ -107,7 +81,7 @@ export function QuickStartStep({ onNext, onAction }: StepProps) {
         <h2 className="text-2xl font-bold text-foreground">{t('starterPacks.title')}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('starterPacks.description')}</p>
       </div>
-      <StarterPackPicker userId={userId} busyId={busyId} onPick={(pack) => void start(pack)} />
+      <StarterPackPicker userId={userId} busyId={busyId} onPick={start} />
       {failed && <p role="alert" className="text-sm text-destructive" data-testid="quick-start-error">
         {t('onboarding.quickStart.failed')}
       </p>}

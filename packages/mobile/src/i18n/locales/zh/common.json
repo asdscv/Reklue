@@ -89,9 +89,36 @@
     "confirm": "确认"
   },
   "guideHelp": "帮助",
+  "cardGuide": {
+    "help": "学习方法",
+    "recall": "先试着回想答案",
+    "hint": "想不起来也没关系，可以直接看答案。",
+    "compare": "看答案前想起来了吗？",
+    "simple": "不太确定就选“再看一次”。",
+    "detailed": "根据回忆的难易程度选择，安排下次复习。",
+    "swipe": "不确定向左滑，记得就向右滑。",
+    "trial": "选择不认识的词，最后会再练一次。",
+    "firstDone": "已完成第一张！试试下一张吧。",
+    "question": "问题",
+    "answer": "答案",
+    "next": "{{time}}后"
+  },
+  "quickRound": {
+    "review": "先复习",
+    "start": "学习新卡片",
+    "choose": "选择其他卡组或学习方式",
+    "reveal": "查看答案",
+    "again": "再看一次",
+    "good": "记住了",
+    "four": "四档评分",
+    "two": "两档评分",
+    "home": "返回首页"
+  },
   "starterPacks": {
     "title": "入门词卡包",
-    "description": "选择解说语言和想学的语言，从第一张词卡开始。",
+    "description": "从推荐的词包开始学习。",
+    "change": "更换语言或词包",
+    "pair": "学习 {{learning}} · 用 {{explanation}} 讲解",
     "explanation": "解说语言",
     "learning": "学习语言",
     "tryCount": "学习 {{count, number}} 张词卡",
