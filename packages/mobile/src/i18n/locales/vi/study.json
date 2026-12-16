@@ -88,6 +88,15 @@
     "noActiveSession": "Không có phiên học nào đang diễn ra",
     "backToSetup": "Quay lại thiết lập học"
   },
+  "interval": {
+    "lessThanTenMin": "< 10 phút",
+    "minutes": "{{count, number}} phút",
+    "hours": "{{count, number}} giờ",
+    "oneDay": "1 ngày",
+    "days": "{{count, number}} ngày",
+    "months": "{{count, number}} tháng",
+    "years": "{{count, number}} năm"
+  },
   "srsRating": {
     "again": "Lại",
     "hard": "Khó",

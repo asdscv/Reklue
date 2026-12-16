@@ -88,6 +88,15 @@
     "noActiveSession": "没有进行中的学习",
     "backToSetup": "返回学习设置"
   },
+  "interval": {
+    "lessThanTenMin": "< 10分钟",
+    "minutes": "{{count, number}}分钟",
+    "hours": "{{count, number}}小时",
+    "oneDay": "1天",
+    "days": "{{count, number}}天",
+    "months": "{{count, number}}月",
+    "years": "{{count, number}}年"
+  },
   "srsRating": {
     "again": "重来",
     "hard": "困难",

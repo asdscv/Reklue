@@ -21,6 +21,8 @@ import { haptics } from '../utils/haptics'
 import { useStudy } from '../hooks/useStudy'
 import { useTranslation } from 'react-i18next'
 import { useTheme, type Theme } from '../theme'
+import { useCardGuide } from '@reklue/shared/hooks/useCardGuide'
+import { previewIntervals } from '@reklue/shared/lib/srs'
 import { isQuickRound } from '@reklue/shared/lib/quick-round'
 import { ratingColors } from '@reklue/shared/design-tokens/colors'
 import { RNTTS } from '../adapters/rn-tts'
@@ -64,7 +66,7 @@ export function StudySessionScreen() {
   const { t } = useTranslation('study')
   const navigation = useNavigation<Nav>()
   const {
-    phase, currentCard, isFlipped, isRating, template, config,
+    phase, currentCard, isFlipped, isRating, template, config, srsSettings,
     sessionStats, progress, flipCard, rateCard, exitSession,
     undoLastRating, undoState, lastRatedCard, subscriptionLocked, reset,
     crammingManager, crammingTimeUp,
@@ -87,6 +89,13 @@ export function StudySessionScreen() {
   }, [user?.id])
 
   const isSwipeMode = profile.answer_mode === 'swipe'
+  const srs = config?.mode === 'srs'
+  const position = sessionStats.cardsStudied + (srs ? 1 : 0)
+  const barProgress = srs ? Math.min(100, 100 * position / Math.max(1, sessionStats.totalCards)) : progress
+  const guide = useCardGuide(srs ? user?.id : undefined, sessionStats.cardsStudied)
+  const intervals = quick && !detailed && isFlipped && currentCard
+    ? previewIntervals(currentCard, srsSettings ?? undefined) : null
+  const detail = quick && !detailed ? 'simple' : !quick && isSwipeMode ? 'swipe' : 'detailed'
 
   // Undo button visibility — auto-dismiss after 5 seconds
   const [showUndo, setShowUndo] = useState(false)
@@ -373,16 +382,23 @@ export function StudySessionScreen() {
             <Text style={[theme.typography.body, { color: theme.colors.primary }]}>✕ {t('session.exit')}</Text>
           </TouchableOpacity>
           <Text style={[theme.typography.labelSmall, { color: theme.colors.textSecondary }]}>
-            {sessionStats.cardsStudied}/{sessionStats.totalCards}
+            {position}/{sessionStats.totalCards}
           </Text>
-          <Text style={[theme.typography.labelSmall, { color: theme.colors.textSecondary }]}>
-            {progress}%
-          </Text>
+          {srs ? (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common:cardGuide.help')}
+              accessibilityState={{ selected: guide.visible }} onPress={guide.toggle}
+              style={[styles.help, guide.visible && { backgroundColor: theme.colors.primaryLight }]}
+              testID="card-guide-toggle">
+              <Feather name="help-circle" color={guide.visible ? theme.colors.primary : theme.colors.textSecondary} size={21} />
+            </TouchableOpacity>
+          ) : (
+            <Text style={[theme.typography.labelSmall, { color: theme.colors.textSecondary }]}>{progress}%</Text>
+          )}
         </View>
 
         {/* Progress bar */}
         <View style={[styles.progressBar, { backgroundColor: theme.colors.surface }]}>
-          <View style={[styles.progressFill, { width: `${progress}%`, backgroundColor: theme.colors.primary }]} />
+          <View style={[styles.progressFill, { width: `${barProgress}%`, backgroundColor: theme.colors.primary }]} />
         </View>
 
         {/* Card area */}
@@ -393,15 +409,25 @@ export function StudySessionScreen() {
               <Animated.View style={[styles.swipeHint, hintStyle]} pointerEvents="none" />
 
               {/* Front face — tap to flip, TTS inline */}
-              <Animated.View style={[styles.card, { backgroundColor: theme.colors.surfaceElevated, borderColor: theme.colors.border }, frontAnimStyle]}>
-                <CardFace content={fallbackFront} theme={theme} ttsSpeed={profile.tts_speed} cardTapRef={cardTapRef} />
-                <Text style={[theme.typography.caption, styles.tapHint, { color: theme.colors.textTertiary }]}>
+              <Animated.View accessibilityElementsHidden={isFlipped}
+                importantForAccessibility={isFlipped ? 'no-hide-descendants' : 'auto'}
+                pointerEvents={isFlipped ? 'none' : 'auto'} style={[styles.card, { backgroundColor: theme.colors.surfaceElevated, borderColor: theme.colors.border }, frontAnimStyle]}>
+                {srs && <Text style={[styles.side, { color: theme.colors.primary, backgroundColor: theme.colors.primaryLight }]}>
+                  {t('common:cardGuide.question')}
+                </Text>}
+                <CardFace content={fallbackFront} theme={theme} ttsSpeed={profile.tts_speed} scrollable={srs} cardTapRef={cardTapRef} />
+                {!srs && <Text style={[theme.typography.caption, styles.tapHint, { color: theme.colors.textTertiary }]}>
                   {t('session.tapToFlip')}
-                </Text>
+                </Text>}
               </Animated.View>
 
               {/* Back face — scrollable for long content, TTS inline */}
-              <Animated.View style={[styles.card, styles.cardBack, { backgroundColor: theme.colors.surfaceElevated, borderColor: theme.colors.border }, backAnimStyle]}>
+              <Animated.View accessibilityElementsHidden={!isFlipped}
+                importantForAccessibility={isFlipped ? 'auto' : 'no-hide-descendants'}
+                pointerEvents={isFlipped ? 'auto' : 'none'} style={[styles.card, styles.cardBack, { backgroundColor: theme.colors.surfaceElevated, borderColor: theme.colors.border }, backAnimStyle]}>
+                {srs && <Text style={[styles.side, { color: theme.colors.success, backgroundColor: theme.colors.successLight }]}>
+                  {t('common:cardGuide.answer')}
+                </Text>}
                 <CardFace content={fallbackBack} theme={theme} ttsSpeed={profile.tts_speed} scrollable cardTapRef={cardTapRef} />
               </Animated.View>
             </Animated.View>
@@ -425,8 +451,26 @@ export function StudySessionScreen() {
           </View>
         )}
 
+        {guide.visible ? (
+          <View accessibilityLiveRegion="polite" style={styles.guide} testID="card-guide">
+            <View style={styles.guideTitle}>
+              <Text style={[styles.step, { color: theme.colors.primary, backgroundColor: theme.colors.primaryLight }]}>{isFlipped ? 2 : 1}</Text>
+              <Text style={[styles.guideHeading, { color: theme.colors.text }]}>
+                {t(isFlipped ? 'common:cardGuide.compare' : 'common:cardGuide.recall')}
+              </Text>
+            </View>
+            <Text style={[theme.typography.bodySmall, styles.guideCopy, { color: theme.colors.textSecondary }]}>
+              {t(isFlipped ? `common:cardGuide.${detail}` : 'common:cardGuide.hint')}
+            </Text>
+          </View>
+        ) : guide.celebrate && !isFlipped && (
+          <Text accessibilityLiveRegion="polite" style={[styles.guide, styles.guideCopy, { color: theme.colors.primary }]}>
+            {t('common:cardGuide.firstDone')}
+          </Text>
+        )}
+
         {/* Rating area — button mode: buttons, swipe mode: hints */}
-        {isFlipped && isSwipeMode && !quick && (
+        {isFlipped && isSwipeMode && !quick && !guide.visible && (
           <View style={[styles.swipeRatingHint, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             {/* Labels must match the mode-aware ratings applied in panGesture.onEnd:
                 cramming \u2192 missed/gotIt, srs \u2192 again/good, else \u2192 unknown/known. */}
@@ -438,11 +482,14 @@ export function StudySessionScreen() {
         {isFlipped && (!isSwipeMode || quick) && (
           <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 16) }}>
             <View style={styles.ratingRow}>
-              {quick && !detailed ? (
-                <>
-                  <RatingButton label={t('common:quickRound.again')} color={RATING_COLORS.again} onPress={() => handleRate('again')} disabled={isRating} rating="again" />
-                  <RatingButton label={t('common:quickRound.good')} color={RATING_COLORS.good} onPress={() => handleRate('good')} disabled={isRating} rating="good" />
-                </>
+              {intervals ? (
+                (['again', 'good'] as const).map(rating => (
+                  <RatingButton key={rating} label={t(`common:quickRound.${rating}`)}
+                    color={rating === 'again' ? theme.colors.primaryLight : theme.colors.buttonPrimary}
+                    textColor={rating === 'again' ? theme.colors.primary : theme.colors.primaryText}
+                    interval={t('common:cardGuide.next', { time: intervals[rating] })}
+                    onPress={() => handleRate(rating)} disabled={isRating} rating={rating} />
+                ))
               ) : config?.mode === 'srs' ? (
                 <>
                   <RatingButton label={t('srsRating.again')} color={RATING_COLORS.again} onPress={() => handleRate('again')} disabled={isRating} rating="again" />
@@ -470,14 +517,15 @@ export function StudySessionScreen() {
         )}
 
         {/* Tap hint — front face */}
-        {!isFlipped && quick && (
+        {!isFlipped && srs && (
           <TouchableOpacity accessibilityRole="button" onPress={handleFlip} disabled={isRating}
             style={[styles.reveal, { backgroundColor: theme.colors.buttonPrimary, marginBottom: Math.max(insets.bottom, 20) }]}
             testID="quick-round-reveal">
+            <Feather name="eye" size={20} color={theme.colors.primaryText} />
             <Text style={[theme.typography.body, { fontWeight: '700', color: theme.colors.primaryText }]}>{t('common:quickRound.reveal')}</Text>
           </TouchableOpacity>
         )}
-        {!isFlipped && !quick && (
+        {!isFlipped && !srs && (
           <View style={styles.bottomHints}>
             <Text style={[theme.typography.caption, { color: theme.colors.textTertiary, textAlign: 'center' }]}>
               {t('session.swipeHint')}
@@ -603,7 +651,8 @@ function CardFace({ content, theme, ttsSpeed = 0.9, scrollable = false, cardTapR
  * 라벨로는 붙잡을 수 없습니다. 학습 세션의 주 동작인데 testID 가 없어서 실기 테스트가
  * 여기서 멈춰 있었습니다.
  */
-function RatingButton({ label, color, onPress, disabled, rating }: {
+function RatingButton({ label, color, textColor = '#fff', interval, onPress, disabled, rating }: {
+  textColor?: string; interval?: string
   label: string; color: string; onPress: () => void; disabled: boolean; rating: string
 }) {
   return (
@@ -611,10 +660,15 @@ function RatingButton({ label, color, onPress, disabled, rating }: {
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.7}
+      accessibilityRole="button"
       {...testProps(`study-rate-${rating}`)}
       style={[styles.ratingBtn, { backgroundColor: color, opacity: disabled ? 0.5 : 1 }]}
     >
-      <Text style={styles.ratingLabel} maxFontSizeMultiplier={1.3} numberOfLines={1}>{label}</Text>
+      <View style={styles.ratingLabelRow}>
+        {interval && <Feather name={rating === 'again' ? 'rotate-ccw' : 'check'} size={15} color={textColor} />}
+        <Text style={[styles.ratingLabel, { color: textColor }]} maxFontSizeMultiplier={1.3} numberOfLines={interval ? 2 : 1}>{label}</Text>
+      </View>
+      {interval && <Text style={[styles.interval, { color: textColor }]}>{interval}</Text>}
     </TouchableOpacity>
   )
 }
@@ -622,11 +676,18 @@ function RatingButton({ label, color, onPress, disabled, rating }: {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  help: { height: 44, width: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  side: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 14, overflow: 'hidden', fontSize: 12, fontWeight: '700' },
+  guide: { paddingHorizontal: 16, paddingBottom: 14, alignItems: 'center', gap: 5 },
+  guideTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  step: { minWidth: 24, lineHeight: 24, borderRadius: 12, overflow: 'hidden', fontWeight: '700', textAlign: 'center' },
+  guideHeading: { fontSize: 17, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
+  guideCopy: { textAlign: 'center' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
   progressBar: { height: 3, marginHorizontal: 20, borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 2 },
-  cardArea: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
-  cardContainer: { width: '100%', height: SCREEN_HEIGHT * 0.55 },
+  cardArea: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
+  cardContainer: { width: '100%', height: '100%', maxHeight: SCREEN_HEIGHT * 0.55 },
   card: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     borderRadius: 20, borderWidth: 1, padding: 24, justifyContent: 'center', alignItems: 'center',
@@ -672,10 +733,12 @@ const styles = StyleSheet.create({
   },
   ratingRow: { flexDirection: 'row', gap: 8 },
   ratingToggle: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  reveal: { minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 12, marginHorizontal: 16 },
-  ratingBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
+  reveal: { minHeight: 56, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 12, marginHorizontal: 16 },
+  ratingBtn: { flex: 1, paddingVertical: 14, justifyContent: 'center', borderRadius: 12, alignItems: 'center' },
   bailoutBtn: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
-  ratingLabel: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  ratingLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 5 },
+  ratingLabel: { flexShrink: 1, textAlign: 'center', fontWeight: '700', fontSize: 14 },
+  interval: { fontSize: 12, marginTop: 4 },
   swipeRatingHint: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 32, paddingBottom: 20 },
   bottomHints: { alignItems: 'center', paddingBottom: 20, paddingHorizontal: 20, gap: 8 },
   undoRow: { alignItems: 'center', paddingBottom: 8 },

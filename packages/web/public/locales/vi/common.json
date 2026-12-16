@@ -119,6 +119,20 @@
     "tooltip": "Tài khoản chính thức"
   },
   "guideHelp": "Help",
+  "cardGuide": {
+    "help": "Cách học",
+    "recall": "Thử nhớ lại câu trả lời",
+    "hint": "Nếu chưa nhớ, bạn có thể xem đáp án ngay.",
+    "compare": "Bạn có nhớ trước khi xem không?",
+    "simple": "Nếu chưa chắc, hãy chọn “Ôn lại”.",
+    "detailed": "Chọn mức độ dễ nhớ để lên lịch ôn tiếp.",
+    "swipe": "Vuốt trái nếu chưa chắc, vuốt phải nếu đã nhớ.",
+    "trial": "Từ bạn chưa biết sẽ xuất hiện lại ở cuối lượt.",
+    "firstDone": "Xong thẻ đầu tiên! Thử thẻ tiếp theo nhé.",
+    "question": "Câu hỏi",
+    "answer": "Đáp án",
+    "next": "sau {{time}}"
+  },
   "quickRound": {
     "review": "Bắt đầu ôn tập",
     "start": "Học thẻ mới",

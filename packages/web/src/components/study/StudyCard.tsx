@@ -28,6 +28,7 @@ interface StudyCardProps {
   isFlipped: boolean
   onFlip: () => void
   hasRevealButton?: boolean
+  showSwipeHints?: boolean
   frontTTSFields?: TTSFieldInfo[]
   backTTSFields?: TTSFieldInfo[]
   onSwipeRate?: (rating: string) => void
@@ -46,6 +47,7 @@ export function StudyCard({
   isFlipped,
   onFlip,
   hasRevealButton,
+  showSwipeHints = true,
   frontTTSFields,
   backTTSFields,
   onSwipeRate,
@@ -307,8 +309,8 @@ export function StudyCard({
   }
 
   return (
-    <div className="flex-1 flex items-center justify-center p-2 sm:p-4 overflow-hidden">
-      <div className="w-full max-w-2xl">
+    <div className={hasRevealButton ? 'flex flex-1 items-center justify-center overflow-hidden min-h-44 px-4 py-5 sm:px-6 sm:py-7' : 'flex-1 min-h-44 flex items-center justify-center p-2 sm:p-4 overflow-hidden'}>
+      <div className={hasRevealButton ? 'w-full h-full max-h-[min(46dvh,430px)]' : 'w-full max-w-2xl'}>
         <AnimatePresence mode="popLayout">
           <motion.div
             key={card.id}
@@ -322,7 +324,7 @@ export function StudyCard({
                   ? { x: 300, opacity: 0, rotate: 8, transition: { duration: 0.25 } }
                   : { opacity: 0, transition: { duration: 0.12 } }
             }
-            className="relative"
+            className={hasRevealButton ? 'relative h-full' : 'relative'}
           >
             {/*
               Card body — NO perspective, NO preserve-3d, NO rotateY.
@@ -331,7 +333,9 @@ export function StudyCard({
             */}
             <div
               ref={cardBodyRef}
-              className="bg-card rounded-2xl shadow-lg border border-border h-[40vh] sm:h-[55vh] cursor-pointer relative flex flex-col"
+              className={`bg-card border border-border cursor-pointer relative flex flex-col ${hasRevealButton
+                ? 'h-full rounded-3xl shadow-[0_5px_0_-1px_var(--color-card),0_6px_0_var(--color-border),0_14px_36px_-16px_rgba(30,64,175,0.2)]'
+                : 'rounded-2xl shadow-lg h-[40vh] sm:h-[55vh]'}`}
               style={cardStyle}
               onClick={(e) => {
                 if ((e.target as HTMLElement).closest('button')) return
@@ -359,7 +363,15 @@ export function StudyCard({
               )}
 
               {/* Decorative header */}
-              {frontRender.mode !== 'custom' && displaySide === 'front' && (
+              {hasRevealButton && (displaySide === 'front' ? frontRender : backRender).mode !== 'custom' && (
+                <div className="flex justify-center pt-4">
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${displaySide === 'front'
+                    ? 'bg-brand/10 text-brand' : 'bg-success/10 text-success'}`}>
+                    {t(displaySide === 'front' ? 'common:cardGuide.question' : 'common:cardGuide.answer')}
+                  </span>
+                </div>
+              )}
+              {!hasRevealButton && frontRender.mode !== 'custom' && displaySide === 'front' && (
                 <>
                   <div className="absolute top-0 left-0 right-0 h-1 bg-brand rounded-t-2xl z-10" />
                   <div className="absolute top-2 right-3 text-xs font-semibold text-brand/70 tracking-wider uppercase z-10">
@@ -367,7 +379,7 @@ export function StudyCard({
                   </div>
                 </>
               )}
-              {backRender.mode !== 'custom' && displaySide === 'back' && (
+              {!hasRevealButton && backRender.mode !== 'custom' && displaySide === 'back' && (
                 <>
                   <div className="absolute top-0 left-0 right-0 h-1 bg-teal-500 rounded-t-2xl z-10" />
                   <div className="absolute top-2 left-3 text-xs font-semibold text-teal-400 tracking-wider uppercase z-10">
@@ -378,6 +390,8 @@ export function StudyCard({
 
               {/* Scroll layer — pure 2D, no 3D ancestor */}
               <div
+                aria-live="polite"
+                aria-atomic="true"
                 className="flex-1 min-h-0 overflow-y-auto flex flex-col"
                 style={{ WebkitOverflowScrolling: 'touch', touchAction }}
               >
@@ -399,7 +413,7 @@ export function StudyCard({
                         t={t}
                       />
                     ) : (
-                      <div className="text-3xl sm:text-5xl font-bold text-foreground text-center tracking-tight break-words">
+                      <div className="max-w-full text-3xl sm:text-5xl font-bold text-foreground text-center tracking-tight [overflow-wrap:anywhere]">
                         {frontFace.fallbackValue}
                       </div>
                     )
@@ -414,7 +428,7 @@ export function StudyCard({
                       ) : (
                         <>
                           {frontFace.primaryValue && (
-                            <div className="text-sm sm:text-base text-content-tertiary mb-3 sm:mb-6 tracking-wide">
+                            <div className="max-w-full text-center text-sm sm:text-base text-content-tertiary mb-3 sm:mb-6 [overflow-wrap:anywhere]">
                               {frontFace.primaryValue}
                             </div>
                           )}
@@ -428,7 +442,7 @@ export function StudyCard({
                               t={t}
                             />
                           ) : (
-                            <div className="text-2xl sm:text-4xl font-bold text-foreground text-center tracking-tight break-words">
+                            <div className="max-w-full text-2xl sm:text-4xl font-bold text-foreground text-center tracking-tight [overflow-wrap:anywhere]">
                               {backFace.fallbackValue}
                             </div>
                           )}
@@ -439,14 +453,14 @@ export function StudyCard({
                 </div>
 
                 {/* Tap-to-flip hint (front face) */}
-                {displaySide === 'front' && (
+                {!hasRevealButton && displaySide === 'front' && (
                   <div className="text-xs sm:text-sm text-content-tertiary text-center pt-2 sm:pt-4 shrink-0">
                     {t('card.tapToFlip')}
                   </div>
                 )}
 
                 {/* Swipe guide (back face, swipe mode) */}
-                {displaySide === 'back' && swipeEnabled && (
+                {showSwipeHints && displaySide === 'back' && swipeEnabled && (
                   <SwipeGuide
                     directions={dirs}
                     visible={isFlipped && !isSwiping}
@@ -458,7 +472,7 @@ export function StudyCard({
         </AnimatePresence>
 
         {/* Swipe hint text */}
-        {isFlipped && swipeEnabled && hintText && (
+        {!hasRevealButton && isFlipped && swipeEnabled && hintText && (
           <div className="text-center mt-4 text-content-tertiary text-sm" data-testid="swipe-hint">
             {hintText}
           </div>

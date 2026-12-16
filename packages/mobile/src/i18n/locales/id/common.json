@@ -89,6 +89,20 @@
     "confirm": "Konfirmasi"
   },
   "guideHelp": "Bantuan",
+  "cardGuide": {
+    "help": "Cara belajar",
+    "recall": "Coba ingat jawabannya",
+    "hint": "Kalau belum ingat, boleh langsung lihat jawabannya.",
+    "compare": "Sudah ingat sebelum melihat jawaban?",
+    "simple": "Jika ragu, pilih “Ulangi”.",
+    "detailed": "Pilih seberapa mudah kamu mengingatnya untuk menjadwalkan ulasan.",
+    "swipe": "Geser ke kiri jika ragu, ke kanan jika ingat.",
+    "trial": "Kata yang belum kamu hafal akan muncul lagi di akhir.",
+    "firstDone": "Kartu pertama selesai! Coba kartu berikutnya.",
+    "question": "Pertanyaan",
+    "answer": "Jawaban",
+    "next": "{{time}} lagi"
+  },
   "quickRound": {
     "review": "Mulai dengan ulasan",
     "start": "Pelajari kartu baru",

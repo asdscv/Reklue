@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Brain, Check, RotateCcw, Sparkles, X } from 'lucide-react'
+import { useCardGuide } from '@reklue/shared/hooks/useCardGuide'
+import { CardGuide, GuideToggle } from '../study/CardGuide'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
 import { TRIAL_SIZE, drawTrial, trialCopy } from '@reklue/shared/lib/trial-study'
 
@@ -33,6 +35,7 @@ export function TrialStudy({
   const trackEvent = useTrackEvent()
   const [queue, setQueue] = useState<Card[] | null>(null)
   const [index, setIndex] = useState(0)
+  const guide = useCardGuide(queue ? 'trial' : undefined, index)
   const [revealed, setRevealed] = useState(false)
   const [known, setKnown] = useState(0)
   const [total, setTotal] = useState(0)
@@ -101,6 +104,7 @@ export function TrialStudy({
           <div className="h-full bg-brand transition-all" style={{ width: `${Math.min(100, (index / total) * 100)}%` }} />
         </div>
         <span className="text-sm tabular-nums text-muted-foreground">{progress}</span>
+        {card && <GuideToggle guide={guide} lang={lang} />}
         <button type="button" onClick={() => setQueue(null)} aria-label={copy.close} className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent border-none bg-transparent cursor-pointer">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -121,17 +125,18 @@ export function TrialStudy({
                 {card.example && <span className="block text-sm text-muted-foreground" lang={termLang}>{card.example}</span>}
                 {card.exampleNote && <span className="block text-xs text-muted-foreground">{card.exampleNote}</span>}
               </span>
-            ) : (
-              <span className="text-sm text-muted-foreground">{t('starterPacks.recall', { lng: lang })}</span>
-            )}
+            ) : null}
           </button>
-          <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="mt-4">
+            <CardGuide guide={guide} revealed={revealed} detail="trial" lang={lang} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
             {revealed ? (
               <>
-                <button type="button" onClick={() => answer(false)} className="min-h-14 rounded-2xl bg-destructive/10 text-destructive text-base font-bold border-none cursor-pointer hover:bg-destructive/15" data-testid="trial-unknown">
+                <button type="button" onClick={() => answer(false)} className="min-h-14 rounded-2xl bg-brand/10 text-brand text-base font-bold border-none cursor-pointer hover:bg-brand/15" data-testid="trial-unknown">
                   {copy.unknown}
                 </button>
-                <button type="button" onClick={() => answer(true)} className="min-h-14 rounded-2xl bg-success/15 text-success text-base font-bold border-none cursor-pointer hover:bg-success/20" data-testid="trial-known">
+                <button type="button" onClick={() => answer(true)} className="min-h-14 rounded-2xl bg-brand text-brand-foreground text-base font-bold border-none cursor-pointer hover:bg-brand-hover" data-testid="trial-known">
                   {copy.known}
                 </button>
               </>

@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { isQuickRound } from '@reklue/shared/lib/quick-round'
 import { STARTER_ROUND_SIZE } from '@reklue/shared/lib/starter-decks'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
-import { X, Undo2, Keyboard, Lock } from 'lucide-react'
+import { X, Undo2, Keyboard, Lock, Eye } from 'lucide-react'
 import { useStudyStore, type PlanSelection } from '@reklue/shared/stores/study-store'
 import { useLearningStore } from '../stores/learning-store'
 import { useAuthStore } from '../stores/auth-store'
 import { useAchievementStore } from '../stores/achievement-store'
 import { supabase } from '../lib/supabase'
+import { useCardGuide } from '@reklue/shared/hooks/useCardGuide'
+import { CardGuide, GuideToggle } from '../components/study/CardGuide'
 import { StudyCard } from '../components/study/StudyCard'
 import { Skeleton } from '../components/common/Skeleton'
 import { StudyProgressBar } from '../components/study/StudyProgressBar'
@@ -60,9 +62,12 @@ export function StudySessionPage() {
   } = useStudyStore()
 
   const quick = isQuickRound(config)
+  const srs = config?.mode === 'srs'
+  const guide = useCardGuide(srs ? user?.id : undefined, sessionStats.cardsStudied)
   const [detailed, setDetailed] = useState(false)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [inputSettings, setInputSettings] = useState<StudyInputSettings>(() => loadSettings())
+  const ratingButtons = quick || shouldShowButtons(inputSettings)
   const [crammingTimeRemaining, setCrammingTimeRemaining] = useState<number | null>(null)
   const [showExitConfirm, setShowExitConfirm] = useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
@@ -517,26 +522,21 @@ export function StudySessionPage() {
       onClick={handleUndo}
       disabled={undoState === 'pending'}
       aria-busy={undoState === 'pending'}
-      className="flex items-center gap-2 px-3 py-2 text-sm text-foreground bg-card border border-border rounded-lg shadow-sm hover:bg-muted transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+      className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm text-foreground bg-card border border-border rounded-lg shadow-sm hover:bg-muted transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
     >
       <Undo2 className="w-4 h-4" />
-      {t('session.undo')}
+      <span className={srs ? 'sr-only sm:not-sr-only' : ''}>{t('session.undo')}</span>
     </button>
   )
 
   return (
-    <div className="h-[100dvh] bg-background flex flex-col overflow-hidden" style={{ overscrollBehavior: 'contain' }}>
-      {/* Branding */}
-      <div className="bg-card border-b border-border">
-        <div className="max-w-4xl mx-auto px-4 py-2.5 sm:py-3.5 flex items-center justify-center gap-2.5">
-          <img src="/favicon.png" alt="" className="w-8 h-8 sm:w-12 sm:h-12 object-contain" />
-          <img src="/logo-text.png" alt="Reklue" className="h-7 sm:h-10 object-contain dark:brightness-0 dark:invert" />
-        </div>
-      </div>
-
-      {/* Top bar */}
-      <div className="sticky top-0 bg-card border-b border-border z-10">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div className={`h-[100dvh] flex flex-col overflow-y-auto overscroll-contain ${srs ? 'bg-gradient-to-b from-brand/5 via-background to-background' : 'bg-background'}`}>
+      <div className="shrink-0 bg-card border-b border-border z-10">
+        <div className="max-w-4xl mx-auto flex items-center gap-3 sm:gap-6 px-3 sm:px-6 py-2 sm:py-3">
+          <div className={config?.mode === 'cramming' ? 'hidden sm:flex items-center gap-1.5' : 'flex items-center gap-1.5'}>
+            <img src="/favicon.png" alt="Reklue" className="size-8" />
+            <img src="/logo-text.png" alt="" className="hidden sm:block h-7 dark:brightness-0 dark:invert" />
+          </div>
           {config?.mode === 'cramming' && crammingManager ? (
             <CrammingProgressBar
               round={crammingManager.currentRound()}
@@ -547,12 +547,14 @@ export function StudySessionPage() {
             />
           ) : (
             <StudyProgressBar
+              compact={srs}
               current={sessionStats.cardsStudied + 1}
               total={sessionStats.totalCards}
             />
           )}
-          <div className="flex items-center gap-1 ml-4">
-            {quick && undoButton}
+          <div className="flex items-center sm:gap-1">
+            {srs && undoButton}
+            {srs && <GuideToggle guide={guide} />}
             {/* Keyboard shortcuts button — PC only (hidden on touch devices) */}
             <button
               onClick={handleToggleShortcuts}
@@ -564,7 +566,7 @@ export function StudySessionPage() {
             </button>
             <button
               onClick={handleExit}
-              className="p-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer"
               title={t('session.exit', { defaultValue: 'Exit' })}
               aria-label={t('session.exit', { defaultValue: 'Exit' })}
             >
@@ -574,50 +576,56 @@ export function StudySessionPage() {
         </div>
       </div>
 
-      {/* Card area */}
-      <StudyCard
-        card={currentCard}
-        template={template}
-        isFlipped={isFlipped}
-        onFlip={handleFlip}
-        hasRevealButton={quick}
-        frontTTSFields={frontTTSFields}
-        backTTSFields={backTTSFields}
-        onSwipeRate={handleRate}
-        inputSettings={inputSettings}
-        swipeDirections={swipeDirections}
-        exitDirection={exitDirection}
-        ttsOptions={ttsOptions}
-      />
+      <div className={srs ? 'my-auto mx-auto w-full flex flex-col max-w-2xl sm:py-4 shrink-0 h-[min(calc(100dvh_-_70px),760px)]' : 'flex flex-1 flex-col'}>
+        {/* Card area */}
+        <StudyCard
+          card={currentCard}
+          template={template}
+          isFlipped={isFlipped}
+          onFlip={handleFlip}
+          hasRevealButton={srs}
+          showSwipeHints={!quick && !guide.visible}
+          frontTTSFields={frontTTSFields}
+          backTTSFields={backTTSFields}
+          onSwipeRate={handleRate}
+          inputSettings={inputSettings}
+          swipeDirections={swipeDirections}
+          exitDirection={exitDirection}
+          ttsOptions={ttsOptions}
+        />
 
-      {/* Short rounds work by tap even when swipe gestures are enabled. */}
-      {(quick || shouldShowButtons(inputSettings)) && (
-        <div className="px-3 sm:px-6 py-3 sm:py-6 max-w-2xl mx-auto w-full">
-          {isFlipped ? (
-            config?.mode === 'cramming' ? (
-              <CrammingRatingButtons onRate={handleRate} />
-            ) : config?.mode === 'srs' ? (
-              <>
-                <SrsRatingButtons card={currentCard} srsSettings={srsSettings} onRate={handleRate}
-                  simple={quick && !detailed} disabled={isRating} />
-                {quick && <button type="button" onClick={() => setDetailed(!detailed)} disabled={isRating}
-                  className="mx-auto block min-h-11 cursor-pointer px-4 text-sm font-medium text-muted-foreground hover:text-foreground">
-                  {t(detailed ? 'common:quickRound.two' : 'common:quickRound.four')}
-                </button>}
-              </>
-            ) : (
-              <SimpleRatingButtons mode={config?.mode ?? 'random'} onRate={handleRate} />
-            )
-          ) : quick ? (
-            <button type="button" onClick={handleFlip} disabled={isRating}
-              className="w-full min-h-14 rounded-xl bg-brand text-base font-semibold text-brand-foreground cursor-pointer hover:bg-brand-hover">
-              {t('common:quickRound.reveal')}
-            </button>
-          ) : null}
-        </div>
-      )}
+        {/* Short rounds work by tap even when swipe gestures are enabled. */}
+        {(ratingButtons || guide.visible || (srs && !isFlipped)) && (
+          <div className="shrink-0 px-4 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] max-w-2xl mx-auto w-full">
+            <CardGuide guide={guide} revealed={isFlipped}
+              detail={quick && !detailed ? 'simple' : !ratingButtons ? 'swipe' : 'detailed'} />
+            {isFlipped ? ratingButtons && (
+              config?.mode === 'cramming' ? (
+                <CrammingRatingButtons onRate={handleRate} />
+              ) : config?.mode === 'srs' ? (
+                <>
+                  <SrsRatingButtons card={currentCard} srsSettings={srsSettings} onRate={handleRate}
+                    simple={quick && !detailed} disabled={isRating} />
+                  {quick && <button type="button" onClick={() => setDetailed(!detailed)} disabled={isRating}
+                    className="mx-auto block min-h-11 cursor-pointer px-4 text-sm font-medium text-muted-foreground hover:text-foreground">
+                    {t(detailed ? 'common:quickRound.two' : 'common:quickRound.four')}
+                  </button>}
+                </>
+              ) : (
+                <SimpleRatingButtons mode={config?.mode ?? 'random'} onRate={handleRate} />
+              )
+            ) : srs ? (
+              <button type="button" onClick={handleFlip} disabled={isRating}
+                className="flex items-center justify-center gap-2 w-full min-h-14 rounded-2xl bg-brand text-lg font-bold text-brand-foreground cursor-pointer shadow-lg shadow-brand/15 hover:bg-brand-hover active:scale-[.99] motion-safe:transition">
+                <Eye className="size-5" aria-hidden="true" />
+                {t('common:quickRound.reveal')}
+              </button>
+            ) : null}
+          </div>
+        )}
+      </div>
 
-      {!quick && undoButton && <div className="fixed bottom-6 left-6 z-20">{undoButton}</div>}
+      {!srs && undoButton && <div className="fixed bottom-6 left-6 z-20">{undoButton}</div>}
 
       {/* Exit confirmation dialog */}
       <ConfirmDialog
@@ -634,7 +642,7 @@ export function StudySessionPage() {
         open={showShortcuts}
         onClose={() => setShowShortcuts(false)}
         mode={config?.mode ?? 'srs'}
-        isSwipeMode={!shouldShowButtons(inputSettings)}
+        isSwipeMode={!ratingButtons}
       />
     </div>
   )

@@ -88,6 +88,15 @@
     "noActiveSession": "進行中の学習セッションがありません",
     "backToSetup": "学習設定に戻る"
   },
+  "interval": {
+    "lessThanTenMin": "< 10分",
+    "minutes": "{{count, number}}分",
+    "hours": "{{count, number}}時間",
+    "oneDay": "1日",
+    "days": "{{count, number}}日",
+    "months": "{{count, number}}ヶ月",
+    "years": "{{count, number}}年"
+  },
   "srsRating": {
     "again": "もう一度",
     "hard": "難しい",

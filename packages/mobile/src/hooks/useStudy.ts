@@ -135,6 +135,7 @@ export function useStudy() {
     exitDirection: store.exitDirection,
     config: store.config,
     template: store.template,
+    srsSettings: store.srsSettings,
     sessionStats: store.sessionStats,
     progress,
     queue: store.queue,
