@@ -40,6 +40,7 @@ export function GameIntro({
   const cardRecall = gameId === 'cardRecall'
   const theme = GAME_THEMES[gameId]
   const guest = useBrainStore(isGuestBrain)
+  const freePlay = guest && !steps
   const progress = useBrainStore((s) => s.progress)
   const meta = useBrainStore((s) => s.meta)
   const p = gameProgress(progress, gameId)
@@ -58,7 +59,7 @@ export function GameIntro({
         {/* Under an overlay (the stop question) the page is hidden from screen readers too. */}
         <View style={styles.root} importantForAccessibility={overlay ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!overlay}>
           <View style={styles.header}>
-            <CanvasButton variant="chip" icon="x" label={closeLabel} onPress={onClose} theme={theme} testID="brain-intro-close" />
+            <CanvasButton variant="chip" icon={freePlay ? 'grid' : 'x'} label={freePlay ? t('summary.otherGames') : closeLabel} onPress={onClose} theme={theme} testID="brain-intro-close" />
             {steps ? (
               <View style={styles.steps} accessible accessibilityLabel={`${steps.label} · ${t('training.slot', { index: steps.index + 1, total: steps.games.length })}`}>
                 {steps.games.map((g, i) => {
@@ -140,7 +141,7 @@ export function GameIntro({
               <StatTile icon="award" label={t('intro.best')} value={best ? formatCount(best) : '—'} accent={theme.accent} center />
             </View>}
 
-            {firstTime || placementNote || welcomeBack ? (
+            {!guest && (firstTime || placementNote || welcomeBack) ? (
               <View style={styles.notes}>
                 {firstTime ? <Note icon="edit-3" text={t('intro.practiceNote')} /> : null}
                 {placementNote ? <Note icon="compass" text={t('intro.firstPlacement')} testID="brain-intro-placement" /> : null}
@@ -158,6 +159,7 @@ export function GameIntro({
             </View>
             <View style={[styles.bottomBar, { backgroundColor: theme.canvasFrom }]}>
               <CanvasButton icon="play" label={t('intro.start')} onPress={onStart} theme={theme} testID="brain-intro-start" />
+              {freePlay && <Text style={styles.recordHint}>{t('common:starterPacks.guest.recordHint')}</Text>}
             </View>
           </View>
         </View>
@@ -209,6 +211,7 @@ const styles = StyleSheet.create({
   noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   noteIcon: { marginTop: 2 },
   note: { flex: 1, color: 'rgba(255,255,255,0.86)', fontSize: 16, lineHeight: 23 },
+  recordHint: { textAlign: 'center', fontSize: 14, color: 'rgba(255,255,255,0.82)', marginTop: 10 },
   bottom: {},
   fade: { position: 'absolute', left: 0, right: 0, top: -24, height: 24 },
   bottomBar: { paddingHorizontal: PADDING, paddingTop: 4, paddingBottom: 12 },

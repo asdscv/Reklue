@@ -40,8 +40,10 @@ export function BrainPlayPage() {
   if (!ready) return null
   const gameId: BrainGameId = mode
 
+  // The first guest demo opens directly from home. Going to the picker should not stack demos.
+  const openPicker = () => navigate('/brain', { replace: isGuestBrain(useBrainStore.getState()) })
   if (stage === 'intro') {
-    return <GameIntro gameId={gameId} onStart={() => setStage('play')} onClose={() => navigate('/brain')} closeLabel={t('play.back')} />
+    return <GameIntro gameId={gameId} onStart={() => setStage('play')} onClose={openPicker} closeLabel={t('play.back')} />
   }
   if (stage === 'summary' && finished) {
     return <RoundSummary gameId={gameId} stats={finished} onAgain={() => { setFinished(null); setRun((r) => r + 1); setStage('play') }} />
@@ -53,7 +55,7 @@ export function BrainPlayPage() {
       onOver={(stats) => {
         if (!isGuestBrain(useBrainStore.getState()) && stats.trials > 0) trackEvent({ category: 'brain', action: 'round_end', label: `${gameId}:${stats.endedBy}`, value: stats.trials })
         // Stopping before the first counted trial is backing out, not a round to sum up.
-        if (stats.trials === 0 && stats.endedBy === 'stop') return navigate('/brain')
+        if (stats.trials === 0 && stats.endedBy === 'stop') return openPicker()
         setFinished(stats)
         setStage('summary')
       }}

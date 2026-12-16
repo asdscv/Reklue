@@ -43,6 +43,10 @@ export function createGuestAllowance(storage: Storage) {
       const { day, packs } = read()
       return day + '/' + (TRIAL_SIZE - packs.length)
     },
+    lastPackId() {
+      const { packs } = read()
+      return packs.length < TRIAL_SIZE ? packs[packs.length - 1] : undefined
+    },
     draw<T>(rows: readonly T[], listingId: string) {
       const { day, start, packs } = read()
       const offset = Math.max(0, dayDiff(start, day)) * TRIAL_SIZE + packs.filter(id => id === listingId).length

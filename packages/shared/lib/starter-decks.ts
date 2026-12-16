@@ -116,6 +116,11 @@ export function pickStarters(
 
 export const STARTER_ROUND_SIZE = 10
 
+// Decorative cover on the guest picker, in the language on the front of the cards.
+export const PACK_LETTER: Record<LangCode, string> = {
+  en: 'Aa', ko: '한', ja: 'あ', zh: '字', es: 'Ñ', vi: 'Ă', th: 'ก', id: 'Aa',
+}
+
 export const LANGUAGE_NAMES: Record<LangCode, string> = {
   en: 'English',
   ko: '한국어',

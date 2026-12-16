@@ -117,10 +117,6 @@ export function RoundSummary({ gameId, stats, onAgain }: { gameId: BrainGameId; 
           </p>
         )}
 
-        {guest && <Link to="/auth/login?redirect=%2Fbrain" className="block rounded-2xl bg-white/10 p-4 text-center text-white">
-          <span className="block text-sm text-white/80">{t('guest.body')}</span>
-          <span className="mt-2 block font-bold underline">{t('guest.cta')}</span>
-        </Link>}
         <AchievementCards ids={stats.achievements} delayMs={stats.tierUp ? 700 : 300} />
 
         {!guest && hasRounds && <TierMeter standing={standing} accent={theme.accent} testId="brain-summary-tier" />}
@@ -128,7 +124,7 @@ export function RoundSummary({ gameId, stats, onAgain }: { gameId: BrainGameId; 
         {/* A placement stopped part-way has no level yet — its probe levels are not progress. */}
         {!guest && stats.trials > 0 && stats.placement !== 'partial' && <LevelCard from={from} to={to} span={brainGame(gameId).group === 'span'} theme={theme} />}
 
-        <ScoreBreakdown score={stats.score} total={stats.points} />
+        {!guest && <ScoreBreakdown score={stats.score} total={stats.points} />}
 
         <div className="grid grid-cols-2 gap-2">
           <Stat icon={<ListChecks className="w-5 h-5" aria-hidden="true" />} label={t('summary.trials')} value={formatCount(stats.trials)} />
@@ -169,13 +165,17 @@ export function RoundSummary({ gameId, stats, onAgain }: { gameId: BrainGameId; 
             <LayoutGrid className="w-5 h-5" aria-hidden="true" />
             {t('summary.otherGames')}
           </Link>
-          <LearnLink
+          {guest ? (
+            <Link to="/auth/login?redirect=%2Fbrain" className="grid min-h-12 place-items-center text-sm font-semibold text-white/90 underline">
+              {t('guest.cta')}
+            </Link>
+          ) : <LearnLink
             source="summary"
             className="w-full min-h-12 flex items-center justify-center gap-2 rounded-2xl bg-transparent border border-white/25 hover:bg-white/10 text-base font-semibold text-white no-underline cursor-pointer"
           >
             <BookOpen className="w-5 h-5" aria-hidden="true" />
             {t('nudge.summaryLink')}
-          </LearnLink>
+          </LearnLink>}
         </div>
       </div>
       {nudge.kind && <LearnNudge kind={nudge.kind} onClose={nudge.close} />}

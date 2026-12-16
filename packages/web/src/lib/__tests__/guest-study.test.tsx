@@ -50,6 +50,7 @@ describe('daily guest flashcards', () => {
     draw('c')
     expect(screen.getByTestId('guest-limit')).toBeVisible()
     act(() => vi.advanceTimersByTime(5100))
+    expect(guestAllowance.lastPackId()).toBeUndefined()
     expect(guestAllowance.snapshot()).toBe('2027-01-01/10')
     expect(screen.getByTestId('trial-card')).toHaveTextContent('term-10')
   })

@@ -108,6 +108,10 @@ export function useTrialRound({ rows, listingId, allowance, ordered, autoStart, 
     if (index + 1 >= queue.length) onDone?.(known)
   }
 
-  return { start, close: () => update(null), reveal, answer, blocked, remaining,
-    queue: active?.queue ?? null, card, index, total: active?.total ?? 0, revealed, known: active?.known ?? 0, done }
+  const total = active?.total ?? 0
+  const step = card?.retry ? index - total + 1 : Math.min(index + 1, total)
+  const steps = active && card?.retry ? active.queue.length - total : total
+
+  return { step, steps, start, close: () => update(null), reveal, answer, blocked, remaining,
+    queue: active?.queue ?? null, card, index, total, revealed, known: active?.known ?? 0, done }
 }

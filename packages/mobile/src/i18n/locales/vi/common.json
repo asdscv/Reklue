@@ -138,7 +138,24 @@
       "play": "Chơi trò chơi trí tuệ",
       "records": "Chơi không giới hạn. Chỉ những ván chơi sau khi đăng nhập mới được lưu.",
       "login": "Đăng nhập để lưu các ván sau",
-      "study": "Học 10 thẻ mỗi ngày không cần đăng ký"
+      "study": "Học 10 thẻ mỗi ngày không cần đăng ký",
+      "recommended": "Gợi ý hôm nay",
+      "resume": "Học tiếp",
+      "left": "Hôm nay còn {{left}} thẻ",
+      "games": "{{total}} trò chơi · Chơi không giới hạn",
+      "recallAgain": "Lần này bạn nhớ ra chưa?",
+      "welcome": "Hôm nay bạn muốn làm gì?",
+      "words": "Học từ vựng",
+      "brain": "Trò chơi trí não",
+      "daily": "Miễn phí 10 thẻ mỗi ngày",
+      "refill": "Có thêm 10 thẻ lúc nửa đêm.",
+      "complete": "Đã học đủ 10 thẻ",
+      "about": "Tìm hiểu Reklue",
+      "pickExplanation": "Bạn đọc giải thích bằng tiếng gì?",
+      "pickLanguage": "Bạn muốn học tiếng gì?",
+      "pickPack": "Chọn một gói từ",
+      "pickGame": "Chọn trò chơi",
+      "recordHint": "Chỉ lưu kết quả chơi sau khi đăng nhập."
     }
   },
   "onboarding": {

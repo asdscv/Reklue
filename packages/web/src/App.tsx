@@ -10,7 +10,6 @@ import { AdminRoute } from './components/auth/AdminRoute'
 import { Layout } from './components/common/Layout'
 import { ErrorBoundary, StudyErrorBoundary } from './components/common/ErrorBoundary'
 import { AdminLayout } from './components/admin/AdminLayout'
-import { LandingPage } from './pages/LandingPage'
 import { usePageTracking } from './hooks/usePageTracking'
 import { useTheme } from './hooks/useTheme'
 import { useOnboardingStore } from './stores/onboarding-store'
@@ -30,9 +29,10 @@ const ResetPasswordPage = lazy(() => import('./components/auth/ResetPasswordPage
 const OnboardingOverlay = lazy(() => import('./components/onboarding/OnboardingOverlay').then((m) => ({ default: m.OnboardingOverlay })))
 const LevelUpCelebration = lazy(() => import('./components/common/LevelUpCelebration').then((m) => ({ default: m.LevelUpCelebration })))
 const LoginPage = lazy(() => import('./components/auth/LoginPage').then((m) => ({ default: m.LoginPage })))
-// Every page but the landing loads on demand: a guest's first visit should not download the
-// dashboard, decks, settings and the rest of the signed-in app (the main bundle was 2.1 MB).
+// Keep the activity picker independent of the marketing page and the signed-in app.
+const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })))
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const GuestWelcome = lazy(() => import('./components/onboarding/GuestStart').then((m) => ({ default: m.GuestWelcome })))
 const StarterPacksPage = lazy(() => import('./pages/StarterPacksPage').then((m) => ({ default: m.StarterPacksPage })))
 const DecksPage = lazy(() => import('./pages/DecksPage').then((m) => ({ default: m.DecksPage })))
 const TemplatesPage = lazy(() => import('./pages/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
@@ -279,8 +279,8 @@ function App() {
       <ErrorBoundary>
         <Suspense fallback={<LoadingFallback />}>
           <Routes>
-            {/* Root: landing for guests, dashboard for logged-in users */}
-            <Route path="/" element={user ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
+            {/* Root: first activity for guests, dashboard for logged-in users */}
+            <Route path="/" element={user ? <Navigate to="/dashboard" replace /> : <GuestWelcome />} />
             {/* /landing always shows landing page regardless of auth */}
             <Route path="/landing" element={<LandingPage />} />
 
@@ -301,11 +301,13 @@ function App() {
             <Route path="/vocabulary/:slug" element={<VocabularyPage />} />
             <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
 
+            {!user && <Route path="/brain" element={<BrainHomePage />} />}
+
             {/* Guide — public, no auth required (with Layout for nav) */}
             <Route element={<Layout />}>
               <Route path="/guide" element={<GuidePage />} />
               {/* Brain games — public: only signed-in rounds are saved. */}
-              <Route path="/brain" element={<BrainHomePage />} />
+              {user && <Route path="/brain" element={<BrainHomePage />} />}
               <Route path="/brain/research" element={<Navigate to="/brain" replace />} />
             </Route>
 

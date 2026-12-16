@@ -1,4 +1,4 @@
-import { GuestGameLink } from '../../components/GuestGameLink'
+import { GuestBar, focus as guestStyles } from '../../components/GuestStart'
 import { useCallback, useState } from 'react'
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native'
 import { Feather } from '@expo/vector-icons'
@@ -42,8 +42,7 @@ import type { BrainStackParamList } from '../../navigation/types'
 type Nav = NativeStackNavigationProp<BrainStackParamList, 'BrainHome'>
 
 /**
- * Today's Training first — the bounded session the research counts — then every game as its own
- * card in its own colours, how it works and a short disclaimer. Progress is shown
+ * Guests can pick any game or switch to training. Members see training first. Progress is shown
  * as sessions this week and course steps, never as a streak or a "brain score".
  */
 export function BrainHomeScreen() {
@@ -57,6 +56,7 @@ export function BrainHomeScreen() {
   const history = useBrainStore((s) => s.history)
   const meta = useBrainStore((s) => s.meta)
   const setSettings = useBrainStore((s) => s.setSettings)
+  const [training, setTraining] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [games, setGames] = useState(() => createRng(randomSeed()).shuffle(BRAIN_GAMES))
   // Stack screens stay mounted: shuffle again when returning from a game or another tab.
@@ -95,14 +95,41 @@ export function BrainHomeScreen() {
   if (!ready) return null
   return (
     <Screen padding={false}>
-      <ScreenHeader title={t('title')} mode={guest ? 'back' : 'drawer'} rightContent={settingsButton} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>{t('subtitle')}</Text>
-
-        {guest && <GuestGameLink />}
+      {guest ? <View style={styles.guestHeader}>
+        <GuestBar back={() => {
+          if (!training) return false
+          setTraining(false)
+          return true
+        }}>{settingsButton}</GuestBar>
+      </View> : <ScreenHeader title={t('title')} mode="drawer" rightContent={settingsButton} />}
+      <ScrollView key={guest ? String(training) : 'member'} contentContainerStyle={guest ? styles.guestBody : styles.content} showsVerticalScrollIndicator={false}>
+        {!guest && <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>{t('subtitle')}</Text>}
+        {guest && !training && <>
+          <Text accessibilityRole="header" style={[guestStyles.title, { color: theme.colors.text }]}>{t('common:starterPacks.guest.pickGame')}</Text>
+          <Text style={{ color: theme.colors.textSecondary, textAlign: 'center', marginTop: 8, marginBottom: 26 }}>{t('common:starterPacks.guest.recordHint')}</Text>
+          <View style={styles.gameGrid}>
+            {[null, ...BRAIN_GAMES].map(game => {
+              const bg = game ? GAME_THEMES[game.id] : TRAINING_THEME
+              return (
+                <Pressable key={game?.id ?? 'training'} accessibilityRole="button" testID={game ? `brain-game-${game.id}` : 'guest-training'}
+                  onPress={() => game ? navigation.navigate('BrainPlay', { mode: game.id }) : setTraining(true)}
+                  style={({ pressed }) => [styles.shortGame, pressed && styles.pressed,
+                    { backgroundColor: theme.colors.surfaceElevated, borderColor: theme.colors.border }]}>
+                  <View style={styles.shortIcon}>
+                    <GradientFill from={bg.cardFrom} to={bg.cardTo} width={36} height={36} />
+                    <Feather name={game ? gameIcon(game.id) : 'clock'} size={19} color="#fff" />
+                  </View>
+                  <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: theme.colors.text }}>
+                    {game ? t(`games.${game.id}.name`) : t('training.title')}
+                  </Text>
+                </Pressable>
+              )
+            })}
+          </View>
+        </>}
 
         {/* Today's Training — the hero. */}
-        <View style={styles.hero} {...testProps('brain-training-card', true)}>
+        {(!guest || training) && <View style={styles.hero} {...testProps('brain-training-card', true)}>
           <GradientFill from={TRAINING_THEME.cardFrom} to={TRAINING_THEME.cardTo} />
           <View pointerEvents="none" style={styles.heroGlow} />
           <View style={styles.heroTop}>
@@ -200,30 +227,30 @@ export function BrainHomeScreen() {
               </Text>
             </View>
           </View>
-        </View>
-
-        {/* Every game, in its own colours. */}
-        <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, { color: theme.colors.text }]} accessibilityRole="header">
-            {t('home.freePlay')}
-          </Text>
-          <Text style={[styles.body, { color: theme.colors.textSecondary }]}>{t('home.freePlayHint')}</Text>
-        </View>
-
-        <View style={styles.cards}>
-          {games.map((game) => (
-            <GameCard
-              key={game.id}
-              game={game}
-              twoUp={twoUp}
-              levelLabel={levelLabel(game)}
-              onPress={() => navigation.navigate('BrainPlay', { mode: game.id })}
-              trend={gameHistory(history, game.id).map((h) => h.level)}
-            />
-          ))}
-        </View>
+        </View>}
 
         {!guest && <>
+          {/* Every game, in its own colours. */}
+          <View style={styles.sectionHead}>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]} accessibilityRole="header">
+              {t('home.freePlay')}
+            </Text>
+            <Text style={[styles.body, { color: theme.colors.textSecondary }]}>{t('home.freePlayHint')}</Text>
+          </View>
+
+          <View style={styles.cards}>
+            {games.map((game) => (
+              <GameCard
+                key={game.id}
+                game={game}
+                twoUp={twoUp}
+                levelLabel={levelLabel(game)}
+                onPress={() => navigation.navigate('BrainPlay', { mode: game.id })}
+                trend={gameHistory(history, game.id).map((h) => h.level)}
+              />
+            ))}
+          </View>
+
           {/* Achievements: every one listed, earned ones in colour — never a count or a total. */}
           <View style={styles.sectionHead}>
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]} accessibilityRole="header">
@@ -235,13 +262,13 @@ export function BrainHomeScreen() {
               <AchievementTile key={id} id={id} earned={hasAchievement(meta, id)} columns={width >= 600 ? 3 : 2} />
             ))}
           </View>
-        </>}
-        <Text style={[styles.body, { color: theme.colors.textSecondary }]}>{t('home.howItWorks')}</Text>
+          <Text style={[styles.body, { color: theme.colors.textSecondary }]}>{t('home.howItWorks')}</Text>
 
-        <View style={styles.footer}>
-          <Text style={[styles.fine, { color: theme.colors.textSecondary }]}>{t('disclaimer')}</Text>
-          <Text style={[styles.fine, { color: theme.colors.textSecondary }]}>{t('worry')}</Text>
-        </View>
+          <View style={styles.footer}>
+            <Text style={[styles.fine, { color: theme.colors.textSecondary }]}>{t('disclaimer')}</Text>
+            <Text style={[styles.fine, { color: theme.colors.textSecondary }]}>{t('worry')}</Text>
+          </View>
+        </>}
       </ScrollView>
 
       <BrainSettingsModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
@@ -302,8 +329,7 @@ function GameCard({ game, twoUp, levelLabel, onPress, trend }: { game: BrainGame
   const meta = useBrainStore((s) => s.meta)
   const theme = GAME_THEMES[game.id]
   const p = gameProgress(progress, game.id)
-  const guest = useBrainStore(isGuestBrain)
-  const played = !guest && p.rounds > 0
+  const played = p.rounds > 0
   const best = progress.bestRuns[game.id]
   const icon = gameIcon(game.id)
   // This game's tier and the way to the next — per game only, never added up across games.
@@ -402,6 +428,11 @@ function GameCard({ game, twoUp, levelLabel, onPress, trend }: { game: BrainGame
 }
 
 const styles = StyleSheet.create({
+  guestHeader: { width: '100%', alignSelf: 'center', maxWidth: 520, paddingHorizontal: 22 },
+  guestBody: { width: '100%', alignSelf: 'center', maxWidth: 520, flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 16 },
+  gameGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  shortGame: { width: '48.5%', flexDirection: 'row', alignItems: 'center', minHeight: 64, padding: 10, gap: 10, borderRadius: 18, borderWidth: 1 },
+  shortIcon: { width: 36, height: 36, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40, gap: 18 },
   flex: { flex: 1, minWidth: 0 },
   flexShrink: { flexShrink: 1 },

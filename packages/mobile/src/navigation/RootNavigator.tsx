@@ -4,7 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { AuthStack } from './AuthStack'
 import { useAuthState } from '../hooks/useAuthState'
 import { LoadingScreen } from '../components/auth/LoadingScreen'
-import { GuestHomeScreen, GuestStudyScreen } from '../screens/GuestStudyScreen'
+import { GuestHomeScreen, GuestPacksScreen, GuestStudyScreen } from '../screens/GuestStudyScreen'
 import { BrainStack } from './BrainStack'
 import { GuestSelection } from './guest-selection'
 import type { StarterPack } from '@reklue/shared/lib/starter-decks'
@@ -175,6 +175,7 @@ export function RootNavigator() {
         ) : (
           <Stack.Group>
             <Stack.Screen name="GuestHome" component={GuestHomeScreen} />
+            <Stack.Screen name="GuestPacks" component={GuestPacksScreen} />
             <Stack.Screen name="GuestStudy" component={GuestStudyScreen} />
             <Stack.Screen name="GuestGames" component={BrainStack} />
             <Stack.Screen name="Auth" component={AuthStack} />

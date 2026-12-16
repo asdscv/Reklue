@@ -1,3 +1,4 @@
+import type { NavigatorScreenParams } from '@react-navigation/native'
 import type { StarterPack } from '@reklue/shared/lib/starter-decks'
 
 /**
@@ -8,8 +9,9 @@ import type { StarterPack } from '@reklue/shared/lib/starter-decks'
 // Root-level (Auth vs Main 분기)
 export type RootStackParamList = {
   GuestHome: undefined
+  GuestPacks: undefined
   GuestStudy: { pack: StarterPack }
-  GuestGames: undefined
+  GuestGames: NavigatorScreenParams<BrainStackParamList> | undefined
   Auth: undefined
   Main: undefined
 }

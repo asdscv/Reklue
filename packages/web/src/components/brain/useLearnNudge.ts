@@ -30,11 +30,12 @@ export function useLearnNudge(options: { sessionEnd?: boolean; delayMs?: number 
   // decision and the round count are not.
   const decision = useRef<{ picked: NudgeKind | null; day: string } | null>(null)
   useEffect(() => {
+    if (guest) return
     if (!decision.current) {
       const day = localDayKey()
       const roundsThisVisit = countRound()
       const picked = pickNudge({
-        guest, roundsThisVisit, totalRounds: guest ? roundsThisVisit : totalRounds, sessionEnd, state: loadNudgeState(), now: Date.now(), day, random: Math.random(),
+        guest, roundsThisVisit, totalRounds, sessionEnd, state: loadNudgeState(), now: Date.now(), day, random: Math.random(),
       })
       decision.current = { picked, day }
     }

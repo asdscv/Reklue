@@ -170,7 +170,24 @@
       "play": "Main game otak",
       "records": "Main sepuasnya. Hanya permainan setelah kamu masuk yang akan disimpan.",
       "login": "Masuk untuk mencatat game berikutnya",
-      "study": "Belajar 10 kartu per hari tanpa daftar"
+      "study": "Belajar 10 kartu per hari tanpa daftar",
+      "recommended": "Pilihan hari ini",
+      "resume": "Lanjut belajar",
+      "left": "Sisa hari ini · {{left}} kartu",
+      "games": "{{total}} gim · Main sepuasnya",
+      "recallAgain": "Kali ini kamu ingat?",
+      "welcome": "Mau apa hari ini?",
+      "words": "Belajar kosakata",
+      "brain": "Gim otak",
+      "daily": "10 kartu gratis per hari",
+      "refill": "Ada 10 kartu lagi saat tengah malam.",
+      "complete": "10 kartu selesai",
+      "about": "Tentang Reklue",
+      "pickExplanation": "Bahasa apa untuk penjelasan?",
+      "pickLanguage": "Mau belajar bahasa apa?",
+      "pickPack": "Pilih satu paket",
+      "pickGame": "Pilih gim",
+      "recordHint": "Hanya permainan setelah masuk yang disimpan."
     }
   },
   "onboarding": {

@@ -170,7 +170,24 @@
       "play": "开始脑力游戏",
       "records": "可以无限次游玩。仅保存登录后进行的游戏记录。",
       "login": "登录后开始记录",
-      "study": "无需注册，每天学 10 张卡片"
+      "study": "无需注册，每天学 10 张卡片",
+      "recommended": "今日推荐",
+      "resume": "继续学习",
+      "left": "今日剩余 {{left}} 张",
+      "games": "{{total}} 款游戏 · 不限次数",
+      "recallAgain": "这次想起来了吗？",
+      "welcome": "今天想做什么？",
+      "words": "学习单词",
+      "brain": "脑力游戏",
+      "daily": "每天免费 10 张",
+      "refill": "零点后可再学 10 张。",
+      "complete": "已完成今天的 10 张",
+      "about": "了解 Reklue",
+      "pickExplanation": "用哪种语言看解释？",
+      "pickLanguage": "想学哪种语言？",
+      "pickPack": "选择一个单词包",
+      "pickGame": "选择游戏",
+      "recordHint": "登录后才会保存游戏记录。"
     }
   },
   "onboarding": {

@@ -138,7 +138,24 @@
       "play": "두뇌 게임 시작하기",
       "records": "게임은 얼마든지 즐길 수 있어요. 기록은 로그인 후 플레이한 판부터 저장돼요.",
       "login": "로그인하고 기록 남기기",
-      "study": "가입 없이 하루 10장 학습"
+      "study": "가입 없이 하루 10장 학습",
+      "recommended": "오늘의 추천",
+      "resume": "이어서 학습하기",
+      "left": "오늘 남은 카드 {{left}}장",
+      "games": "게임 {{total}}종 · 무제한",
+      "recallAgain": "다시 본 단어예요. 기억났나요?",
+      "welcome": "오늘은 뭘 해볼까요?",
+      "words": "단어 학습",
+      "brain": "두뇌 게임",
+      "daily": "하루 10장 무료",
+      "refill": "자정에 10장이 다시 열려요.",
+      "complete": "오늘의 10장 완료",
+      "about": "Reklue 알아보기",
+      "pickExplanation": "어떤 언어로 설명할까요?",
+      "pickLanguage": "어떤 언어를 배울까요?",
+      "pickPack": "어떤 팩으로 시작할까요?",
+      "pickGame": "두뇌 게임을 골라보세요",
+      "recordHint": "기록은 로그인 후부터 저장돼요."
     }
   },
   "onboarding": {

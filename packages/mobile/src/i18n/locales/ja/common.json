@@ -138,7 +138,24 @@
       "play": "脳トレゲームを始める",
       "records": "何度でも遊べます。記録はログイン後に遊んだ分から保存されます。",
       "login": "ログインして次のゲームから記録",
-      "study": "登録なしで毎日10枚学習"
+      "study": "登録なしで毎日10枚学習",
+      "recommended": "今日のおすすめ",
+      "resume": "学習を続ける",
+      "left": "今日は残り{{left}}枚",
+      "games": "全{{total}}種類 · 遊び放題",
+      "recallAgain": "今度は思い出せましたか？",
+      "welcome": "今日は何をしますか？",
+      "words": "単語学習",
+      "brain": "脳トレ",
+      "daily": "毎日10枚無料",
+      "refill": "午前0時にまた10枚学べます。",
+      "complete": "今日の10枚は完了",
+      "about": "Reklueについて",
+      "pickExplanation": "説明を読む言語は？",
+      "pickLanguage": "何語を学びますか？",
+      "pickPack": "単語パックを選びましょう",
+      "pickGame": "ゲームを選びましょう",
+      "recordHint": "記録はログイン後から保存されます。"
     }
   },
   "onboarding": {

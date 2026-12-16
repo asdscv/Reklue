@@ -145,7 +145,7 @@ export function RoundSummary({ gameId, stats, onAgain, onHome }: { gameId: Brain
           </View>
         </View>
 
-        <Breakdown parts={stats.score} total={stats.points} />
+        {!guest && <Breakdown parts={stats.score} total={stats.points} />}
 
         {trend.length >= 2 ? (
           <View style={styles.card}>
@@ -160,9 +160,9 @@ export function RoundSummary({ gameId, stats, onAgain, onHome }: { gameId: Brain
         ) : null}
 
         <View style={styles.actions}>
-          {guest && <GuestGameLink dark />}
           <CanvasButton icon="rotate-ccw" label={t('summary.again')} onPress={onAgain} theme={theme} testID="brain-again" />
           <CanvasButton icon="grid" label={t('summary.otherGames')} onPress={onHome} theme={theme} variant="glass" testID="brain-summary-home" />
+          {guest && <GuestGameLink dark />}
         </View>
       </ScrollView>
       {celebration === 'tier' && stats.tierUp ? (

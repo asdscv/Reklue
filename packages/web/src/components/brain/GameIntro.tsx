@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, Play, Trophy, Gauge, Sparkles } from 'lucide-react'
+import { Grid2X2, X, Play, Trophy, Gauge, Sparkles } from 'lucide-react'
 import { formatCount } from '@reklue/shared/lib/format-number'
 import { GAME_THEMES, brainGame, dayNumber, displayLevel, gameProgress, localDayKey, type BrainGameId } from '@reklue/shared/lib/brain-games'
 import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
@@ -35,6 +35,8 @@ export function GameIntro({
   const entry = brainGame(gameId)
   const Icon = BRAIN_ICONS[entry.icon]
   const guest = useBrainStore(isGuestBrain)
+  const freePlay = guest && !steps
+  const CloseIcon = freePlay ? Grid2X2 : X
   const progress = useBrainStore((s) => s.progress)
   const meta = useBrainStore((s) => s.meta)
   const p = gameProgress(progress, gameId)
@@ -85,8 +87,8 @@ export function GameIntro({
             className="flex items-center gap-1.5 min-h-11 px-3 rounded-xl bg-white/10 hover:bg-white/20 border-none text-white text-base cursor-pointer"
             data-testid="brain-intro-close"
           >
-            <X className="w-5 h-5" aria-hidden="true" />
-            {closeLabel}
+            <CloseIcon className="w-5 h-5" aria-hidden="true" />
+            {freePlay ? t('summary.otherGames') : closeLabel}
           </button>
           {steps && (
             <ol className="flex-1 flex items-center justify-end gap-1.5" aria-label={steps.label}>
@@ -149,7 +151,7 @@ export function GameIntro({
           <IntroStat icon={<Trophy className="w-5 h-5" aria-hidden="true" />} label={t('intro.best')} value={best ? formatCount(best) : '—'} accent={theme.accent} />
         </div>}
 
-        {(firstTime || placementNext || welcomeBack) && (
+        {!guest && (firstTime || placementNext || welcomeBack) && (
           <div className="mt-4 space-y-1.5 text-center text-base text-white/80" data-testid="brain-intro-notes">
             {firstTime && <p>{t('intro.practiceNote')}</p>}
             {placementNext && <p>{t('intro.firstPlacement')}</p>}
@@ -160,6 +162,7 @@ export function GameIntro({
         {/* Start stays in reach on short screens: it rides the bottom edge until the page ends. */}
         {cardRecall ? <div className="h-6" /> : <div className="sticky bottom-0 -mx-4 px-4 pt-6 pb-4" style={{ background: `linear-gradient(to top, ${theme.canvasFrom} 55%, transparent)` }}>
           {startButton}
+          {freePlay && <p className="mt-3 text-center text-sm text-white/80">{t('common:starterPacks.guest.recordHint')}</p>}
         </div>}
       </div>
     </GameCanvas>
