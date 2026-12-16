@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { GuestSelection } from '../navigation/guest-selection'
+import { useState, useEffect, useCallback, useRef, useContext } from 'react'
 import { Alert, View, Text, FlatList, TouchableOpacity, RefreshControl, StyleSheet, Platform } from 'react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -34,6 +35,8 @@ export function DashboardScreen() {
   const [period, setPeriod] = useState<TimePeriod>('1m')
   const { user } = useAuthState()
   const userId = user?.id
+  const { pack, select } = useContext(GuestSelection)
+  const startedFromGuest = useRef(!!pack).current
   const [modal, setModal] = useState<'onboarding' | 'packs' | null>(null)
   const [showLevelUp, setShowLevelUp] = useState(false)
 
@@ -50,14 +53,14 @@ export function DashboardScreen() {
       if (!active || !data) return
       if (!(data as { completed: boolean }).completed) {
         setModal('onboarding')
-      } else if (!(await fetchStarterLanguages(userId)) && active) {
+      } else if (!startedFromGuest && !(await fetchStarterLanguages(userId)) && active) {
         const added = await ensureStarterSubscriptions(i18n.resolvedLanguage || i18n.language)
         if (active && added > 0) void refresh()
       }
     }
     void setup().catch(() => {})
     return () => { active = false }
-  }, [userId, i18n.language, i18n.resolvedLanguage, refresh])
+  }, [userId, i18n.language, i18n.resolvedLanguage, refresh, startedFromGuest])
 
   const round = useQuickRound(userId, decks, stats)
   const [starting, setStarting] = useState(false)
@@ -114,7 +117,8 @@ export function DashboardScreen() {
 
   return (
     <Screen safeArea padding={false} testID="dashboard-screen">
-      {modal && <OnboardingModal visible onDismiss={() => setModal(null)} standalone={modal === 'packs'} />}
+      {(modal || pack) && <OnboardingModal visible initialPack={pack} onDismiss={() => { setModal(null); select(null) }}
+        standalone={modal !== 'onboarding'} />}
       {levelInfo && (
         <LevelUpCelebration
           level={levelInfo.level}

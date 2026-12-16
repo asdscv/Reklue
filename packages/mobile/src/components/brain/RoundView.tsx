@@ -17,7 +17,7 @@ import { formatCount } from '@reklue/shared/lib/format-number'
 import { GAME_THEMES, comboMultiplier, streakTier, type BrainGameId, type GameTheme } from '@reklue/shared/lib/brain-games'
 import { useBrainRound, type RoundStats } from '@reklue/shared/hooks/useBrainRound'
 import { useBrainFx, type BrainFx } from '@reklue/shared/hooks/useBrainFx'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { areHapticsEnabled, haptics, setHapticsEnabled } from '../../utils/haptics'
 import { localPrefs } from '../../utils/local-prefs'
 import { BrainBoard } from './BrainBoard'
@@ -158,6 +158,7 @@ function Round({
     return mobilePlatform(boardWidth, boardSlot)
   })
   const r = useBrainRound(gameId, platform, { timeBudgetMs })
+  const guest = useBrainStore(isGuestBrain)
   const timing = useBrainStore((s) => s.progress.settings.timing)
   const [boardHeight, setBoardHeight] = useState<number | null>(null)
   const [pops, setPops] = useState<Pop[]>([])
@@ -507,7 +508,7 @@ function Round({
           theme={theme}
           testID="brain-stop-sheet"
           title={t('play.stopTitle')}
-          body={stopBody ?? t('play.stopBody')}
+          body={stopBody ?? (guest ? t('common:starterPacks.guest.records') : t('play.stopBody'))}
           keepLabel={t('play.keepPlaying')}
           onKeep={cancelStop}
           keepTestID="brain-stop-cancel"

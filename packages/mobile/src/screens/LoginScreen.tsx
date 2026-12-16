@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useTranslation } from 'react-i18next'
 import * as AppleAuthentication from 'expo-apple-authentication'
-import { Screen, TextInput, Button, Divider, SocialButton } from '../components/ui'
+import { Screen, ScreenHeader, TextInput, Button, Divider, SocialButton } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../theme'
 import type { AuthStackParamList } from '../navigation/types'
@@ -59,6 +59,7 @@ export function LoginScreen() {
 
   return (
     <Screen scroll keyboard testID="login-screen">
+      {navigation.canGoBack() && <ScreenHeader title={t('loginTitle')} mode="back" />}
       <View style={styles.content}>
         {/* Card container — matches web rounded card */}
         <View style={[styles.card, { backgroundColor: theme.colors.surfaceElevated, borderColor: theme.colors.border }]}>
@@ -68,10 +69,11 @@ export function LoginScreen() {
             <Image source={require('../../assets/logo-text.png')} style={[styles.logoTextImg, theme.isDark && { tintColor: theme.colors.text }]} resizeMode="contain" />
           </View>
 
-          {/* Title */}
-          <Text style={[theme.typography.h3, { color: theme.colors.textSecondary, textAlign: 'center' }]}>
-            {t('loginTitle')}
-          </Text>
+          {!navigation.canGoBack() && (
+            <Text style={[theme.typography.h3, { color: theme.colors.textSecondary, textAlign: 'center' }]}>
+              {t('loginTitle')}
+            </Text>
+          )}
 
           {/* Email/Password form — first, matching web order */}
           <View style={styles.form}>

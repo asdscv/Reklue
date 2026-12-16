@@ -21,7 +21,7 @@ import {
 import { useTodaysTraining, type TrainingTotals } from '@reklue/shared/hooks/useTodaysTraining'
 import { useTrainingLineup } from '@reklue/shared/hooks/useTrainingLineup'
 import type { RoundStats } from '@reklue/shared/hooks/useBrainRound'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { RoundView } from '../../components/brain/RoundView'
 import { GameIntro } from '../../components/brain/GameIntro'
 import { CanvasButton, CanvasSheet, Confetti, GameCanvas, GradientFill, StatTile } from '../../components/brain/GameCanvas'
@@ -52,6 +52,7 @@ function Training() {
 }
 
 function TrainingSession({ slots, onClose }: { slots: PlanSlot[]; onClose: () => void }) {
+  const guest = useBrainStore(isGuestBrain)
   const { t } = useTranslation('brain')
   const s = useTodaysTraining(slots)
   const [stage, setStage] = useState<'intro' | 'play'>('intro')
@@ -99,7 +100,7 @@ function TrainingSession({ slots, onClose }: { slots: PlanSlot[]; onClose: () =>
       theme={GAME_THEMES[s.next?.gameId ?? gameId]}
       testID="brain-training-stop-sheet"
       title={t('play.stopTitle')}
-      body={t('training.stopBody')}
+      body={guest ? t('common:starterPacks.guest.records') : t('training.stopBody')}
       keepLabel={t('play.keepPlaying')}
       onKeep={() => setAskingStop(false)}
       stopLabel={t('play.stopNow')}
@@ -129,7 +130,7 @@ function TrainingSession({ slots, onClose }: { slots: PlanSlot[]; onClose: () =>
         onOver={onOver}
         timeBudgetMs={s.slotBudgetMs}
         confirmEmpty
-        stopBody={t('training.stopBody')}
+        stopBody={guest ? t('common:starterPacks.guest.records') : t('training.stopBody')}
       />
     )
   }
@@ -166,6 +167,7 @@ function TrainingSession({ slots, onClose }: { slots: PlanSlot[]; onClose: () =>
 type PlacedLevels = Partial<Record<BrainGameId, number | null>>
 
 function Lineup({ onStart, onClose }: { onStart: (slots: PlanSlot[]) => void; onClose: () => void }) {
+  const guest = useBrainStore(isGuestBrain)
   const { t } = useTranslation('brain')
   const { plan: { slots }, progress, today, shuffle } = useTrainingLineup()
   const week = weekProgress(progress, today)
@@ -186,7 +188,7 @@ function Lineup({ onStart, onClose }: { onStart: (slots: PlanSlot[]) => void; on
                 {t('training.desc', { minutes: plannedMinutes(slots), count: slots.length })}
               </Text>
             </View>
-            <WeekRing done={week.done} goal={week.goal} label={t('training.week', { done: week.done, goal: week.goal })} color={TRAINING_THEME.accent} />
+            {!guest && <WeekRing done={week.done} goal={week.goal} label={t('training.week', { done: week.done, goal: week.goal })} color={TRAINING_THEME.accent} />}
           </Animated.View>
           <View style={styles.list} accessibilityLiveRegion="polite" accessibilityLabel={t('training.lineup')}>
             {slots.map((slot, i) => (
@@ -262,6 +264,7 @@ function SessionEnd({
   placed: PlacedLevels
   onHome: () => void
 }) {
+  const guest = useBrainStore(isGuestBrain)
   const { t } = useTranslation('brain')
   // Read after the session was recorded, so the week and the course already include it.
   const progress = useBrainStore((st) => st.progress)
@@ -285,16 +288,16 @@ function SessionEnd({
     <GameCanvas theme={TRAINING_THEME} testID="brain-training-card">
       <ScrollView contentContainerStyle={styles.endContent} showsVerticalScrollIndicator={false}>
         <View style={styles.endHead}>
-          {done ? <WeekRing done={week.done} goal={week.goal} size={132} label={t('training.week', { done: week.done, goal: week.goal })} color={FX.gold} /> : null}
+          {!guest && done ? <WeekRing done={week.done} goal={week.goal} size={132} label={t('training.week', { done: week.done, goal: week.goal })} color={FX.gold} /> : null}
           <Animated.Text style={[styles.h1, styles.centerText, titleIn]} accessibilityRole="header" maxFontSizeMultiplier={1.4}>
             {done ? t('training.doneTitle') : t('training.quitTitle')}
           </Animated.Text>
           <Text style={[styles.lead, styles.centerText]} maxFontSizeMultiplier={1.5}>
-            {done ? (week.done >= week.goal ? t('training.weekDone') : t('training.doneBody')) : t('training.quitBody')}
+            {guest ? t('common:starterPacks.guest.records') : done ? (week.done >= week.goal ? t('training.weekDone') : t('training.doneBody')) : t('training.quitBody')}
           </Text>
         </View>
 
-        {done ? (
+        {!guest && done ? (
           <View style={styles.card} accessible accessibilityLabel={courseLabel}>
             <Text style={styles.courseLabel} maxFontSizeMultiplier={1.4}>
               {courseLabel}
@@ -319,7 +322,7 @@ function SessionEnd({
           <StatTile icon="target" label={t('summary.accuracy')} value={`${formatCount(accuracy)}%`} center />
         </View>
 
-        {levels.length > 0 ? (
+        {!guest && levels.length > 0 ? (
           <View style={styles.list}>
             {levels.map(([id, l]) => {
               // A placement stopped part-way has no level yet (its probe levels are not progress):

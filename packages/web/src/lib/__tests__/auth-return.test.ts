@@ -28,6 +28,17 @@ describe('starter pack auth destination', () => {
     expect(safeAuthReturn('https://elsewhere.test' + path)).toBeNull()
   })
 
+  it.each(['/start', path.replace('/start/', '/marketplace/')])('returns guests to %s after OAuth or email confirmation', (route) => {
+    rememberAuthReturn(route)
+    expect(consumeAuthReturn()).toBe(route)
+    rememberAuthReturn(route, true)
+    sessionStorage.clear()
+    expect(consumeAuthReturn()).toBe(route)
+    expect(consumeAuthReturn()).toBeNull()
+    expect(safeAuthReturn(route + '/other')).toBeNull()
+    expect(safeAuthReturn('/marketplace/not-an-id')).toBeNull()
+  })
+
   it('recovers the selected pack when email confirmation opens a new tab', () => {
     rememberAuthReturn(path, true)
     sessionStorage.clear()

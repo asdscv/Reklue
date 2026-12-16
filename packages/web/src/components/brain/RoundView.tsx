@@ -6,7 +6,7 @@ import { formatCount } from '@reklue/shared/lib/format-number'
 import { GAME_THEMES, comboMultiplier, maxColsFor, streakTier, type BrainGameId, type GameTheme } from '@reklue/shared/lib/brain-games'
 import { useBrainRound, type RoundStats } from '@reklue/shared/hooks/useBrainRound'
 import { useBrainFx, type BrainFx } from '@reklue/shared/hooks/useBrainFx'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { BrainBoard } from './BrainBoard'
 import { Countdown, GameCanvas } from './GameCanvas'
 import { webPlatform } from './brain-ui'
@@ -98,6 +98,7 @@ function Round({ gameId, onOver, caption, width, theme, timeBudgetMs, responsive
   // The board's columns from its width, its rows from the window's height (a portrait Flash Grid).
   const [platform] = useState(() => webPlatform(width, maxColsFor(width)))
   const r = useBrainRound(gameId, platform, { timeBudgetMs })
+  const guest = useBrainStore(isGuestBrain)
   const timing = useBrainStore((s) => s.progress.settings.timing)
   const sound = useBrainStore((s) => s.progress.settings.sound)
   const setSettings = useBrainStore((s) => s.setSettings)
@@ -472,7 +473,7 @@ function Round({ gameId, onOver, caption, width, theme, timeBudgetMs, responsive
       {confirming && (
         <Overlay testId="brain-stop-sheet" labelledBy="brain-stop-title">
           <p id="brain-stop-title" className="text-2xl font-extrabold">{t('play.stopTitle')}</p>
-          <p className="text-base text-white/80 max-w-xs text-center">{t('play.stopBody')}</p>
+          <p className="text-base text-white/80 max-w-xs text-center">{(guest ? t('common:starterPacks.guest.records') : t('play.stopBody'))}</p>
           <button type="button" onClick={cancelStop} className="w-64 min-h-14 rounded-2xl bg-white text-lg font-bold border-none cursor-pointer" style={{ color: theme.cardTo }} autoFocus data-testid="brain-stop-cancel">
             {t('play.keepPlaying')}
           </button>

@@ -8,7 +8,9 @@ export function StarterPackPicker({
   userId,
   busyId,
   onPick,
+  limit = STARTER_ROUND_SIZE,
 }: {
+  limit?: number
   userId: string | null
   busyId?: string | null
   onPick: (pack: StarterPack) => void
@@ -52,7 +54,7 @@ export function StarterPackPicker({
           <button type="button" onClick={() => onPick(recommended)} disabled={!!busyId}
             data-testid={`quick-start-deck-${recommended.id}`}
             className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-brand-foreground hover:bg-brand-hover disabled:opacity-60">
-            {t('starterPacks.tryCount', { count: Math.min(recommended.card_count, STARTER_ROUND_SIZE) })}
+            {t('starterPacks.tryCount', { count: Math.min(recommended.card_count, limit) })}
             {busyId === recommended.id
               ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden="true" />
               : <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />}
@@ -121,7 +123,7 @@ export function StarterPackPicker({
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-foreground">{starterPackTitle(pack, picker.explanation)}</span>
                     <span className="block text-sm text-muted-foreground">
-                      {t('starterPacks.tryCount', { count: Math.min(pack.card_count, STARTER_ROUND_SIZE) })}
+                      {t('starterPacks.tryCount', { count: Math.min(pack.card_count, limit) })}
                     </span>
                   </span>
                   {busyId === pack.id

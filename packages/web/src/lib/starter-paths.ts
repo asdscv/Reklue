@@ -1,3 +1,6 @@
+import { GUEST_FIRST_GAME } from '@reklue/shared/lib/brain-games/game-count'
+
+export const GUEST_GAME_PATH = '/brain/play/' + GUEST_FIRST_GAME
 export const STARTER_PACKS_PATH = '/start'
 const PACK_ID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i
 

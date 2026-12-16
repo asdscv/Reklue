@@ -113,7 +113,8 @@ function AppContent() {
           linking={linking}
           initialState={initialNavState}
           onStateChange={(state) => {
-            if (state) void saveNavState(state)
+            // Guest navigation can contain a pack or game. Resume only signed-in screens.
+            if (state?.routes[state.index]?.name === 'Main') void saveNavState(state)
           }}
         >
           <ErrorBoundary>

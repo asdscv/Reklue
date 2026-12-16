@@ -14,7 +14,7 @@ const makeBoard = (seed: number) => schulte.create(1.01, createRng(seed), {
 /** A local preview of the real number-search board. No scores or account data are saved. */
 export function BrainTrainingSection() {
   const { t } = useTranslation(['landing', 'brain'])
-  // The games are open to guests now (records stay in the browser until sign-up), so every link
+  // The games are open to guests now, so every link
   // goes straight to the game.
   const destination = (path: string) => path
   const [seed, setSeed] = useState(5)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type AchievementId, type BrainGameId, type BrainMeta, type PlanSlot, achievementBit, dayDiff, earnedBySession, emptyMeta, localDayKey, plannedMinutes, setBit } from '../lib/brain-games'
-import { useBrainStore } from '../stores/brain-store'
+import { isGuestBrain, useBrainStore } from '../stores/brain-store'
 import type { RoundStats } from './useBrainRound'
 
 /**
@@ -95,6 +95,7 @@ export function useTodaysTraining(slots: PlanSlot[]) {
     // "next game" screen overnight, must not record hours. Capped at half again the plan.
     const minutes = Math.min(state.activeMs / 60_000, plannedMinutes(state.slots) * 1.5)
     const store = useBrainStore.getState()
+    if (isGuestBrain(store)) return
     const today = localDayKey()
     // Days since the last session before this one (for "back again" — never framed as a gap punished).
     const lastDay = store.progress.sessions.recentDays.filter((d) => d < today).slice(-1)[0]

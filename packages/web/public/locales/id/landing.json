@@ -425,7 +425,7 @@
     "start": "Mulai belajar",
     "decksDescription": "Kosakata, catatan kelas, materi ujian. Kumpulkan yang dipelajari dalam satu dek.",
     "reviewDescription": "Ingat jawabannya, lalu nilai seberapa baik Anda mengingatnya. Penilaian menentukan jadwal ulasan berikutnya.",
-    "gamesDescription": "Cari angka, ingat pola, dan pecahkan kode. Masuk untuk memainkan permainan lengkap."
+    "gamesDescription": "Mainkan semua game otak tanpa masuk."
   },
   "brainLanding": {
     "nav": "Latihan otak",
@@ -433,7 +433,7 @@
     "title": "Di sela belajar,\ncoba tantangan berbeda.",
     "intro": "Cari angka yang tersebar, ingat posisi yang muncul sejenak, dan temukan jawaban dari petunjuk.",
     "cta": "Jelajahi latihan otak",
-    "access": "Ke-13 game bisa dimainkan tanpa akun. Daftar untuk menyimpan rekormu di akun.",
+    "access": "Main sepuasnya. Hanya permainan setelah kamu masuk yang akan disimpan.",
     "memory": "Ingat posisi",
     "reasoning": "Menalar dari petunjuk",
     "search": "Cari angka",

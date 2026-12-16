@@ -1,34 +1,27 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { STARTER_ROUND_SIZE, starterPackLanguages, starterPackTitle, type StarterPack } from '@reklue/shared/lib/starter-decks'
 import { fetchStarterPack } from '@reklue/shared/stores/starter-decks'
 import { ContentNav } from '../components/content/ContentNav'
 import { SEOHead } from '../components/content/SEOHead'
-import { TrialStudy, type TrialRow } from '../components/marketplace/TrialStudy'
+import { GuestFinish, GuestRound } from '../components/onboarding/GuestRound'
+import { GuestPackPicker, GuestStep } from '../components/onboarding/GuestStart'
 import { StarterPackPicker } from '../components/onboarding/StarterPackPicker'
 import { useAuthStore } from '../stores/auth-store'
 import { useStarterLaunch } from '../hooks/useStarterLaunch'
 import { supabase } from '../lib/supabase'
-import { isStarterPackId, starterPackPath, STARTER_PACKS_PATH } from '../lib/starter-paths'
+import { isStarterPackId, STARTER_PACKS_PATH } from '../lib/starter-paths'
+import { starterTrialRows, type TrialRow } from '@reklue/shared/lib/trial-study'
+import { useDailyCards } from '@reklue/shared/hooks/useTrialRound'
+import { guestAllowance } from '../lib/guest-study'
 import type { PublicListingPreview } from '../types/database'
 
-function starterTrialRows(preview: PublicListingPreview): TrialRow[] {
-  return preview.sample_fields.flatMap(({ field_values }) => {
-    const { front, back, reading, example_front, example_back, alt, situation } = field_values
-    if (typeof front !== 'string' || typeof back !== 'string' || !front.trim() || !back.trim()) return []
-    return [{
-      term: typeof reading === 'string' && reading && reading !== front ? front + '（' + reading + '）' : front,
-      meaning: back,
-      example: typeof example_front === 'string' ? example_front : typeof alt === 'string' ? alt : undefined,
-      exampleNote: typeof example_back === 'string' ? example_back : typeof situation === 'string' ? situation : undefined,
-    }]
-  })
-}
-
 function PackSession({ listingId }: { listingId: string }) {
-  const { t, i18n } = useTranslation('common')
+  const navigate = useNavigate()
+  const exitPack = () => navigate(STARTER_PACKS_PATH, { replace: true })
+  const { t } = useTranslation('common')
   const { userId, start, busyId, failed } = useStarterLaunch()
   const [result, setResult] = useState<{ pack: StarterPack | null; rows: TrialRow[] } | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -51,56 +44,61 @@ function PackSession({ listingId }: { listingId: string }) {
     return () => { active = false }
   }, [attempt, listingId, userId])
 
-  if (loadFailed) return (
-    <div role="alert">
-      <p className="text-destructive">{t('starterPacks.loadFailed')}</p>
-      <button type="button" onClick={() => { setLoadFailed(false); setAttempt((value) => value + 1) }}
-        className="min-h-11 font-medium text-brand underline">
-        {t('starterPacks.retry')}
-      </button>
-    </div>
-  )
-  if (!result) return <p role="status" className="text-muted-foreground">{t('starterPacks.loading')}</p>
-  const { pack, rows } = result
+  const pack = result?.pack
   const languages = pack && starterPackLanguages(pack)
-  if (!pack || !languages || (!userId && rows.length < 3)) {
-    return <p role="status" className="text-muted-foreground">{t('starterPacks.empty')}</p>
+  if (!result || !pack || !languages || (!userId && result.rows.length < 3)) {
+    const pending = !loadFailed && !result
+    const content = pending ? (
+      <div role="status"><Loader2 className="size-7 animate-spin text-brand" /><span className="sr-only">{t('starterPacks.loading')}</span></div>
+    ) : (
+      <div role="alert" className="space-y-4">
+        <p>{t(loadFailed ? 'starterPacks.loadFailed' : 'starterPacks.empty')}</p>
+        {loadFailed && <button type="button" onClick={() => { setLoadFailed(false); setAttempt(v => v + 1) }}
+          className="guest-link">{t('starterPacks.retry')}</button>}
+      </div>
+    )
+    return userId ? content : <GuestStep onBack={exitPack}><div className="guest-center">{content}</div></GuestStep>
   }
-
+  if (!userId) return <GuestRound rows={result.rows} termLang={languages.learning} listingId={pack.id} onExit={exitPack} />
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-bold text-foreground">{starterPackTitle(pack, languages.explanation)}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{starterPackTitle(pack, languages.explanation)}</h1>
         {pack.tags.includes('starter_pack') && pack.description && (
-          <p className="mt-2 text-muted-foreground" lang={languages.explanation}>{pack.description}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base" lang={languages.explanation}>{pack.description}</p>
         )}
       </div>
-      {userId ? (
-        <>
-          <button type="button" disabled={!!busyId} onClick={() => void start(pack)}
-            data-testid="start-account-pack"
-            className="flex min-h-12 items-center gap-2 rounded-xl bg-brand px-5 font-semibold text-brand-foreground disabled:opacity-60">
-            {busyId ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : null}
-            {t('starterPacks.tryCount', { count: Math.min(pack.card_count, STARTER_ROUND_SIZE) })}
-          </button>
-          {failed && <p role="alert" className="text-destructive">{t('onboarding.quickStart.failed')}</p>}
-        </>
-      ) : (
-        <TrialStudy rows={rows} lang={i18n.resolvedLanguage || i18n.language} termLang={languages.learning}
-          listingId={pack.id} signedIn={false} autoStart continueTo={starterPackPath(pack.id)}
-          ordered={pack.tags.includes('starter_pack')} />
-      )}
+      <button type="button" disabled={!!busyId} onClick={() => void start(pack)}
+        data-testid="start-account-pack"
+        className="flex min-h-12 items-center gap-2 rounded-xl bg-brand px-5 font-semibold text-brand-foreground disabled:opacity-60">
+        {busyId ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : null}
+        {t('starterPacks.tryCount', { count: Math.min(pack.card_count, STARTER_ROUND_SIZE) })}
+      </button>
+      {failed && <p role="alert" className="text-destructive">{t('onboarding.quickStart.failed')}</p>}
     </div>
   )
 }
 
 function StartPicker() {
   const { t } = useTranslation('common')
+  const navigate = useNavigate()
   const { userId, start, busyId, failed } = useStarterLaunch()
-  return <>
-    <StarterPackPicker userId={userId} busyId={busyId} onPick={start} />
-    {failed && <p role="alert" className="text-sm text-destructive">{t('onboarding.quickStart.failed')}</p>}
-  </>
+  const { remaining } = useDailyCards(userId ? null : guestAllowance)
+  if (!userId) {
+    if (!remaining) return <GuestFinish onBack={() => navigate('/')} />
+    const resumeId = guestAllowance.lastPackId()
+    return <GuestPackPicker key={resumeId} resumeId={resumeId} remaining={remaining} onPick={start} />
+  }
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold text-foreground">{t('starterPacks.title')}</h1>
+        <p className="mt-2 text-muted-foreground">{t('starterPacks.description')}</p>
+      </div>
+      <StarterPackPicker userId={userId} busyId={busyId} onPick={start} />
+      {failed && <p role="alert" className="text-sm text-destructive">{t('onboarding.quickStart.failed')}</p>}
+    </div>
+  )
 }
 
 export function StarterPacksPage() {
@@ -111,21 +109,10 @@ export function StarterPacksPage() {
   return (
     <div className="min-h-screen bg-background">
       <SEOHead title={t('starterPacks.title')} description={t('starterPacks.description')} noIndex />
-      <ContentNav backTo={listingId ? STARTER_PACKS_PATH : userId ? '/dashboard' : '/landing'}
-        backLabel={listingId ? t('starterPacks.title') : t('onboarding.back')} />
-      <main className="mx-auto max-w-xl px-4 py-8 sm:py-12">
-        {listingId ? <PackSession key={listingId + (userId ?? '')} listingId={listingId} /> : (
-          <div className="space-y-6">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">{t('starterPacks.title')}</h1>
-              <p className="mt-2 text-muted-foreground">{t('starterPacks.description')}</p>
-            </div>
-            <StartPicker key={userId} />
-            {!userId && <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand" to="/auth/login">
-              {t('starterPacks.signIn')}<ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>}
-          </div>
-        )}
+      {userId && <ContentNav backTo={listingId ? STARTER_PACKS_PATH : '/dashboard'}
+        backLabel={listingId ? t('starterPacks.title') : t('onboarding.back')} />}
+      <main className={userId ? 'mx-auto max-w-xl px-4 py-8 sm:py-12' : 'guest-space'}>
+        {listingId ? <PackSession key={listingId + (userId ?? '')} listingId={listingId} /> : <StartPicker key={userId} />}
       </main>
     </div>
   )

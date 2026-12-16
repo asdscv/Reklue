@@ -1,7 +1,7 @@
+import type { PublicListingPreview } from '../types/database'
+
 /**
- * The no-account trial on an official deck's public page: ten of the page's words as flashcards,
- * in the browser, nothing saved. Copy is per page language (the page is in the deck's language,
- * not the UI's — the same rule as the word list it sits on).
+ * Shared flashcard copy for guest study and public deck previews.
  */
 export const TRIAL_SIZE = 10
 
@@ -86,4 +86,24 @@ export function drawTrial<T>(rows: readonly T[], random: () => number = Math.ran
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
   return pool.slice(0, size)
+}
+
+export interface TrialRow {
+  term: string
+  meaning: string
+  example?: string
+  exampleNote?: string
+}
+
+export function starterTrialRows(preview: PublicListingPreview): TrialRow[] {
+  return preview.sample_fields.flatMap(({ field_values }) => {
+    const { front, back, reading, example_front, example_back, alt, situation } = field_values
+    if (typeof front !== 'string' || typeof back !== 'string' || !front.trim() || !back.trim()) return []
+    return [{
+      term: typeof reading === 'string' && reading && reading !== front ? front + '（' + reading + '）' : front,
+      meaning: back,
+      example: typeof example_front === 'string' ? example_front : typeof alt === 'string' ? alt : undefined,
+      exampleNote: typeof example_back === 'string' ? example_back : typeof situation === 'string' ? situation : undefined,
+    }]
+  })
 }

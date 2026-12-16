@@ -2,10 +2,12 @@ import { useState, useEffect, useCallback } from 'react'
 import { AppState } from 'react-native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { AuthStack } from './AuthStack'
-import { MainDrawer } from './MainDrawer'
 import { useAuthState } from '../hooks/useAuthState'
 import { LoadingScreen } from '../components/auth/LoadingScreen'
-import { AuthGuardScreen } from '../components/auth/AuthGuardScreen'
+import { GuestHomeScreen, GuestPacksScreen, GuestStudyScreen } from '../screens/GuestStudyScreen'
+import { BrainStack } from './BrainStack'
+import { GuestSelection } from './guest-selection'
+import type { StarterPack } from '@reklue/shared/lib/starter-decks'
 import { SessionKickedScreen } from '../components/auth/SessionKickedScreen'
 import { useSubscriptionStore } from '@reklue/shared/stores/subscription-store'
 import { useAppUpdateStore } from '../services/app-update'
@@ -15,6 +17,8 @@ import { prefetch } from '../services/prefetch'
 import { clearNavState } from '../utils/nav-persistence'
 import type { RootStackParamList } from './types'
 
+// Avoid loading member screens (including native reminder setup) during guest play.
+const getMainDrawer = () => (require('./MainDrawer') as typeof import('./MainDrawer')).MainDrawer
 const Stack = createNativeStackNavigator<RootStackParamList>()
 
 // 프리로드 최대 대기 — 이 시간 지나면 불완전해도 메인 화면 진입
@@ -24,7 +28,7 @@ export function RootNavigator() {
   const { user, loading } = useAuthState()
   const [appReady, setAppReady] = useState(false)
   const [prefetchProgress, setPrefetchProgress] = useState(0)
-  const [showAuthGuard, setShowAuthGuard] = useState(false)
+  const [pack, select] = useState<StarterPack | null>(null)
 
   // Key session effects on the user ID, not the `user` object. `useAuthState`
   // does `setUser(s?.user ?? null)` on EVERY auth event, and a TOKEN_REFRESHED
@@ -154,7 +158,7 @@ export function RootNavigator() {
   }
 
   // 스플래시: auth 로딩 중이거나 prefetch 미완료
-  if (loading || !appReady) {
+  if (loading || (user && !appReady)) {
     return <LoadingScreen progress={prefetchProgress} />
   }
 
@@ -163,22 +167,22 @@ export function RootNavigator() {
     return <SessionKickedScreen onReclaim={handleReclaim} onLogout={handleLogout} />
   }
 
-  // Not logged in → show AuthGuard
-  if (!user && !showAuthGuard) {
-    return <AuthGuardScreen onLogin={() => setShowAuthGuard(true)} />
-  }
-
   return (
-    <>
+    <GuestSelection.Provider value={{ pack, select }}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         {user ? (
-          <Stack.Screen name="Main" component={MainDrawer} />
+          <Stack.Screen name="Main" getComponent={getMainDrawer} />
         ) : (
-          <Stack.Screen name="Auth" component={AuthStack} />
+          <Stack.Group>
+            <Stack.Screen name="GuestHome" component={GuestHomeScreen} />
+            <Stack.Screen name="GuestPacks" component={GuestPacksScreen} />
+            <Stack.Screen name="GuestStudy" component={GuestStudyScreen} />
+            <Stack.Screen name="GuestGames" component={BrainStack} />
+            <Stack.Screen name="Auth" component={AuthStack} />
+          </Stack.Group>
         )}
       </Stack.Navigator>
-      {/* Soft update nudge (dismissable) — only renders when status==='optional' */}
       <OptionalUpdateModal />
-    </>
+    </GuestSelection.Provider>
   )
 }

@@ -49,7 +49,7 @@ import {
   updatePlacement,
   zestPlan,
 } from '../lib/brain-games'
-import { useBrainStore } from '../stores/brain-store'
+import { isGuestBrain, useBrainStore } from '../stores/brain-store'
 
 /**
  * One round of one game — trials until the chances run out, the round's cap is reached, or the
@@ -1002,7 +1002,7 @@ function finishRound(s: State) {
     if (settled !== null) tierValue = settled
   }
   const reached = tierValue === null ? 0 : tierFor(id, tierValue)
-  const newTier = Math.max(oldTier, reached)
+  const newTier = isGuestBrain(store) ? 0 : Math.max(oldTier, reached)
   const tierUp = newTier > oldTier ? newTier : null
 
   const today = dayNumber(localDayKey())
@@ -1043,6 +1043,8 @@ function finishRound(s: State) {
 
   const roundEntry = s.stats.trials > 0 ? { level: levelEnd, accuracy } : undefined
   const { isNewBest } = store.finishRun(id, s.stats.points, nextStart === undefined ? undefined : { id, level: nextStart }, roundEntry)
+
+  if (isGuestBrain(store)) return { isNewBest: false, tierUp: null, achievements: [], suggestRelax: wipes >= 2 && s.timing === 1 }
 
   // Achievements, against progress and tiers as they stand after this round.
   const metaAfter = updated(meta)

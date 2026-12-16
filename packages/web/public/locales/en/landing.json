@@ -425,7 +425,7 @@
     "start": "Start studying",
     "decksDescription": "Vocabulary, class notes, exam topics. Bring what you learn together in a deck.",
     "reviewDescription": "Recall the answer, then rate how well you remembered. Your response sets the next review date.",
-    "gamesDescription": "Find numbers, remember patterns, and crack codes. Sign in to play the full games."
+    "gamesDescription": "Play all brain games without signing in."
   },
   "brainLanding": {
     "nav": "Brain training",
@@ -433,7 +433,7 @@
     "title": "Between study sessions,\na different challenge.",
     "intro": "Find scattered numbers, recall briefly shown positions, and work out the answer from clues.",
     "cta": "Explore brain training",
-    "access": "All 13 games play without an account. Sign up to keep your record on your account.",
+    "access": "Play as much as you like. Only games played after you sign in are saved.",
     "memory": "Remember positions",
     "reasoning": "Reason from clues",
     "search": "Find the numbers",
