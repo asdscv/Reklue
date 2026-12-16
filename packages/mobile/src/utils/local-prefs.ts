@@ -27,6 +27,7 @@ const KEYS = {
   brainProgress: 'brain-progress',
   brainHistory: 'brain-history',
   brainMeta: 'brain-meta',
+  guestStudy: 'reklue.guest-study.v1',
 } as const
 
 function read(key: string): string | null {
@@ -47,6 +48,9 @@ function write(key: string, value: string): void {
 }
 
 export const localPrefs = {
+  getGuestStudy: () => read(KEYS.guestStudy),
+  setGuestStudy: (raw: string) => write(KEYS.guestStudy, raw),
+
   /** Persisted UI language code, or null on first launch (→ detect device locale). */
   getLanguage(): string | null {
     return read(KEYS.language)

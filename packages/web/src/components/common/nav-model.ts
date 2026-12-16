@@ -21,6 +21,15 @@ export function useNavSections(): { sections: NavSection[]; footer: NavEntry[] }
   // bundle instead of painting raw keys on first render.
   const { t } = useTranslation(['common', 'ai-generate'])
   const role = useAuthStore((s) => s.role)
+  const guest = useAuthStore(s => !s.user)
+  if (guest) return {
+    sections: [{ entries: [
+      { path: '/', label: t('nav.short.home'), icon: 'bar-chart-2' },
+      { path: '/brain', label: t('nav.brainTraining'), icon: 'grid' },
+      { path: '/guide', label: t('nav.guide'), icon: 'help-circle' },
+    ] }],
+    footer: [{ path: '/auth/login', label: t('starterPacks.signIn'), icon: 'shield' }],
+  }
   const sections: NavSection[] = [
     {
       entries: [

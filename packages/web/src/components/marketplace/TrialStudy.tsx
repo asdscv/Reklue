@@ -1,80 +1,70 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Brain, Check, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useCardGuide } from '@reklue/shared/hooks/useCardGuide'
 import { CardGuide, GuideToggle } from '../study/CardGuide'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
-import { TRIAL_SIZE, drawTrial, trialCopy } from '@reklue/shared/lib/trial-study'
+import { TRIAL_SIZE, trialCopy, type TrialRow } from '@reklue/shared/lib/trial-study'
+import { useTrialRound } from '@reklue/shared/hooks/useTrialRound'
+import { guestAllowance } from '../../lib/guest-study'
 
-export interface TrialRow {
-  term: string
-  meaning: string
-  example?: string
-  exampleNote?: string
-}
-
-interface Card extends TrialRow {
-  retry: boolean
+export function GuestLimit({ href, lang }: { href: string; lang?: string }) {
+  const { t } = useTranslation('common')
+  return (
+    <section className="mb-8 space-y-4 rounded-3xl border border-brand/25 bg-brand/5 p-6 text-center break-keep" data-testid="guest-limit" lang={lang}>
+      <h2 className="text-xl font-bold text-foreground">{t('starterPacks.guest.limit', { lng: lang })}</h2>
+      <p className="text-muted-foreground">{t('starterPacks.guest.tomorrow', { lng: lang })}</p>
+      <Link to={href} className="flex min-h-14 items-center justify-center rounded-2xl bg-brand px-4 font-bold text-brand-foreground">
+        {t('starterPacks.guest.more', { lng: lang })}
+      </Link>
+      <Link to="/brain" className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand">
+        <Brain className="size-5" />{t('starterPacks.guest.play', { lng: lang })}
+      </Link>
+    </section>
+  )
 }
 
 /**
- * Ten of the deck's words as flashcards, right on its public page — no account, nothing saved.
+ * Flashcards on a public deck. Guests share one daily allowance across all decks.
  * A missed card comes back once at the end of the round; the score counts first answers only.
  * The end screen hands over to sign-up (guests) or the deck in the market (members), and back
  * to the brain games — the loop the games' learn card started.
  */
-export function TrialStudy({
-  rows, lang, termLang, listingId, signedIn, autoStart = false, continueTo, ordered = false,
-}: {
+interface TrialProps {
   rows: TrialRow[]; lang: string; termLang?: string; listingId: string; signedIn: boolean; autoStart?: boolean
   continueTo?: string; ordered?: boolean
-}) {
+}
+
+export function TrialStudy(props: TrialProps) {
+  return <TrialSession key={props.listingId + String(props.signedIn)} {...props} />
+}
+
+function TrialSession({
+  rows, lang, termLang, listingId, signedIn, autoStart = false, continueTo, ordered = false,
+}: TrialProps) {
   const { t } = useTranslation('common')
   const copy = trialCopy(lang)
   const trackEvent = useTrackEvent()
-  const [queue, setQueue] = useState<Card[] | null>(null)
-  const [index, setIndex] = useState(0)
-  const guide = useCardGuide(queue ? 'trial' : undefined, index)
-  const [revealed, setRevealed] = useState(false)
-  const [known, setKnown] = useState(0)
-  const [total, setTotal] = useState(0)
   const rootRef = useRef<HTMLElement>(null)
   const target = continueTo ?? `/marketplace/${listingId}`
   const continueHref = signedIn ? target : `/auth/login?redirect=${encodeURIComponent(target)}`
 
-  const start = () => {
-    const drawn = (ordered ? rows.slice(0, TRIAL_SIZE) : drawTrial(rows)).map((r) => ({ ...r, retry: false }))
-    setQueue(drawn)
-    setTotal(drawn.length)
-    setIndex(0)
-    setKnown(0)
-    setRevealed(false)
-    trackEvent({ category: 'trial', action: 'start', label: listingId, value: drawn.length })
-    requestAnimationFrame(() => rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  }
-
-  useEffect(() => {
-    if (autoStart && rows.length > 0) start()
-    // Started once when the page opens with ?study=1; later row changes do not restart a round.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoStart, rows.length > 0])
-
+  const { queue, index, total, known, revealed, start, answer, reveal, close, card, done, blocked, remaining } = useTrialRound({
+    rows, listingId, autoStart, ordered, allowance: signedIn ? null : guestAllowance,
+    onStart(size) {
+      trackEvent({ category: 'trial', action: 'start', label: listingId, value: size })
+      requestAnimationFrame(() => rootRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
+    },
+    onDone(score) {
+      trackEvent({ category: 'trial', action: 'done', label: listingId, value: signedIn ? score : undefined })
+    },
+  })
+  const guide = useCardGuide(queue ? 'trial' : undefined, index)
   if (rows.length < 3) return null
-  const done = queue !== null && index >= queue.length
-  const card = queue && !done ? queue[index] : null
-
-  const answer = (knew: boolean) => {
-    if (!queue || !card) return
-    if (knew && !card.retry) setKnown((k) => k + 1)
-    const next = !knew && !card.retry ? [...queue, { ...card, retry: true }] : queue
-    setQueue(next)
-    setRevealed(false)
-    setIndex((i) => i + 1)
-    if (index + 1 >= next.length) {
-      trackEvent({ category: 'trial', action: 'done', label: listingId, value: known + (knew && !card.retry ? 1 : 0) })
-    }
-  }
+  if (blocked) return <GuestLimit href={continueHref} lang={lang} />
+  const startText = signedIn ? copy.start : t('starterPacks.tryCount', { lng: lang, count: Math.min(remaining, rows.length) })
+  const daily = t('starterPacks.guest.remaining', { lng: lang, left: remaining })
 
   if (!queue) {
     return (
@@ -83,11 +73,11 @@ export function TrialStudy({
           <Sparkles className="w-6 h-6" />
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-lg font-bold text-foreground">{copy.start}</p>
-          <p className="text-sm text-muted-foreground">{copy.startHint}</p>
+          <p className="text-lg font-bold text-foreground">{startText}</p>
+          <p className="text-sm text-muted-foreground">{signedIn ? copy.startHint : daily}</p>
         </div>
         <button type="button" onClick={start} className="min-h-12 px-5 rounded-xl bg-brand text-brand-foreground text-base font-bold border-none cursor-pointer hover:bg-brand-hover" data-testid="trial-study-begin">
-          {copy.start}
+          {startText}
         </button>
       </section>
     )
@@ -105,16 +95,17 @@ export function TrialStudy({
         </div>
         <span className="text-sm tabular-nums text-muted-foreground">{progress}</span>
         {card && <GuideToggle guide={guide} lang={lang} />}
-        <button type="button" onClick={() => setQueue(null)} aria-label={copy.close} className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent border-none bg-transparent cursor-pointer">
+        <button type="button" onClick={close} aria-label={copy.close} className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent border-none bg-transparent cursor-pointer">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
+      {!signedIn && !done && <p className="mb-3 text-sm text-muted-foreground" data-testid="daily-remaining">{daily}</p>}
       {card && (
         <div>
           <button
             type="button"
-            onClick={() => setRevealed(true)}
+            onClick={() => void reveal()}
             className="w-full min-h-48 rounded-2xl bg-muted flex flex-col items-center justify-center gap-3 p-6 text-center border-none cursor-pointer"
             data-testid="trial-card"
           >
@@ -141,7 +132,7 @@ export function TrialStudy({
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => setRevealed(true)} className="col-span-2 min-h-14 rounded-2xl bg-brand text-brand-foreground text-base font-bold border-none cursor-pointer hover:bg-brand-hover" data-testid="trial-reveal">
+              <button type="button" onClick={() => void reveal()} className="col-span-2 min-h-14 rounded-2xl bg-brand text-brand-foreground text-base font-bold border-none cursor-pointer hover:bg-brand-hover" data-testid="trial-reveal">
                 {copy.reveal}
               </button>
             )}
@@ -155,7 +146,7 @@ export function TrialStudy({
             <Check className="w-7 h-7" />
           </span>
           <h3 className="text-2xl font-extrabold text-foreground">{copy.doneTitle(known, total || TRIAL_SIZE)}</h3>
-          <p className="text-muted-foreground">{copy.doneBody}</p>
+          <p className="text-muted-foreground break-keep">{remaining ? copy.doneBody : t('starterPacks.guest.tomorrow', { lng: lang })}</p>
           <div className="flex flex-col gap-2">
             <Link
               to={continueHref}
@@ -163,13 +154,13 @@ export function TrialStudy({
               className="min-h-14 flex items-center justify-center rounded-2xl bg-brand text-brand-foreground text-lg font-bold no-underline hover:bg-brand-hover"
               data-testid="trial-continue"
             >
-              {signedIn ? copy.memberCta : copy.saveCta}
+              {signedIn ? copy.memberCta : t('starterPacks.guest.more', { lng: lang })}
             </Link>
-            <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 text-sm break-keep">
-              <button type="button" onClick={start} className="min-h-12 flex items-center justify-center gap-2 px-2 py-1 text-center rounded-2xl bg-muted text-foreground font-semibold border-none cursor-pointer hover:bg-accent">
+            <div className={`grid gap-2 text-sm break-keep ${remaining ? 'min-[380px]:grid-cols-2' : ''}`}>
+              {remaining > 0 && <button type="button" onClick={start} className="min-h-12 flex items-center justify-center gap-2 px-2 py-1 text-center rounded-2xl bg-muted text-foreground font-semibold border-none cursor-pointer hover:bg-accent">
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                {ordered || rows.length <= TRIAL_SIZE ? t('starterPacks.repeat', { lng: lang }) : copy.again}
-              </button>
+                {!signedIn ? startText : ordered || rows.length <= TRIAL_SIZE ? t('starterPacks.repeat', { lng: lang }) : copy.again}
+              </button>}
               <Link to="/brain" onClick={() => trackEvent({ category: 'trial', action: 'to_brain', label: listingId })} className="min-h-12 flex items-center justify-center gap-2 px-2 py-1 text-center rounded-2xl bg-muted text-foreground font-semibold no-underline hover:bg-accent">
                 <Brain className="w-4 h-4" aria-hidden="true" />
                 {copy.brain}

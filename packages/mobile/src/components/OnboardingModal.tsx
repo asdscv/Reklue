@@ -6,7 +6,7 @@ import { useTheme, palette } from '../theme'
 import { getMobileSupabase } from '../adapters'
 import { startStarterPack } from '@reklue/shared/stores/starter-decks'
 import { useStudyStore } from '@reklue/shared/stores/study-store'
-import { STARTER_ROUND_SIZE, type StarterPack } from '@reklue/shared/lib/starter-decks'
+import { STARTER_ROUND_SIZE, starterPackTitle, starterPackLanguages, type StarterPack } from '@reklue/shared/lib/starter-decks'
 import { useAuthState } from '../hooks/useAuthState'
 import { StarterPackPicker } from './StarterPackPicker'
 import type { MainTabParamList } from '../navigation/types'
@@ -28,9 +28,10 @@ interface OnboardingModalProps {
   visible: boolean
   onDismiss: () => void
   standalone?: boolean
+  initialPack?: StarterPack | null
 }
 
-export function OnboardingModal({ visible, onDismiss, standalone = false }: OnboardingModalProps) {
+export function OnboardingModal({ visible, onDismiss, standalone = false, initialPack }: OnboardingModalProps) {
   const theme = useTheme()
   const { t } = useTranslation('common')
   const { user } = useAuthState()
@@ -39,6 +40,7 @@ export function OnboardingModal({ visible, onDismiss, standalone = false }: Onbo
   const [busyId, setBusyId] = useState<string | null>(null)
   const [pickFailed, setPickFailed] = useState(false)
 
+  const [showPicker, setShowPicker] = useState(false)
   const current = STEPS[step]
   const picking = current.key === 'quickStart'
 
@@ -184,7 +186,21 @@ export function OnboardingModal({ visible, onDismiss, standalone = false }: Onbo
               {picking ? t('starterPacks.description') : t(`onboarding.${current.key}.description`, '')}
             </Text>
 
-            {picking && (
+            {picking && initialPack && !showPicker ? (
+              <>
+                <TouchableOpacity accessibilityRole="button" disabled={!user || !!busyId} testID="guest-selected-pack"
+                  style={[styles.actionButton, { flex: 0, paddingHorizontal: 10, backgroundColor: theme.colors.buttonPrimary }]}
+                  onPress={() => void handlePickStarter(initialPack)}>
+                  <Text style={{ fontWeight: '700', color: theme.colors.primaryText, textAlign: 'center' }}>
+                    {starterPackTitle(initialPack, starterPackLanguages(initialPack)?.explanation ?? 'en')}
+                    {' · '}{t('starterPacks.tryCount', { count: Math.min(initialPack.card_count, STARTER_ROUND_SIZE) })}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity disabled={!!busyId} onPress={() => setShowPicker(true)} accessibilityRole="button" style={{ padding: 14 }}>
+                  <Text style={{ textAlign: 'center', color: theme.colors.primary }}>{t('starterPacks.change')}</Text>
+                </TouchableOpacity>
+              </>
+            ) : picking && (
               <StarterPackPicker userId={user?.id ?? null} busyId={busyId} onPick={(pack) => void handlePickStarter(pack)} />
             )}
             {picking && pickFailed && (

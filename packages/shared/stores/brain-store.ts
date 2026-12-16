@@ -51,11 +51,7 @@ export interface BrainStorage {
   key: string
   /** The account this storage belongs to. The cloud save is fetched and pushed for it only. */
   userId?: string
-  /**
-   * A guest playing without an account: the record stays on this device and is never pushed to
-   * whichever account signs in later from this browser (that move is an explicit merge — web's
-   * adoptGuestBrain — not a side effect of a sync that happened to see a session).
-   */
+  /** Never load or upload a cloud save for this storage. */
   deviceOnly?: boolean
   load(): string | null
   save(raw: string): void
@@ -65,6 +61,19 @@ export interface BrainStorage {
   /** Skill estimates, tiers, seen rules, achievements (meta.ts), kept in a value of its own. */
   loadMeta?(): string | null
   saveMeta?(raw: string): void
+}
+
+// A guest needs working memory for the difficulty of the next puzzle and practice prompts.
+// No storage adapter, previous browser record or account can supply or receive this state.
+export const guestBrain: BrainStorage = {
+  key: 'guest-session',
+  deviceOnly: true,
+  load: () => null,
+  save: () => {},
+}
+
+export function isGuestBrain(state: { storageKey: string | null }) {
+  return state.storageKey === guestBrain.key
 }
 
 /** What a records screen may show as a quiet note. Never a blocking dialog, never an error screen. */
@@ -252,6 +261,7 @@ export const useBrainStore = create<BrainStore>((set, get) => {
 
   /** A local write happened: the cloud lacks it until the next push. */
   const changed = (pushInMs = PUSH_DEBOUNCE_MS) => {
+    if (storage?.deviceOnly) return
     seq++
     if (!cloud || !storage || stopped) return
     if (get().cloudStatus === 'synced') setStatus('pending')
@@ -440,7 +450,7 @@ export const useBrainStore = create<BrainStore>((set, get) => {
   }
 
   const onAuth = (event: string, userId: string | null) => {
-    if (!storage) return
+    if (!storage || storage.deviceOnly) return
     if (event === 'SIGNED_OUT') return get().resetForSignOut()
     if (userId !== null && owner !== null && userId !== owner) return get().resetForSignOut()
     // Back online with a fresh session. Deferred: supabase-js holds its auth lock while it runs this
@@ -495,7 +505,7 @@ export const useBrainStore = create<BrainStore>((set, get) => {
       const raw = read(() => next.load())
       const rawHistory = read(() => next.loadHistory?.())
       const rawMeta = read(() => next.loadMeta?.())
-      ensureCloud()
+      if (!next.deviceOnly) ensureCloud()
       set({
         progress: parseProgress(raw),
         history: parseHistory(rawHistory),
@@ -515,6 +525,10 @@ export const useBrainStore = create<BrainStore>((set, get) => {
       activeGame = id
       lastRecordAt = Date.now()
       const before = get().progress
+      if (isGuestBrain(get())) {
+        set({ progress: setStartLevel(before, id, round.level) })
+        return
+      }
       let progress = recordRound(before, id, round, localDayKey())
       const taken = adopted[id]
       if (taken !== undefined) {
@@ -530,6 +544,11 @@ export const useBrainStore = create<BrainStore>((set, get) => {
       commitProgress(progress)
     },
     finishRun(mode, points, nextStartLevel, round) {
+      if (isGuestBrain(get())) {
+        activeGame = null
+        if (nextStartLevel) set({ progress: setStartLevel(get().progress, nextStartLevel.id, nextStartLevel.level) })
+        return { isNewBest: false, best: 0 }
+      }
       let { progress, isNewBest, best } = recordRun(get().progress, mode, points)
       if (nextStartLevel) progress = setStartLevel(progress, nextStartLevel.id, nextStartLevel.level)
       set({ progress })
@@ -559,6 +578,7 @@ export const useBrainStore = create<BrainStore>((set, get) => {
       set({ trainingDraft: { seed, minutes: progress.settings.sessionMinutes, plan } })
     },
     completeSession(minutes, games = []) {
+      if (isGuestBrain(get())) return
       const today = localDayKey()
       const p = get().progress
       // A finished session is the unit the evidence counts — send it at once.

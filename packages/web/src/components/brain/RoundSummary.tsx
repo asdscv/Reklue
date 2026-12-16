@@ -5,7 +5,7 @@ import { Star, Crown, RotateCcw, LayoutGrid, Target, Flame, ListChecks, Trending
 import { formatCount } from '@reklue/shared/lib/format-number'
 import { GAME_THEMES, brainGame, displayLevel, gameHistory, gameProgress, roundStars, type BrainGameId, type GameTheme } from '@reklue/shared/lib/brain-games'
 import type { RoundStats, ScoreParts } from '@reklue/shared/hooks/useBrainRound'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { Confetti, GameCanvas } from './GameCanvas'
 import { useCountUp } from './useCountUp'
 import { focusIfKeyboard } from './brain-ui'
@@ -26,6 +26,7 @@ export function RoundSummary({ gameId, stats, onAgain }: { gameId: BrainGameId; 
   const { t } = useTranslation('brain')
   const theme = GAME_THEMES[gameId]
   const nudge = useLearnNudge()
+  const guest = useBrainStore(isGuestBrain)
   const history = useBrainStore((s) => s.history)
   const progress = useBrainStore((s) => s.progress)
   const meta = useBrainStore((s) => s.meta)
@@ -118,12 +119,12 @@ export function RoundSummary({ gameId, stats, onAgain }: { gameId: BrainGameId; 
 
         <AchievementCards ids={stats.achievements} delayMs={stats.tierUp ? 700 : 300} />
 
-        {hasRounds && <TierMeter standing={standing} accent={theme.accent} testId="brain-summary-tier" />}
+        {!guest && hasRounds && <TierMeter standing={standing} accent={theme.accent} testId="brain-summary-tier" />}
 
         {/* A placement stopped part-way has no level yet — its probe levels are not progress. */}
-        {stats.trials > 0 && stats.placement !== 'partial' && <LevelCard from={from} to={to} span={brainGame(gameId).group === 'span'} theme={theme} />}
+        {!guest && stats.trials > 0 && stats.placement !== 'partial' && <LevelCard from={from} to={to} span={brainGame(gameId).group === 'span'} theme={theme} />}
 
-        <ScoreBreakdown score={stats.score} total={stats.points} />
+        {!guest && <ScoreBreakdown score={stats.score} total={stats.points} />}
 
         <div className="grid grid-cols-2 gap-2">
           <Stat icon={<ListChecks className="w-5 h-5" aria-hidden="true" />} label={t('summary.trials')} value={formatCount(stats.trials)} />
@@ -164,13 +165,17 @@ export function RoundSummary({ gameId, stats, onAgain }: { gameId: BrainGameId; 
             <LayoutGrid className="w-5 h-5" aria-hidden="true" />
             {t('summary.otherGames')}
           </Link>
-          <LearnLink
+          {guest ? (
+            <Link to="/auth/login?redirect=%2Fbrain" className="grid min-h-12 place-items-center text-sm font-semibold text-white/90 underline">
+              {t('guest.cta')}
+            </Link>
+          ) : <LearnLink
             source="summary"
             className="w-full min-h-12 flex items-center justify-center gap-2 rounded-2xl bg-transparent border border-white/25 hover:bg-white/10 text-base font-semibold text-white no-underline cursor-pointer"
           >
             <BookOpen className="w-5 h-5" aria-hidden="true" />
             {t('nudge.summaryLink')}
-          </LearnLink>
+          </LearnLink>}
         </div>
       </div>
       {nudge.kind && <LearnNudge kind={nudge.kind} onClose={nudge.close} />}

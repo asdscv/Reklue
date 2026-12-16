@@ -1,22 +1,18 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BookOpen, Brain, ShieldCheck, X } from 'lucide-react'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
 import { useAuthStore } from '../../stores/auth-store'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
 import type { NudgeKind } from '../../lib/learn-nudge'
-import { findTrialDeck } from '../../lib/trial-deck'
-import { starterPackPath, STARTER_PACKS_PATH } from '../../lib/starter-paths'
+import { useGuestStudyPrompt } from './useLearnNudge'
 
 export function LearnNudge({ kind, onClose }: { kind: NudgeKind; onClose: () => void }) {
-  const { t, i18n } = useTranslation('brain')
-  const navigate = useNavigate()
+  const { t } = useTranslation('brain')
   const guest = useAuthStore((s) => !s.user)
-  const totalRounds = useBrainStore((s) => s.progress.totalRounds)
   const trackEvent = useTrackEvent()
-  const primary = useRef<HTMLButtonElement & HTMLAnchorElement>(null)
-  const [opening, setOpening] = useState(false)
+  const prompt = useGuestStudyPrompt(guest)
+  const primary = useRef<HTMLAnchorElement>(null)
   const track = (action: string) => trackEvent({ category: 'learn_bridge', action, label: `${kind}:${guest ? 'guest' : 'member'}` })
 
   useEffect(() => {
@@ -36,13 +32,6 @@ export function LearnNudge({ kind, onClose }: { kind: NudgeKind; onClose: () => 
     track('nudge_dismiss')
     onClose()
   }
-  const openTrial = async () => {
-    track('nudge_learn_click')
-    setOpening(true)
-    const id = await findTrialDeck(i18n.language).catch(() => null)
-    navigate(id ? starterPackPath(id) : STARTER_PACKS_PATH)
-  }
-
   const learn = kind === 'learn'
   const primaryClass =
     'w-full min-h-14 flex items-center justify-center gap-2 rounded-2xl bg-brand text-brand-foreground text-lg font-bold border-none cursor-pointer no-underline hover:bg-brand-hover disabled:opacity-60'
@@ -67,9 +56,9 @@ export function LearnNudge({ kind, onClose }: { kind: NudgeKind; onClose: () => 
           </span>
         </div>
         <h2 id="learn-nudge-title" className="text-xl font-extrabold text-foreground">
-          {learn ? t('nudge.learn.title') : t('nudge.save.title', { count: totalRounds })}
+          {learn ? t('nudge.learn.title') : t('nudge.save.title')}
         </h2>
-        <p className="mt-2 text-base text-muted-foreground">{learn ? t(guest ? 'nudge.learn.bodyGuest' : 'nudge.learn.body') : t('nudge.save.body')}</p>
+        <p className="mt-2 text-base text-muted-foreground">{learn ? (guest ? prompt.body : t('nudge.learn.body')) : t('nudge.save.body')}</p>
         <div className="mt-5 flex flex-col gap-2">
           {learn && !guest && (
             <Link ref={primary} to="/quick-study" onClick={() => track('nudge_learn_click')} className={primaryClass} data-testid="learn-nudge-primary">
@@ -77,9 +66,9 @@ export function LearnNudge({ kind, onClose }: { kind: NudgeKind; onClose: () => 
             </Link>
           )}
           {learn && guest && (
-            <button ref={primary} type="button" onClick={openTrial} disabled={opening} className={primaryClass} data-testid="learn-nudge-primary">
-              {t('nudge.learn.guestCta')}
-            </button>
+            <Link ref={primary} to={prompt.href} onClick={() => track('nudge_learn_click')} className={primaryClass} data-testid="learn-nudge-primary">
+              {prompt.label}
+            </Link>
           )}
           {!learn && (
             <Link
@@ -108,35 +97,17 @@ export function LearnNudge({ kind, onClose }: { kind: NudgeKind; onClose: () => 
 
 /**
  * The always-there way from a game to study (the card above is the occasional one): members go to
- * their due cards, guests to an official deck's trial study — no account needed.
+ * their due cards, guests to the pack picker or sign-in after finishing today's cards.
  */
 export function LearnLink({ className, children, source }: { className: string; children: ReactNode; source: string }) {
-  const { i18n } = useTranslation('brain')
-  const navigate = useNavigate()
   const guest = useAuthStore((s) => !s.user)
   const trackEvent = useTrackEvent()
-  const [opening, setOpening] = useState(false)
-  if (!guest) {
-    return (
-      <Link to="/quick-study" className={className} onClick={() => trackEvent({ category: 'learn_bridge', action: 'link_click', label: `${source}:member` })} data-testid={`learn-link-${source}`}>
-        {children}
-      </Link>
-    )
-  }
+  const prompt = useGuestStudyPrompt(guest)
   return (
-    <button
-      type="button"
-      disabled={opening}
-      className={className}
-      data-testid={`learn-link-${source}`}
-      onClick={async () => {
-        trackEvent({ category: 'learn_bridge', action: 'link_click', label: `${source}:guest` })
-        setOpening(true)
-        const id = await findTrialDeck(i18n.language).catch(() => null)
-        navigate(id ? starterPackPath(id) : STARTER_PACKS_PATH)
-      }}
-    >
+    <Link to={guest ? prompt.href : '/quick-study'} className={className}
+      onClick={() => trackEvent({ category: 'learn_bridge', action: 'link_click', label: `${source}:${guest ? 'guest' : 'member'}` })}
+      data-testid={`learn-link-${source}`}>
       {children}
-    </button>
+    </Link>
   )
 }

@@ -425,7 +425,7 @@
     "start": "Bắt đầu học",
     "decksDescription": "Từ vựng, ghi chép trên lớp, chủ đề ôn thi. Gom những gì bạn học vào bộ thẻ.",
     "reviewDescription": "Nhớ lại đáp án rồi đánh giá mức độ ghi nhớ. Kết quả này quyết định ngày ôn tiếp theo.",
-    "gamesDescription": "Tìm số, nhớ hình và giải mã. Đăng nhập để chơi trò đầy đủ."
+    "gamesDescription": "Chơi mọi trò chơi trí tuệ không cần đăng nhập."
   },
   "brainLanding": {
     "nav": "Rèn trí não",
@@ -433,7 +433,7 @@
     "title": "Giữa những buổi học,\nthử thách khác đang chờ.",
     "intro": "Tìm số rải rác, nhớ vị trí vừa hiện lên và dùng manh mối để tìm đáp án.",
     "cta": "Khám phá trò trí não",
-    "access": "Cả 13 trò chơi đều chơi được không cần tài khoản. Đăng ký để lưu kỷ lục vào tài khoản.",
+    "access": "Chơi không giới hạn. Chỉ những ván chơi sau khi đăng nhập mới được lưu.",
     "memory": "Nhớ vị trí",
     "reasoning": "Suy luận từ manh mối",
     "search": "Tìm các số",

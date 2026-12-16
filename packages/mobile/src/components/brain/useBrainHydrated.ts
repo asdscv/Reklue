@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { guestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { useAuthState } from '../../hooks'
 import { brainStorageFor } from './brain-ui'
 
@@ -16,16 +16,17 @@ const CLOUD_WAIT_MS = 2_000
  * they would start from an empty record and overwrite the real one on the first save.
  */
 export function useBrainHydrated(): boolean {
-  const { user } = useAuthState()
+  const { user, loading } = useAuthState()
+  const userId = user?.id
   const hydrate = useBrainStore((s) => s.hydrate)
   const storageKey = useBrainStore((s) => s.storageKey)
   const cloudReady = useBrainStore((s) => s.cloudReady)
-  const local = user !== null && storageKey === brainStorageFor(user.id).key
+  const local = !loading && storageKey === (userId ? brainStorageFor(userId).key : guestBrain.key)
   const [waitedFor, setWaitedFor] = useState<string | null>(null)
 
   useEffect(() => {
-    if (user) hydrate(brainStorageFor(user.id))
-  }, [user, hydrate])
+    if (!loading) hydrate(userId ? brainStorageFor(userId) : guestBrain)
+  }, [userId, loading, hydrate])
 
   useEffect(() => {
     if (!local || cloudReady || !storageKey) return

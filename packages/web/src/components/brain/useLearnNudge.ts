@@ -1,9 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useDailyCards } from '@reklue/shared/hooks/useTrialRound'
+import { guestAllowance } from '../../lib/guest-study'
+import { STARTER_PACKS_PATH } from '../../lib/starter-paths'
 import { localDayKey } from '@reklue/shared/lib/brain-games'
 import { useBrainStore } from '@reklue/shared/stores/brain-store'
 import { useAuthStore } from '../../stores/auth-store'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
 import { countRound, loadNudgeState, pickNudge, recordNudge, saveNudgeState, type NudgeKind } from '../../lib/learn-nudge'
+
+export function useGuestStudyPrompt(guest: boolean) {
+  const { t } = useTranslation('common')
+  const { remaining } = useDailyCards(guest ? guestAllowance : null)
+  return {
+    body: remaining ? t('starterPacks.guest.remaining', { left: remaining }) : t('starterPacks.guest.limit'),
+    label: remaining ? t('starterPacks.title') : t('starterPacks.guest.more'),
+    href: remaining ? STARTER_PACKS_PATH : '/auth/login?redirect=' + encodeURIComponent(STARTER_PACKS_PATH),
+  }
+}
 
 /** Decides, once per mount (one finished round or session), whether a card shows — see learn-nudge.ts. */
 export function useLearnNudge(options: { sessionEnd?: boolean; delayMs?: number } = {}) {
@@ -16,10 +30,12 @@ export function useLearnNudge(options: { sessionEnd?: boolean; delayMs?: number 
   // decision and the round count are not.
   const decision = useRef<{ picked: NudgeKind | null; day: string } | null>(null)
   useEffect(() => {
+    if (guest) return
     if (!decision.current) {
       const day = localDayKey()
+      const roundsThisVisit = countRound()
       const picked = pickNudge({
-        guest, roundsThisVisit: countRound(), totalRounds, sessionEnd, state: loadNudgeState(), now: Date.now(), day, random: Math.random(),
+        guest, roundsThisVisit, totalRounds, sessionEnd, state: loadNudgeState(), now: Date.now(), day, random: Math.random(),
       })
       decision.current = { picked, day }
     }
