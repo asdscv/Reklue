@@ -3,10 +3,26 @@ import {
   SUPPORTED_LOCALES,
   SUPPORTED_LANGUAGE_OPTIONS,
   resolveLocale,
+  preferredLocale,
   toIntlLocale,
   toContentLocale,
   isSupportedLocale,
 } from '../locale-utils'
+
+describe('preferred UI language', () => {
+  it('uses English for an unsupported choice even when a secondary language is supported', () => {
+    expect(preferredLocale('fr-CA', 'ko-KR')).toBe('en')
+    expect(preferredLocale(undefined, 'de_DE', 'ja')).toBe('en')
+    expect(preferredLocale(null, 'pt-BR', 'es')).toBe('en')
+  })
+
+  it('uses the first present preference and normalizes supported regional variants', () => {
+    expect(preferredLocale('ja_JP', 'ko')).toBe('ja')
+    expect(preferredLocale(null, ' ', 'zh-Hant-TW')).toBe('zh')
+    expect(preferredLocale('in_ID')).toBe('id')
+    expect(preferredLocale()).toBe('en')
+  })
+})
 
 describe('SUPPORTED_LOCALES', () => {
   it('contains en, ko, zh, ja, vi, th, id, es', () => {

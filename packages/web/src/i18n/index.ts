@@ -1,6 +1,7 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { formatDecimal } from '@reklue/shared/lib/format-number'
+import { DEFAULT_LOCALE, resolveLocale, SUPPORTED_LOCALES } from '@reklue/shared/lib/locale-utils'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import HttpBackend from 'i18next-http-backend'
 
@@ -9,8 +10,8 @@ i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    fallbackLng: 'en',
-    supportedLngs: ['en', 'ko', 'zh', 'ja', 'es', 'vi', 'th', 'id'],
+    fallbackLng: DEFAULT_LOCALE,
+    supportedLngs: [...SUPPORTED_LOCALES],
 
     ns: [
       'common',
@@ -45,6 +46,9 @@ i18n
     },
 
     detection: {
+      // Resolve each candidate before i18next can skip an unsupported first
+      // preference and use an unrelated secondary language.
+      convertDetectedLanguage: resolveLocale,
       order: ['querystring', 'localStorage', 'navigator'],
       lookupQuerystring: 'lang',
       lookupLocalStorage: 'reeeeecall-lang',

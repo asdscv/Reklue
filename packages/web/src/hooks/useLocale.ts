@@ -1,12 +1,13 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toIntlLocale } from '../lib/locale-utils'
+import { resolveLocale, toIntlLocale } from '../lib/locale-utils'
 
 export function useLocale() {
   const { i18n } = useTranslation()
 
   const changeLanguage = useCallback(
-    async (lng: string) => {
+    async (language: string) => {
+      const lng = resolveLocale(language)
       // Public language URLs must reflect the content people and bots receive.
       if (/^\/(?:landing(?:\/|$)|insight(?:\/|$)|d\/)/.test(window.location.pathname) || window.location.pathname === '/') {
         const url = new URL(window.location.href)

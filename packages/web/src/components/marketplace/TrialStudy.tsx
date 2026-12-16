@@ -33,7 +33,7 @@ export function GuestLimit({ href, lang }: { href: string; lang?: string }) {
  * to the brain games — the loop the games' learn card started.
  */
 interface TrialProps {
-  rows: TrialRow[]; lang: string; termLang?: string; listingId: string; signedIn: boolean; autoStart?: boolean
+  rows: TrialRow[]; lang: string; termLang?: string; meaningLang?: string; listingId: string; signedIn: boolean; autoStart?: boolean
   continueTo?: string; ordered?: boolean
 }
 
@@ -42,7 +42,7 @@ export function TrialStudy(props: TrialProps) {
 }
 
 function TrialSession({
-  rows, lang, termLang, listingId, signedIn, autoStart = false, continueTo, ordered = false,
+  rows, lang, termLang, meaningLang, listingId, signedIn, autoStart = false, continueTo, ordered = false,
 }: TrialProps) {
   const { t } = useTranslation('common')
   const copy = trialCopy(lang)
@@ -94,7 +94,7 @@ function TrialSession({
     <>
       <span className="text-3xl sm:text-4xl font-extrabold text-foreground max-w-full [overflow-wrap:anywhere]" lang={termLang}>{card.term}</span>
       {revealed && (
-        <span className="max-w-full space-y-1 [overflow-wrap:anywhere]">
+        <span className="max-w-full space-y-1 [overflow-wrap:anywhere]" lang={meaningLang}>
           <span className="block text-xl font-semibold text-brand">{card.meaning}</span>
           {card.example && <span className="block text-sm text-muted-foreground" lang={termLang}>{card.example}</span>}
           {card.exampleNote && <span className="block text-xs text-muted-foreground">{card.exampleNote}</span>}

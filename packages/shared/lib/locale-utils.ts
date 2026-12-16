@@ -55,11 +55,16 @@ export const LOCALE_LABELS: Record<SupportedLocale, string> = Object.fromEntries
  * Resolve any language string to a supported base locale.
  * e.g. 'ko-KR' → 'ko', 'zh-Hans-CN' → 'zh', undefined → 'en'
  */
-export function resolveLocale(lang: string | undefined): SupportedLocale {
+export function resolveLocale(lang: string | null | undefined): SupportedLocale {
   if (!lang) return DEFAULT_LOCALE
-  const base = lang.split('-')[0].toLowerCase()
-  if (isSupportedLocale(base)) return base
-  return DEFAULT_LOCALE
+  const base = lang.trim().split(/[-_]/)[0].toLowerCase()
+  if (base === 'in') return 'id' // Android's legacy Indonesian locale
+  return isSupportedLocale(base) ? base : DEFAULT_LOCALE
+}
+
+// A missing preference lets the next source decide. An unsupported preference means English.
+export function preferredLocale(...sources: unknown[]): SupportedLocale {
+  return resolveLocale(sources.find((v): v is string => typeof v === 'string' && !!v.trim()))
 }
 
 /**
@@ -87,5 +92,5 @@ export function isSupportedLocale(locale: string): locale is SupportedLocale {
 
 /** Map a locale code to an Open Graph locale string (e.g. 'ko' → 'ko_KR'). */
 export function toOgLocale(lang: string): string {
-  return OG_LOCALE_MAP[lang as SupportedLocale] ?? `${lang}_${lang.toUpperCase()}`
+  return OG_LOCALE_MAP[resolveLocale(lang)]
 }

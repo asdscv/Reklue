@@ -14,6 +14,7 @@
 //   2. THE LEARNER APPROVES A PRICE BEFORE ANYTHING IS SPENT. `quote()` is a read; the
 //      number it returns is passed back as `maxPriceMicro`, and the server refuses the
 //      reservation if the price moved (P0008). No spending happens without a gesture.
+import { resolveLocale } from '../lib/locale-utils'
 import { create } from 'zustand'
 import type { QuizRunCounts } from '../lib/quiz-outcome'
 import { supabase } from '../lib/supabase'
@@ -812,7 +813,7 @@ export const useQuizStore = create<QuizState>((set, get) => ({
       p_timezone: timezone,
       p_limit: limit ?? 8,
       p_lookback: lookback ?? 1,
-      p_locale: locale ?? 'ko',
+      p_locale: resolveLocale(locale),
     })
     // P0010 is the only outcome a screen has to phrase: nothing was studied today, so
     // there is nothing to check. Everything else is a real fault.

@@ -55,6 +55,6 @@ describe('toOgLocale', () => {
   })
 
   it('provides a sensible fallback for unknown locales', () => {
-    expect(toOgLocale('pt')).toBe('pt_PT')
+    expect(toOgLocale('pt')).toBe('en_US')
   })
 })
