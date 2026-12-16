@@ -5,7 +5,7 @@ import { localPrefs } from '../utils/local-prefs'
 // Dependency-free on purpose — imported during i18n init, long before initSupabase() runs,
 // so it must not drag in the Supabase client the way lib/ai/server-client would.
 import { formatCount, formatDecimal } from '@reklue/shared/lib/format-number'
-import { starterLanguage } from '@reklue/shared/lib/starter-decks'
+import { DEFAULT_LOCALE, preferredLocale } from '@reklue/shared/lib/locale-utils'
 
 // ── Supported languages: to add a new language, add an entry below + locale folder ──
 
@@ -182,8 +182,8 @@ const resources = {
 
 const supportedLngs = Object.keys(resources)
 
-// Detect device language using RN built-in NativeModules (no extra native dep)
-function getDeviceLanguage(): string {
+// Use one preferred locale for the whole UI, including games and pack recommendations.
+function getInitialLanguage(): string {
   const settings = NativeModules.SettingsManager?.settings
   const appleLanguages = Array.isArray(settings?.AppleLanguages) ? settings.AppleLanguages : []
   const locales = Platform.OS === 'ios'
@@ -192,22 +192,7 @@ function getDeviceLanguage(): string {
   try {
     locales.push(Intl.DateTimeFormat().resolvedOptions().locale)
   } catch { /* Older runtimes may lack Intl locale data. */ }
-
-  for (const locale of locales) {
-    const language = typeof locale === 'string' ? starterLanguage(locale) : null
-    if (language && supportedLngs.includes(language)) return language
-  }
-  return 'en'
-}
-
-// Initial language priority: saved choice → device locale → 'en'.
-//   - Saved choice wins so "set language → close app → reopen" sticks.
-//   - First launch (no saved value) follows the phone's system language via
-//     getDeviceLanguage(), falling back to English if it isn't supported.
-function getInitialLanguage(): string {
-  const saved = localPrefs.getLanguage()
-  if (saved && supportedLngs.includes(saved)) return saved
-  return getDeviceLanguage()
+  return preferredLocale(localPrefs.getLanguage(), ...locales)
 }
 
 i18n
@@ -215,7 +200,7 @@ i18n
   .init({
     resources,
     lng: getInitialLanguage(),
-    fallbackLng: 'en',
+    fallbackLng: DEFAULT_LOCALE,
     supportedLngs,
 
     ns: ['common', 'auth', 'dashboard', 'decks', 'study', 'marketplace', 'settings', 'history', 'import-export', 'guide', 'errors', 'paywall', 'update', 'sharing', 'ai-generate', 'learning', 'quiz', 'brain'],

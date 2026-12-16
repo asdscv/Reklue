@@ -18,7 +18,9 @@ async function flip(known = true) {
     fireEvent.click(reveal)
     fireEvent.click(reveal)
   })
-  fireEvent.click(screen.getByTestId(known ? 'trial-known' : 'trial-unknown'))
+  const swipe = screen.queryByTestId('trial-swipe')
+  if (swipe) fireEvent.keyDown(swipe, { key: known ? 'ArrowRight' : 'ArrowLeft' })
+  else fireEvent.click(screen.getByTestId(known ? 'trial-known' : 'trial-unknown'))
 }
 
 beforeEach(() => {
@@ -29,6 +31,42 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('daily guest flashcards', () => {
+  it('rates only deliberate horizontal swipes on a revealed guest card', async () => {
+    draw('swipe')
+    expect(screen.queryByTestId('trial-swipe')).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByTestId('trial-reveal')) })
+    const surface = screen.getByTestId('trial-swipe')
+    expect(surface).toHaveFocus()
+    expect(screen.queryByTestId('trial-known')).toBeNull()
+    expect(screen.queryByTestId('trial-unknown')).toBeNull()
+    surface.setPointerCapture = vi.fn()
+    const pointer = (type: string, x: number, y = 0) => {
+      const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y })
+      Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } })
+      fireEvent(surface, event)
+    }
+    pointer('pointerdown', 100)
+    pointer('pointerup', 118)
+    pointer('pointerdown', 100)
+    pointer('pointermove', 110, 80)
+    pointer('pointerup', 220, 80)
+    pointer('pointerdown', 100)
+    pointer('pointermove', 200)
+    pointer('pointercancel', 200)
+    pointer('pointerup', 200)
+    expect(screen.getByTestId('trial-card')).toHaveTextContent('meaning-0')
+    pointer('pointerdown', 200)
+    pointer('pointermove', 60)
+    expect(surface).toHaveAttribute('data-active', 'left')
+    pointer('pointerup', 60)
+    expect(screen.getByTestId('trial-card')).toHaveTextContent('term-1')
+    expect(guestAllowance.snapshot()).toBe('2026-12-31/9')
+    for (let i = 1; i < 10; i++) await flip()
+    expect(screen.getByTestId('trial-card')).toHaveTextContent('term-0')
+    await flip()
+    expect(screen.getByTestId('trial-done')).toHaveTextContent('10개 중 9개')
+  })
+
   it('counts only first reveals across decks, keeps retries free and resets an open page at local midnight', async () => {
     const first = draw('a')
     expect(guestAllowance.snapshot()).toBe('2026-12-31/10')
