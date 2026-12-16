@@ -88,6 +88,15 @@
     "noActiveSession": "No hay sesión de estudio activa",
     "backToSetup": "Volver a la configuración de estudio"
   },
+  "interval": {
+    "lessThanTenMin": "< 10min",
+    "minutes": "{{count, number}}min",
+    "hours": "{{count, number}}h",
+    "oneDay": "1d",
+    "days": "{{count, number}}d",
+    "months": "{{count, number}}m",
+    "years": "{{count, number}}a"
+  },
   "srsRating": {
     "again": "Otra vez",
     "hard": "Difícil",

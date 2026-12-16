@@ -64,7 +64,7 @@ export function OnboardingModal({ visible, onDismiss, standalone = false }: Onbo
           .then(() => supabase.rpc('skip_onboarding')).catch(() => {})
       }
       onDismiss()
-      navigation.navigate('StudyTab', { screen: 'StudySession' } as never)
+      navigation.navigate('StudyTab', { screen: 'StudySession', initial: false } as never)
     } catch {
       setPickFailed(true)
     } finally {

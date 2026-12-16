@@ -110,6 +110,14 @@ describe('study-validation', () => {
   it('carries a plan selection through instead of dropping it', () => {
     const config = normalizeStudyConfig({ ...base(), planSelection: planSelection() })
     expect(config.planSelection).toEqual(planSelection())
+    expect(config.fromGoalId).toBe(planSelection().goalId)
+  })
+
+  it('returns to the originating goal only when studying selected weak cards from it', () => {
+    const weak = { ...base(), cardSelection: ['card-1'] }
+    expect(normalizeStudyConfig({ ...weak, fromGoalId: 'goal-1' }).fromGoalId).toBe('goal-1')
+    expect(normalizeStudyConfig(weak).fromGoalId).toBeUndefined()
+    expect(normalizeStudyConfig({ ...base(), maxCards: 10 }).fromGoalId).toBeUndefined()
   })
 
   it('refuses a plan session in any mode but SRS', () => {

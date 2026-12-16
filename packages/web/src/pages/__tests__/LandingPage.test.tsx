@@ -34,9 +34,9 @@ describe('LandingNav', () => {
     expect(links[0]).toHaveAttribute('href', '/auth/login')
   })
 
-  it('should render Get Started button pointing to /auth/login', () => {
+  it('should let guests start without signing in', () => {
     renderLanding()
     const links = screen.getAllByRole('link', { name: 'Get Started' })
-    expect(links[0]).toHaveAttribute('href', '/auth/login')
+    expect(links[0]).toHaveAttribute('href', '/start')
   })
 })

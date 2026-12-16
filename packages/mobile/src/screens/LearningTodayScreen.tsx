@@ -965,7 +965,7 @@ export function LearningTodayScreen() {
       // stack while this screen lives in Settings.
       const tabNav = navigation.getParent() as unknown as
         { navigate: (name: string, params?: unknown) => void } | undefined
-      tabNav?.navigate('StudyTab', { screen: 'StudySession' })
+      tabNav?.navigate('StudyTab', { screen: 'StudySession', initial: false })
     } catch {
       Alert.alert(t('today.error.unknown'))
     } finally {
@@ -1160,7 +1160,7 @@ export function LearningTodayScreen() {
       // list is not expressed in this screen's typed navigator.
       const tabNav = navigation.getParent() as unknown as
         { navigate: (name: string, params?: unknown) => void } | undefined
-      tabNav?.navigate('StudyTab', { screen: 'StudySession' })
+      tabNav?.navigate('StudyTab', { screen: 'StudySession', initial: false })
     } catch {
       Alert.alert(t('today.error.unknown'))
     } finally {

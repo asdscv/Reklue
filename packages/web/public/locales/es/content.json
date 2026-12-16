@@ -23,6 +23,12 @@
     "listDescription": "Descubre estrategias de aprendizaje respaldadas por la ciencia y consejos de repetición espaciada.",
     "breadcrumbInsights": "Artículos de aprendizaje"
   },
+  "quickCheck": {
+    "blank": "¿Qué palabra completa la frase?",
+    "question": "¿Qué título corresponde a esta descripción?",
+    "right": "¡Acertaste!",
+    "answer": "La respuesta es «{{answer}}»."
+  },
   "appCta": {
     "answer": {
       "title": "Lo que lees una vez, se olvida pronto",

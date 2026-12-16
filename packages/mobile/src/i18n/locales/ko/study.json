@@ -88,6 +88,15 @@
     "noActiveSession": "진행 중인 학습 세션이 없습니다",
     "backToSetup": "학습 설정으로 돌아가기"
   },
+  "interval": {
+    "lessThanTenMin": "< 10분",
+    "minutes": "{{count, number}}분",
+    "hours": "{{count, number}}시간",
+    "oneDay": "1일",
+    "days": "{{count, number}}일",
+    "months": "{{count, number}}개월",
+    "years": "{{count, number}}년"
+  },
   "srsRating": {
     "again": "다시",
     "hard": "어려움",

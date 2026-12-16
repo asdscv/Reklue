@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { STARTER_PACKS_PATH } from '../lib/starter-paths'
+import { hasReview } from '@reklue/shared/lib/quick-round'
+import { useQuickRound } from '@reklue/shared/stores/use-quick-round'
+import { STARTER_PACKS_PATH, starterStudyPath } from '../lib/starter-paths'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../stores/auth-store'
 import { useDeckStore } from '../stores/deck-store'
@@ -37,6 +39,8 @@ export function DashboardPage() {
   const { t } = useTranslation('dashboard')
   const { user } = useAuthStore()
   const { decks, stats, loading, fetchDecks, fetchStats } = useDeckStore()
+
+  const round = useQuickRound(user?.id, decks, stats)
 
   const [allCards, setAllCards] = useState<Card[]>([])
   const [studyLogs, setStudyLogs] = useState<StudyLog[]>([])
@@ -93,15 +97,55 @@ export function DashboardPage() {
     return () => { cancelled = true }
   }, [user])
 
-  if (loading || dataLoading) {
-    return (
-      <DashboardSkeleton />
-    )
-  }
+  if (loading || (dataLoading && !decks.length)) return <DashboardSkeleton />
 
-  // Compute dashboard stats (streak & mastery use full data)
+  // The learner can start as soon as their deck is ready, even if charts
+  // are still paging through six months of study history.
   const totalCards = stats.reduce((sum, s) => sum + s.total_cards, 0)
   const dueToday = stats.reduce((sum, s) => sum + s.review_cards + s.learning_cards, 0)
+  const header = (
+    <>
+      <div className="flex items-center gap-2">
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground">{t('title')}</h1>
+        <GuideHelpLink section="getting-started" />
+      </div>
+      <div>
+        <Link
+          to={round ? starterStudyPath(round.deck_id) : decks.length ? '/quick-study' : STARTER_PACKS_PATH}
+          data-testid={decks.length ? 'dashboard-quick-study' : 'dashboard-starter-packs'}
+          className="flex items-center gap-3 rounded-xl bg-brand p-4 text-brand-foreground shadow-lg shadow-brand/20 transition hover:brightness-110 sm:p-5"
+        >
+          <span aria-hidden="true" className="text-2xl">⚡</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-lg font-bold">
+              {round ? t(hasReview(round) ? 'common:quickRound.review' : 'common:quickRound.start')
+                : t(decks.length ? 'common:nav.quickStudy' : 'common:starterPacks.title')}
+            </p>
+            <p className="truncate text-sm opacity-90">
+              {round ? round.deck_name : !decks.length ? t('common:starterPacks.description')
+                : dueToday > 0 ? t('quickStudy.dueCount', { count: dueToday }) : t('quickStudy.startSession')}
+            </p>
+          </div>
+          <span className="text-xl" aria-hidden="true">→</span>
+        </Link>
+        {decks.length > 0 && <div className="flex flex-wrap justify-between gap-x-4 text-sm font-medium">
+          {round && <Link to="/quick-study" className="inline-flex min-h-11 items-center text-brand hover:underline">
+            {t('common:quickRound.choose')}
+          </Link>}
+          <Link to={STARTER_PACKS_PATH} className="inline-flex min-h-11 items-center text-brand hover:underline"
+            data-testid="dashboard-starter-packs">
+            {t('common:starterPacks.title')}
+          </Link>
+        </div>}
+      </div>
+      <TimePeriodTabs value={period} onChange={setPeriod} />
+    </>
+  )
+
+  if (dataLoading) {
+    return <div className="space-y-4 sm:space-y-6">{header}<DashboardSkeleton /></div>
+  }
+
   const streak = getStreakDays(studyLogs)
   const masteryRate = getMasteryRate(allCards)
 
@@ -114,41 +158,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground">{t('title')}</h1>
-          <GuideHelpLink section="getting-started" />
-        </div>
-        <TimePeriodTabs value={period} onChange={setPeriod} />
-      </div>
-
-      <Link to={STARTER_PACKS_PATH} className="inline-flex min-h-10 items-center font-medium text-brand hover:underline"
-        data-testid="dashboard-starter-packs">
-        {t('common:starterPacks.title')}
-      </Link>
-
-      {/* Quick Study CTA — matches mobile: prominent blue card */}
-      {decks.length > 0 && (
-        <Link
-          to="/quick-study"
-          data-testid="dashboard-quick-study"
-          className="block rounded-xl bg-brand p-4 sm:p-5 text-white shadow-lg shadow-brand/20 hover:brightness-110 transition-all"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-2xl sm:text-3xl">{'\u26A1'}</span>
-            <div className="flex-1 min-w-0">
-              <p className="text-base sm:text-lg font-bold">{t('common:nav.quickStudy')}</p>
-              <p className="text-sm text-white/80">
-                {dueToday > 0
-                  ? t('quickStudy.dueCount', { count: dueToday })
-                  : t('quickStudy.startSession')}
-              </p>
-            </div>
-            <span className="text-xl font-semibold text-white/90">{'\u2192'}</span>
-          </div>
-        </Link>
-      )}
-
+      {header}
       <StatsSummaryCards
         totalCards={totalCards}
         dueToday={dueToday}

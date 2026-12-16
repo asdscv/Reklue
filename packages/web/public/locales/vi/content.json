@@ -23,6 +23,12 @@
     "listDescription": "Khám phá chiến lược học tập dựa trên khoa học và mẹo lặp lại ngắt quãng.",
     "breadcrumbInsights": "Bài viết học tập"
   },
+  "quickCheck": {
+    "blank": "Từ nào phù hợp với chỗ trống?",
+    "question": "Tiêu đề nào phù hợp với mô tả này?",
+    "right": "Chính xác!",
+    "answer": "Đáp án là “{{answer}}”."
+  },
   "appCta": {
     "answer": {
       "title": "Đọc một lần, rồi sẽ quên nhanh",

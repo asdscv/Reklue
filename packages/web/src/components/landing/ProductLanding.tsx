@@ -38,11 +38,11 @@ function ProductNav() {
       </nav>
       <div className="rl-nav-actions">
         <div className="rl-nav-language"><LanguageSelector /></div>
-        {user ? <Link to="/dashboard" className="rl-pill rl-pill-small">{t('nav.dashboard', 'Dashboard')}</Link> : <><Link to="/auth/login" className="rl-nav-login">{t('nav.login', 'Log in')}</Link><Link to="/auth/login" className="rl-pill rl-pill-small">{t('nav.start', 'Get Started')}</Link></>}
+        {user ? <Link to="/dashboard" className="rl-pill rl-pill-small">{t('nav.dashboard', 'Dashboard')}</Link> : <><Link to="/auth/login" className="rl-nav-login">{t('nav.login', 'Log in')}</Link><Link to={STARTER_PACKS_PATH} className="rl-pill rl-pill-small">{t('nav.start', 'Get Started')}</Link></>}
         <button type="button" className="rl-menu" aria-label={t('nav.menu')} aria-expanded={open} aria-controls="rl-mobile-nav" onClick={() => setOpen(!open)}>{open ? <X size={21} /> : <Menu size={21} />}</button>
       </div>
     </div>
-    {open && <nav id="rl-mobile-nav" className="rl-mobile-nav rl-container" aria-label={t('nav.menu')}><a href="#experience" onClick={() => setOpen(false)}>{t('premium.navExperience')}</a><a href="#features" onClick={() => setOpen(false)}>{t('nav.features', 'Features')}</a><a href="#brain-training" onClick={() => setOpen(false)}>{t('brainLanding.nav')}</a><a href="#faq" onClick={() => setOpen(false)}>{t('nav.faq', 'FAQ')}</a><Link to="/insight">{t('nav.blog', 'Insights')}</Link><LanguageSelector /></nav>}
+    {open && <nav id="rl-mobile-nav" className="rl-mobile-nav rl-container" aria-label={t('nav.menu')}>{!user && <Link to="/auth/login" onClick={() => setOpen(false)}>{t('nav.login', 'Log in')}</Link>}<a href="#experience" onClick={() => setOpen(false)}>{t('premium.navExperience')}</a><a href="#features" onClick={() => setOpen(false)}>{t('nav.features', 'Features')}</a><a href="#brain-training" onClick={() => setOpen(false)}>{t('brainLanding.nav')}</a><a href="#faq" onClick={() => setOpen(false)}>{t('nav.faq', 'FAQ')}</a><Link to="/insight">{t('nav.blog', 'Insights')}</Link><LanguageSelector /></nav>}
   </header>
 }
 
@@ -72,7 +72,7 @@ function ProductFAQ() {
 
 function ProductFinal() {
   const { t } = useTranslation('landing')
-  return <section className="rl-final" aria-labelledby="rl-final-title"><div className="rl-container"><Reveal><img className="rl-final-icon" src="/brand/reklue-symbol-primary.svg" width={112} height={112} alt="" /><p className="rl-kicker">Reklue</p><h2 id="rl-final-title">{t('premium.finalTitle1')}<br /><span>{t('premium.finalTitle2')}</span></h2><p>{t('premium.finalText')}</p><Link to="/auth/login" className="rl-pill">{t('hero.cta.start')}<ArrowRight size={16} aria-hidden="true" /></Link><small>{t('premium.freeNote')}</small></Reveal></div></section>
+  return <section className="rl-final" aria-labelledby="rl-final-title"><div className="rl-container"><Reveal><img className="rl-final-icon" src="/brand/reklue-symbol-primary.svg" width={112} height={112} alt="" /><p className="rl-kicker">Reklue</p><h2 id="rl-final-title">{t('premium.finalTitle1')}<br /><span>{t('premium.finalTitle2')}</span></h2><p>{t('premium.finalText')}</p><Link to={STARTER_PACKS_PATH} className="rl-pill">{t('hero.cta.start')}<ArrowRight size={16} aria-hidden="true" /></Link><small>{t('premium.freeNote')}</small></Reveal></div></section>
 }
 
 function ProductFooter() {
