@@ -15,6 +15,9 @@ export function StarterPackPicker({ userId, busyId, onPick }: {
   const locale = i18n.resolvedLanguage || i18n.language
   const picker = useStarterPacks(locale, userId)
 
+  const { recommended, selected, expanded } = picker
+  const showOptions = expanded || (!recommended && !picker.loading)
+
   function choice(language: LangCode, selected: boolean, onPress: () => void, testID: string) {
     return (
       <TouchableOpacity key={language} accessibilityRole="button" accessibilityState={{ selected }}
@@ -29,12 +32,6 @@ export function StarterPackPicker({ userId, busyId, onPick }: {
 
   return (
     <View style={styles.picker} testID="onboarding-starters">
-      <Text style={[styles.label, { color: theme.colors.text }]}>{t('starterPacks.explanation')}</Text>
-      <View style={styles.choices}>
-        {SUPPORTED_LANGS.map((language) => choice(language, picker.explanation === language,
-          () => picker.setExplanation(language), 'starter-explanation-' + language))}
-      </View>
-
       {picker.loading && <ActivityIndicator color={theme.colors.primary}
         accessibilityLabel={t('starterPacks.loading')} />}
       {picker.failed && (
@@ -47,14 +44,45 @@ export function StarterPackPicker({ userId, busyId, onPick }: {
         <Text style={{ color: theme.colors.textSecondary }}>{t('starterPacks.empty')}</Text>
       )}
 
-      {picker.selected && (
-        <>
+      {recommended && selected && !expanded && (
+        <View style={[styles.recommendation, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface }]}>
+          <Text style={{ color: theme.colors.textSecondary }}>
+            {t('starterPacks.pair', {
+              learning: starterLanguageLabel(selected.language, locale),
+              explanation: starterLanguageLabel(picker.explanation, locale),
+            })}
+          </Text>
+          <Text style={[styles.title, { color: theme.colors.text }]}>{starterPackTitle(recommended, picker.explanation)}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !!busyId, busy: busyId === recommended.id }}
+            disabled={!!busyId} onPress={() => onPick(recommended)} testID={'onboarding-starter-' + recommended.id}
+            style={[styles.start, { backgroundColor: theme.colors.buttonPrimary }]}>
+            {busyId === recommended.id && <ActivityIndicator color={theme.colors.primaryText} />}
+            <Text style={[styles.startLabel, { color: theme.colors.primaryText }]}>
+              {t('starterPacks.tryCount', { count: Math.min(recommended.card_count, STARTER_ROUND_SIZE) })}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+      {(recommended || expanded) && (
+        <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showOptions }}
+          disabled={!!busyId} onPress={picker.toggleOptions} style={styles.options}>
+          <Text style={[styles.label, { color: theme.colors.primary }]}>{t('starterPacks.change')} {showOptions ? '−' : '+'}</Text>
+        </TouchableOpacity>
+      )}
+      {showOptions && <>
+        <Text style={[styles.label, { color: theme.colors.text }]}>{t('starterPacks.explanation')}</Text>
+        <View style={styles.choices}>
+          {SUPPORTED_LANGS.map((language) => choice(language, picker.explanation === language,
+            () => picker.setExplanation(language), 'starter-explanation-' + language))}
+        </View>
+
+        {selected && <>
           <Text style={[styles.label, { color: theme.colors.text }]}>{t('starterPacks.learning')}</Text>
           <View style={styles.choices}>
-            {picker.groups.map(({ language }) => choice(language, picker.selected?.language === language,
+            {picker.groups.map(({ language }) => choice(language, selected.language === language,
               () => picker.setLearning(language), 'starter-learning-' + language))}
           </View>
-          {picker.selected.packs.map((pack) => (
+          {selected.packs.map((pack) => (
             <TouchableOpacity key={pack.id} accessibilityRole="button" disabled={!!busyId} onPress={() => onPick(pack)}
               testID={'onboarding-starter-' + pack.id}
               style={[styles.pack, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface }]}>
@@ -69,17 +97,22 @@ export function StarterPackPicker({ userId, busyId, onPick }: {
               {busyId === pack.id && <ActivityIndicator color={theme.colors.primary} />}
             </TouchableOpacity>
           ))}
-        </>
-      )}
+        </>}
+      </>}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   picker: { width: '100%', marginTop: 16, gap: 10 },
+  recommendation: { gap: 12, padding: 16, borderRadius: 16, borderWidth: 1 },
+  title: { fontSize: 19, fontWeight: '700' },
+  start: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', padding: 12, flexDirection: 'row', gap: 8 },
+  startLabel: { fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  options: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   label: { fontSize: 15, fontWeight: '600' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  choice: { borderWidth: 1, borderRadius: 16, minHeight: 40, justifyContent: 'center', paddingHorizontal: 10 },
+  choice: { borderWidth: 1, borderRadius: 16, minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 },
   pack: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 12, padding: 12 },
   packText: { flex: 1, gap: 3 },
 })

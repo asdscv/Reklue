@@ -91,7 +91,9 @@
   "guideHelp": "Ayuda",
   "starterPacks": {
     "title": "Paquetes para empezar",
-    "description": "Elige el idioma de las explicaciones y el que quieres aprender.",
+    "description": "Empieza con el paquete recomendado.",
+    "change": "Cambiar idioma o paquete",
+    "pair": "Aprende {{learning}} · Explicaciones en {{explanation}}",
     "explanation": "Idioma de las explicaciones",
     "learning": "Idioma que quieres aprender",
     "tryCount": "Estudiar {{count, number}} tarjetas",

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Brain, Check, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
@@ -27,6 +28,7 @@ export function TrialStudy({
   rows: TrialRow[]; lang: string; termLang?: string; listingId: string; signedIn: boolean; autoStart?: boolean
   continueTo?: string; ordered?: boolean
 }) {
+  const { t } = useTranslation('common')
   const copy = trialCopy(lang)
   const trackEvent = useTrackEvent()
   const [queue, setQueue] = useState<Card[] | null>(null)
@@ -88,13 +90,17 @@ export function TrialStudy({
     )
   }
 
+  const progress = card?.retry
+    ? t('status.review', { lng: lang }) + ' ' + copy.progress(index - total + 1, queue.length - total)
+    : copy.progress(Math.min(index + 1, total), total)
+
   return (
-    <section ref={rootRef} className="mb-8 rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-sm scroll-mt-4" lang={lang} data-testid="trial-study" aria-live="polite">
+    <section ref={rootRef} className="mb-8 rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-sm scroll-mt-20" lang={lang} data-testid="trial-study" aria-live="polite">
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
-          <div className="h-full bg-brand transition-all" style={{ width: `${Math.min(100, (index / queue.length) * 100)}%` }} />
+          <div className="h-full bg-brand transition-all" style={{ width: `${Math.min(100, (index / total) * 100)}%` }} />
         </div>
-        <span className="text-sm tabular-nums text-muted-foreground">{copy.progress(Math.min(index, queue.length), queue.length)}</span>
+        <span className="text-sm tabular-nums text-muted-foreground">{progress}</span>
         <button type="button" onClick={() => setQueue(null)} aria-label={copy.close} className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent border-none bg-transparent cursor-pointer">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -108,15 +114,15 @@ export function TrialStudy({
             className="w-full min-h-48 rounded-2xl bg-muted flex flex-col items-center justify-center gap-3 p-6 text-center border-none cursor-pointer"
             data-testid="trial-card"
           >
-            <span className="text-3xl sm:text-4xl font-extrabold text-foreground break-words" lang={termLang}>{card.term}</span>
+            <span className="text-3xl sm:text-4xl font-extrabold text-foreground max-w-full [overflow-wrap:anywhere]" lang={termLang}>{card.term}</span>
             {revealed ? (
-              <span className="space-y-1">
+              <span className="max-w-full space-y-1 [overflow-wrap:anywhere]">
                 <span className="block text-xl font-semibold text-brand">{card.meaning}</span>
                 {card.example && <span className="block text-sm text-muted-foreground" lang={termLang}>{card.example}</span>}
                 {card.exampleNote && <span className="block text-xs text-muted-foreground">{card.exampleNote}</span>}
               </span>
             ) : (
-              <span className="text-sm text-muted-foreground">{copy.reveal}</span>
+              <span className="text-sm text-muted-foreground">{t('starterPacks.recall', { lng: lang })}</span>
             )}
           </button>
           <div className="mt-4 grid grid-cols-2 gap-2">
@@ -154,12 +160,12 @@ export function TrialStudy({
             >
               {signedIn ? copy.memberCta : copy.saveCta}
             </Link>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={start} className="min-h-12 flex items-center justify-center gap-2 rounded-2xl bg-muted text-foreground font-semibold border-none cursor-pointer hover:bg-accent">
+            <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 text-sm break-keep">
+              <button type="button" onClick={start} className="min-h-12 flex items-center justify-center gap-2 px-2 py-1 text-center rounded-2xl bg-muted text-foreground font-semibold border-none cursor-pointer hover:bg-accent">
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                {copy.again}
+                {ordered || rows.length <= TRIAL_SIZE ? t('starterPacks.repeat', { lng: lang }) : copy.again}
               </button>
-              <Link to="/brain" onClick={() => trackEvent({ category: 'trial', action: 'to_brain', label: listingId })} className="min-h-12 flex items-center justify-center gap-2 rounded-2xl bg-muted text-foreground font-semibold no-underline hover:bg-accent">
+              <Link to="/brain" onClick={() => trackEvent({ category: 'trial', action: 'to_brain', label: listingId })} className="min-h-12 flex items-center justify-center gap-2 px-2 py-1 text-center rounded-2xl bg-muted text-foreground font-semibold no-underline hover:bg-accent">
                 <Brain className="w-4 h-4" aria-hidden="true" />
                 {copy.brain}
               </Link>

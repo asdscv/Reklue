@@ -120,8 +120,12 @@
   },
   "guideHelp": "Help",
   "starterPacks": {
+    "recall": "意味を思い出してみましょう。",
+    "repeat": "もう一度練習",
     "title": "入門パック",
-    "description": "解説を読む言語と学びたい言語を選んで、最初のカードから始めましょう。",
+    "description": "おすすめの単語パックですぐに始められます。",
+    "change": "言語やパックを変更",
+    "pair": "{{learning}}を学習 · {{explanation}}で解説",
     "explanation": "解説の言語",
     "learning": "学ぶ言語",
     "tryCount": "カード{{count, number}}枚を学ぶ",

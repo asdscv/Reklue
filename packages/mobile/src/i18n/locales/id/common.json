@@ -91,7 +91,9 @@
   "guideHelp": "Bantuan",
   "starterPacks": {
     "title": "Paket kartu pemula",
-    "description": "Pilih bahasa penjelasan dan bahasa yang ingin kamu pelajari untuk memulai.",
+    "description": "Mulai dengan paket yang disarankan.",
+    "change": "Ganti bahasa atau paket",
+    "pair": "Belajar {{learning}} · Penjelasan dalam {{explanation}}",
     "explanation": "Bahasa penjelasan",
     "learning": "Bahasa yang ingin dipelajari",
     "tryCount": "Pelajari {{count, number}} kartu",

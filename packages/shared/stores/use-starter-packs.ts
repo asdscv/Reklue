@@ -13,6 +13,7 @@ export function useStarterPacks(locale: string, userId: string | null, active = 
     groups: StarterLanguageGroup[]
     failed: boolean
   } | null>(null)
+  const [expanded, setExpanded] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   const preferences = userId && stored?.userId === userId ? stored.languages : null
@@ -50,6 +51,9 @@ export function useStarterPacks(locale: string, userId: string | null, active = 
     explanation,
     groups,
     selected,
+    recommended: selected?.packs[0],
+    expanded,
+    toggleOptions: () => setExpanded((value) => !value),
     loading: waitingForPreferences || !current,
     failed: !waitingForPreferences && !!current?.failed,
     setExplanation,

@@ -23,6 +23,12 @@
     "listDescription": "Temukan strategi pembelajaran berbasis sains dan kiat pengulangan berjarak.",
     "breadcrumbInsights": "Wawasan Pembelajaran"
   },
+  "quickCheck": {
+    "blank": "Kata mana yang tepat untuk mengisi bagian kosong?",
+    "question": "Judul mana yang sesuai dengan deskripsi ini?",
+    "right": "Benar!",
+    "answer": "Jawabannya adalah “{{answer}}”."
+  },
   "appCta": {
     "answer": {
       "title": "Sekali baca, cepat terlupa",

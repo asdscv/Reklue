@@ -120,8 +120,12 @@
   },
   "guideHelp": "Help",
   "starterPacks": {
+    "recall": "Thử nhớ lại nghĩa của từ này.",
+    "repeat": "Luyện lại",
     "title": "Gói thẻ nhập môn",
-    "description": "Chọn ngôn ngữ giải thích và ngôn ngữ bạn muốn học để bắt đầu.",
+    "description": "Bắt đầu với bộ từ gợi ý.",
+    "change": "Đổi ngôn ngữ hoặc bộ từ",
+    "pair": "Học {{learning}} · Giải thích bằng {{explanation}}",
     "explanation": "Ngôn ngữ giải thích",
     "learning": "Ngôn ngữ muốn học",
     "tryCount": "Học {{count, number}} thẻ",

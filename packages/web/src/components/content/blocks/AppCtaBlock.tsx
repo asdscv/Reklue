@@ -6,12 +6,17 @@ import type { AppCtaBlock as AppCtaBlockType } from '../../../types/content-bloc
 import { playStoreUrlWithReferrer } from '@reklue/shared/lib/app-store-links'
 import { StoreBadges } from '../../common/AppDownload'
 import { useTrackEvent } from '../../../hooks/useTrackEvent'
+import { ArticleQuestion } from '../ArticleQuestion'
+import type { ArticleCheck } from '../../../lib/article-check'
+import { STARTER_PACKS_PATH } from '../../../lib/starter-paths'
+import { useAuthStore } from '../../../stores/auth-store'
 import { useOfficialDeck } from '../../../hooks/useOfficialDeck'
 import { isDeckLanguage, vocabHubForFamily, vocabHubPath, vocabHubShortTitle } from '@reklue/shared/lib/vocab-hubs'
 
 const MEDIUM = 'app_cta'
 
-export function AppCtaBlock({ props }: { props: AppCtaBlockType['props'] }) {
+export function AppCtaBlock({ props, check }: { props: AppCtaBlockType['props']; check?: ArticleCheck | null }) {
+  const signedIn = useAuthStore((s) => !!s.user)
   const { t, i18n } = useTranslation('content')
   const trackEvent = useTrackEvent()
   const { position, campaign, deckFamily } = props
@@ -33,6 +38,23 @@ export function AppCtaBlock({ props }: { props: AppCtaBlockType['props'] }) {
     utm_content: `${content}_${i18n.language}`,
   }).toString()
 
+  if (position === 'answer' && !brain) {
+    const next = deck
+      ? { href: `/d/${deck.id}?study=1&${utm('deck_answer')}`, label: t('appCta.deck.button'), target: 'deck' as const }
+      : hub
+        ? { href: `${vocabHubPath(hub)}?${utm('hub_answer')}`, label: vocabHubShortTitle(hub), target: 'hub' as const }
+        : { href: `${STARTER_PACKS_PATH}?${utm(position)}`, label: t(signedIn ? 'common:starterPacks.title' : 'common:starterPacks.tryFlashcards'), target: 'web' as const }
+    const link = (
+      <Link to={next.href} onClick={() => track(next.target)}
+        className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-brand no-underline hover:underline">
+        {next.label}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </Link>
+    )
+    return check
+      ? <ArticleQuestion key={campaign + check.prompt} check={check}>{link}</ArticleQuestion>
+      : <aside className="my-6" data-app-cta={position}>{link}</aside>
+  }
+
   return (
     <aside className="my-10 rounded-2xl border border-border bg-accent/40 p-6 sm:p-8" data-app-cta={position}>
       <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2">{brain ? copy.title : t(`appCta.${position}.title`)}</h3>
@@ -45,7 +67,7 @@ export function AppCtaBlock({ props }: { props: AppCtaBlockType['props'] }) {
       )}
       {deck && (
         <Link
-          to={`/d/${deck.id}?${utm(`deck_${position}`)}`}
+          to={`/d/${deck.id}?study=1&${utm(`deck_${position}`)}`}
           onClick={() => track('deck')}
           className="group mb-5 flex items-center gap-4 rounded-xl border border-brand/30 bg-card p-4 no-underline transition hover:border-brand"
           data-app-cta-deck={deck.id}
@@ -83,20 +105,20 @@ export function AppCtaBlock({ props }: { props: AppCtaBlockType['props'] }) {
           </span>
         </Link>
       )}
-      <div className="flex flex-wrap items-center gap-4">
+      {position === 'wrap_up' && <div className="flex flex-wrap items-center gap-4">
         <StoreBadges
           playStoreHref={playStoreUrlWithReferrer({ source: 'blog', medium: MEDIUM, campaign, content: position })}
           onClick={track}
         />
         {!brain && <Link
-          to={`/auth/login?${utm(position)}`}
+          to={`${STARTER_PACKS_PATH}?${utm(position)}`}
           onClick={() => track('web')}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-hover no-underline"
         >
           {t('appCta.web')}
           <ArrowRight className="w-4 h-4" />
         </Link>}
-      </div>
+      </div>}
     </aside>
   )
 }

@@ -23,6 +23,12 @@
     "listDescription": "科学に基づいた学習戦略と間隔反復のヒントを発見しましょう。",
     "breadcrumbInsights": "学習インサイト"
   },
+  "quickCheck": {
+    "blank": "空欄に入るのはどれですか？",
+    "question": "この説明に合う見出しはどれですか？",
+    "right": "正解です！",
+    "answer": "答えは「{{answer}}」です。"
+  },
   "appCta": {
     "answer": {
       "title": "一度読んだだけでは、すぐに薄れます",

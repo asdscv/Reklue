@@ -23,6 +23,12 @@
     "listDescription": "发现基于科学的学习策略和间隔重复技巧。",
     "breadcrumbInsights": "学习洞察"
   },
+  "quickCheck": {
+    "blank": "空格里应该填什么？",
+    "question": "哪个标题与这段描述相符？",
+    "right": "答对了！",
+    "answer": "正确答案是“{{answer}}”。"
+  },
   "appCta": {
     "answer": {
       "title": "只读一遍，很快就会忘",

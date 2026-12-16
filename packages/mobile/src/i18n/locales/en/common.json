@@ -91,7 +91,9 @@
   },
   "starterPacks": {
     "title": "Starter packs",
-    "description": "Choose the language you learn in and the language you want to practice.",
+    "description": "Start with the suggested pack.",
+    "change": "Change language or pack",
+    "pair": "Learn {{learning}} · Explanations in {{explanation}}",
     "explanation": "Language for explanations",
     "learning": "Language to learn",
     "tryCount": "Study {{count, number}} cards",

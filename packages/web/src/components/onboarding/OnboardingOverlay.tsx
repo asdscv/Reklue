@@ -55,13 +55,6 @@ export function OnboardingOverlay() {
 
   const handleAction = useCallback(
     (action: string) => {
-      if (action.startsWith('starter:')) {
-        dismiss()
-        navigate(action.slice('starter:'.length))
-        void completeStep('quick_start').then(skip)
-        return
-      }
-
       // Mark current step as complete
       completeStep(stepDef.key as OnboardingStepKey)
 
@@ -77,7 +70,7 @@ export function OnboardingOverlay() {
         return
       }
     },
-    [completeStep, stepDef.key, dismiss, navigate, skip],
+    [completeStep, stepDef.key, dismiss, navigate],
   )
 
   const handleNext = useCallback(() => {

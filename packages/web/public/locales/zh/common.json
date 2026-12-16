@@ -120,8 +120,12 @@
   },
   "guideHelp": "Help",
   "starterPacks": {
+    "recall": "试着回想它的意思。",
+    "repeat": "再练一次",
     "title": "入门词卡包",
-    "description": "选择解说语言和想学的语言，从第一张词卡开始。",
+    "description": "从推荐的词包开始学习。",
+    "change": "更换语言或词包",
+    "pair": "学习 {{learning}} · 用 {{explanation}} 讲解",
     "explanation": "解说语言",
     "learning": "学习语言",
     "tryCount": "学习 {{count, number}} 张词卡",
