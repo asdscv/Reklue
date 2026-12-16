@@ -114,8 +114,6 @@
   .guest-enter { animation: guest-in .26s cubic-bezier(.2,.7,.15,1) both; }
   @keyframes guest-in { from { opacity: 0; transform: translateY(10px); } }
 }
-.guest-again { color: var(--foreground); background: var(--muted); }
-.guest-again:hover { background: var(--accent); }
 .guest-primary svg { flex-shrink: 0; }
 @media(max-width: 430px) {
   .guest-primary { padding-inline: .625rem; gap: .35rem; font-size: 1rem; }

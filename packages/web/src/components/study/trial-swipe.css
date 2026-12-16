@@ -1,0 +1,66 @@
+.trial-swipe {
+  --swipe-color: var(--brand);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline: none;
+}
+.trial-swipe:active { cursor: grabbing; }
+.trial-swipe[data-active=right] { --swipe-color: #047857; }
+.trial-swipe[data-active=left] { --swipe-color: #b45309; }
+.trial-viewport { overflow: clip; display: flex; flex: 1 0 auto; }
+.trial-face { width: 100%; display: flex; flex-direction: column; justify-content: center; }
+.trial-instructions {
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  padding-block: .75rem .375rem;
+  color: var(--muted-foreground);
+  text-align: center;
+  font-size: .9rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.trial-swipe[data-active] .trial-instructions span { color: var(--swipe-color); font-weight: 700; }
+.dark .trial-swipe[data-active=left] .trial-instructions span { color: #fbbf24; }
+.dark .trial-swipe[data-active=right] .trial-instructions span { color: #6ee7b7; }
+.trial-track {
+  position: relative;
+  width: min(100%, 14rem);
+  height: 3.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted-foreground);
+}
+.trial-track::before {
+  content: '';
+  position: absolute;
+  inset-inline: 1.25rem;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.trial-thumb {
+  position: absolute;
+  left: calc(50% - 1.5rem);
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  color: var(--swipe-color);
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  box-shadow: 0 4px 13px #12358a19;
+}
+.trial-swipe[data-ready] .trial-thumb { background: var(--swipe-color); color: white; }
+.trial-swipe:not(:active) :is(.trial-face,.trial-thumb) { transition: transform .19s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .trial-swipe .trial-face { transform: none !important; }
+  .trial-swipe:not(:active) :is(.trial-face,.trial-thumb) { transition: none; }
+}

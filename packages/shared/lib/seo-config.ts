@@ -16,18 +16,4 @@ export const SEO = {
   SUPPORTED_LOCALES: ['en', 'ko', 'zh', 'ja', 'vi', 'th', 'id', 'es'] as const,
 } as const
 
-const OG_LOCALE_MAP: Record<string, string> = {
-  en: 'en_US',
-  ko: 'ko_KR',
-  ja: 'ja_JP',
-  zh: 'zh_CN',
-  vi: 'vi_VN',
-  th: 'th_TH',
-  id: 'id_ID',
-  es: 'es_ES',
-}
-
-/** Map a locale code to an Open Graph locale string (e.g. 'ko' → 'ko_KR'). */
-export function toOgLocale(lang: string): string {
-  return OG_LOCALE_MAP[lang] ?? `${lang}_${lang.toUpperCase()}`
-}
+export { toOgLocale } from './locale-utils'

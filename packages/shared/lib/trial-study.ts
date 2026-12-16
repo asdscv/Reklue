@@ -1,3 +1,4 @@
+import { resolveLocale } from './locale-utils'
 import type { PublicListingPreview } from '../types/database'
 
 /**
@@ -75,7 +76,7 @@ const COPY: Record<TrialLang, TrialCopy> = {
 }
 
 export function trialCopy(lang: string | null | undefined): TrialCopy {
-  return COPY[(lang ?? 'en') as TrialLang] ?? COPY.en
+  return COPY[resolveLocale(lang)]
 }
 
 /** Ten cards drawn without repeats; a missed card goes back once to the end of the round. */

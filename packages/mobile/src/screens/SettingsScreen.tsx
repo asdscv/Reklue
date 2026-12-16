@@ -4,6 +4,7 @@ import * as Updates from 'expo-updates'
 import Slider from '@react-native-community/slider'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { resolveLocale } from '@reklue/shared/lib/locale-utils'
 import { useTranslation } from 'react-i18next'
 import { Screen, TextInput, Button, ScreenHeader } from '../components/ui'
 import { CollapsibleSection } from '../components/settings/CollapsibleSection'
@@ -174,8 +175,8 @@ export function SettingsScreen() {
             answer_mode: (p.answer_mode as ProfileData['answer_mode']) ?? 'button',
           })
           setSavedDisplayName((p.display_name as string) ?? '')
-          const lang = p.language as string | undefined
-          if (lang) {
+          if (typeof p.language === 'string' && p.language) {
+            const lang = resolveLocale(p.language)
             setLanguage(lang)
             i18n.changeLanguage(lang)
           }
@@ -277,7 +278,8 @@ export function SettingsScreen() {
     Alert.alert(t('profile.savedTitle'), t('profile.savedMessage'))
   }, [user, profile.display_name, savedDisplayName, nameAvailable, saveProfile])
 
-  const handleLanguageChange = useCallback(async (code: string) => {
+  const handleLanguageChange = useCallback(async (language: string) => {
+    const code = resolveLocale(language)
     setLanguage(code)
     i18n.changeLanguage(code)
     if (!user) return

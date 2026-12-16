@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import { resolveLocale } from '@reklue/shared/lib/locale-utils'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import type { PublicListingPreview } from '../../types/database'
@@ -21,6 +23,8 @@ interface OfficialWordListProps {
 
 /** Official deck as a word list in the deck's own language — the same rows the crawler HTML shows. */
 export function OfficialWordList({ listing, lang, signedIn, autoStudy = false }: OfficialWordListProps) {
+  const { i18n } = useTranslation('common')
+  const uiLang = resolveLocale(i18n.resolvedLanguage || i18n.language)
   const trackEvent = useTrackEvent()
   const rows = wordRows(listing)
   const termLang = wordListTermLanguage(listing)
@@ -69,7 +73,7 @@ export function OfficialWordList({ listing, lang, signedIn, autoStudy = false }:
         )}
       </div>
 
-      <TrialStudy rows={rows} lang={lang} termLang={termLang} listingId={listing.id} signedIn={signedIn} autoStart={autoStudy} />
+      <TrialStudy rows={rows} lang={uiLang} meaningLang={lang} termLang={termLang} listingId={listing.id} signedIn={signedIn} autoStart={autoStudy} />
 
       <div className="overflow-x-auto rounded-xl border border-border mb-8">
         <table className="w-full text-sm" data-testid="word-list">
