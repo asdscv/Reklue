@@ -129,7 +129,17 @@
     "loadFailed": "The starter packs could not load.",
     "retry": "Try again",
     "empty": "No starter pack is available for this language yet.",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "guest": {
+      "remaining": "Cards left today {{left}}/10 · Resets at midnight.",
+      "limit": "You’ve studied all 10 cards today!",
+      "tomorrow": "Sign in to keep studying and track reviews, or come back tomorrow for 10 more free cards.",
+      "more": "Sign in to keep studying",
+      "play": "Play brain games",
+      "records": "Play as much as you like. Only games played after you sign in are saved.",
+      "login": "Sign in to track future games",
+      "study": "Try 10 cards a day without signing up"
+    }
   },
   "onboarding": {
     "skip": "Skip for now",

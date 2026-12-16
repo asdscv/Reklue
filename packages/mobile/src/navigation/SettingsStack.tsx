@@ -1,5 +1,4 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import { SettingsScreen } from '../screens/SettingsScreen'
 // ─────────────────────────────────────────────────────────────────────────
 // [SUBSCRIPTION-HIDDEN] 구독 기능 심사 보류 — 2026-04-15
 // Apple Guideline 2.1(b) 대응: IAP products 미제출 상태에서 구독 UI 노출 금지.
@@ -15,12 +14,13 @@ import { PublisherStatsScreen } from '../screens/PublisherStatsScreen'
 import { AchievementsScreen } from '../screens/AchievementsScreen'
 import type { SettingsStackParamList } from './types'
 
+const getSettingsScreen = () => (require('../screens/SettingsScreen') as typeof import('../screens/SettingsScreen')).SettingsScreen
 const Stack = createNativeStackNavigator<SettingsStackParamList>()
 
 export function SettingsStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
-      <Stack.Screen name="SettingsHome" component={SettingsScreen} />
+      <Stack.Screen name="SettingsHome" getComponent={getSettingsScreen} />
       {/* Paywall 라우트 — 화면 자체는 SUBSCRIPTION_UI_ENABLED로 게이트됨(꺼지면 빈 화면). */}
       <Stack.Screen name="Paywall" component={PaywallScreen} />
       <Stack.Screen name="Guide" component={GuideScreen} />

@@ -5,6 +5,8 @@ import {
   Zap, BarChart2, BookOpen, Cpu, Layers, FileText, Store, TrendingUp, Link2, Clock, Award,
   Settings as SettingsIcon, Shield, HelpCircle, Target, LayoutGrid, Menu, X, type LucideIcon,
 } from 'lucide-react'
+import { useAuthStore } from '../../stores/auth-store'
+import { STARTER_PACKS_PATH } from '../../lib/starter-paths'
 import { useNavSections, isPathActive, type NavEntry } from './nav-model'
 
 /**
@@ -61,12 +63,13 @@ function NavRow({ entry, active, onNavigate }: { entry: NavEntry; active: boolea
 /** The full menu: quick-study call to action, every section, settings at the foot. */
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation('common')
+  const guest = useAuthStore(s => !s.user)
   const { pathname } = useLocation()
   const { sections, footer } = useNavSections()
   return (
     <div className="flex flex-col h-full">
       <Link
-        to="/quick-study"
+        to={guest ? STARTER_PACKS_PATH : '/quick-study'}
         onClick={onNavigate}
         className={`flex items-center justify-center gap-2 h-11 mx-3 mb-3 rounded-lg text-sm font-semibold no-underline transition-colors ${
           isPathActive(pathname, '/quick-study') ? 'bg-brand-active text-brand-foreground' : 'bg-brand text-brand-foreground hover:bg-brand-hover'
@@ -74,7 +77,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         data-testid="nav-quick-study"
       >
         <Zap className="w-4 h-4" aria-hidden="true" />
-        {t('nav.quickStudy')}
+        {t(guest ? 'starterPacks.title' : 'nav.quickStudy')}
       </Link>
       <nav aria-label={t('menu')} className="flex-1 overflow-y-auto px-3 space-y-4 pb-3">
         {sections.map((section, i) => (
@@ -113,8 +116,14 @@ const TABS: { path: string; key: string; icon: LucideIcon; match: string[] }[] =
  */
 export function BottomTabs({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; menuOpen: boolean }) {
   const { t } = useTranslation('common')
+  const guest = useAuthStore(s => !s.user)
   const { pathname } = useLocation()
-  const onTab = TABS.some((tab) => tab.match.some((m) => isPathActive(pathname, m)))
+  const tabs = guest ? TABS.filter(tab => tab.key !== 'decks').map(tab => {
+    if (tab.key === 'home') return { ...tab, path: '/', match: ['/'] }
+    if (tab.key === 'study') return { ...tab, path: STARTER_PACKS_PATH, match: [STARTER_PACKS_PATH] }
+    return tab
+  }) : TABS
+  const onTab = tabs.some((tab) => tab.match.some((m) => isPathActive(pathname, m)))
   const itemClass = (active: boolean) =>
     `flex-1 flex flex-col items-center justify-center gap-0.5 min-h-14 text-xs no-underline transition-colors ${
       active ? 'text-brand-active font-semibold' : 'text-muted-foreground'
@@ -125,7 +134,7 @@ export function BottomTabs({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; m
       className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border flex pb-[env(safe-area-inset-bottom)]"
       data-testid="bottom-tabs"
     >
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const active = tab.match.some((m) => isPathActive(pathname, m))
         const Icon = tab.icon
         return (
@@ -153,6 +162,7 @@ export function BottomTabs({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; m
 /** The full menu as a slide-over sheet, for widths without the sidebar. */
 export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation('common')
+  const guest = useAuthStore(s => !s.user)
   const closeRef = useRef<HTMLButtonElement>(null)
   const { pathname } = useLocation()
   const lastPath = useRef(pathname)
@@ -203,7 +213,7 @@ export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => voi
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div ref={panelRef} className="absolute inset-y-0 left-0 w-[min(20rem,85vw)] bg-card shadow-xl flex flex-col pt-[env(safe-area-inset-top)]">
         <div className="flex items-center justify-between h-14 px-4">
-          <Link to="/dashboard" onClick={onClose} className="flex items-center gap-2 no-underline">
+          <Link to={guest ? '/' : '/dashboard'} onClick={onClose} className="flex items-center gap-2 no-underline">
             <img src="/favicon.png" alt="" className="w-8 h-8 object-contain" />
             <img src="/logo-text.png" alt="Reklue" className="h-8 object-contain dark:brightness-0 dark:invert" />
           </Link>

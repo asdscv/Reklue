@@ -7,7 +7,7 @@ import { GAME_THEMES, TRAINING_THEME, brainGame, courseStatus, displayLevel, loc
 import { useTodaysTraining } from '@reklue/shared/hooks/useTodaysTraining'
 import { useTrainingLineup } from '@reklue/shared/hooks/useTrainingLineup'
 import type { RoundStats } from '@reklue/shared/hooks/useBrainRound'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
 import { RoundView } from '../../components/brain/RoundView'
 import { GameIntro } from '../../components/brain/GameIntro'
@@ -35,6 +35,7 @@ function Training() {
 }
 
 function TrainingSession({ slots }: { slots: PlanSlot[] }) {
+  const guest = useBrainStore(isGuestBrain)
   const { t } = useTranslation('brain')
   const s = useTodaysTraining(slots)
   const navigate = useNavigate()
@@ -63,11 +64,11 @@ function TrainingSession({ slots }: { slots: PlanSlot[] }) {
   )
   const reported = useRef(false)
   useEffect(() => {
-    if (s.phase === 'done' && !reported.current) {
+    if (!guest && s.phase === 'done' && !reported.current) {
       reported.current = true
       trackEvent({ category: 'brain', action: 'training_done', value: s.totals.trials })
     }
-  }, [s.phase, s.totals.trials, trackEvent])
+  }, [guest, s.phase, s.totals.trials, trackEvent])
   const games = s.slots.map((slot) => slot.gameId)
   const stepsLabel = t('training.title')
 
@@ -116,6 +117,7 @@ function TrainingSession({ slots }: { slots: PlanSlot[] }) {
 type PlacedLevels = Partial<Record<BrainGameId, number | null>>
 
 function Lineup({ onStart, onClose }: { onStart: (slots: PlanSlot[]) => void; onClose: () => void }) {
+  const guest = useBrainStore(isGuestBrain)
   const { t } = useTranslation('brain')
   const { plan: { slots }, progress, today, shuffle } = useTrainingLineup()
   const week = weekProgress(progress, today)
@@ -144,7 +146,7 @@ function Lineup({ onStart, onClose }: { onStart: (slots: PlanSlot[]) => void; on
             <h1 className="text-4xl font-extrabold tracking-tight">{t('training.title')}</h1>
             <p className="mt-2 text-lg text-white/80">{t('training.desc', { minutes: plannedMinutes(slots), count: slots.length })}</p>
           </div>
-          <WeekRing done={week.done} goal={week.goal} label={t('training.week', { done: week.done, goal: week.goal })} color={TRAINING_THEME.accent} />
+          {!guest && <WeekRing done={week.done} goal={week.goal} label={t('training.week', { done: week.done, goal: week.goal })} color={TRAINING_THEME.accent} />}
         </section>
         <ol className="mt-8 space-y-3" aria-label={t('training.lineup')} aria-live="polite">
           {slots.map(({ gameId: g, minutes }, i) => {
@@ -200,6 +202,7 @@ function SessionEnd({
   tierUps: Partial<Record<BrainGameId, number>>
   placed: PlacedLevels
 }) {
+  const guest = useBrainStore(isGuestBrain)
   const { t } = useTranslation('brain')
   const progress = useBrainStore((st) => st.progress)
   const today = localDayKey()
@@ -221,12 +224,12 @@ function SessionEnd({
       {done && <Confetti colors={['#FDE68A', '#A5B4FC', '#FFFFFF', '#F0ABFC', '#86EFAC']} />}
       <div className="max-w-md mx-auto px-4 py-8 min-h-dvh flex flex-col justify-center gap-5">
         <div className="flex flex-col items-center text-center gap-4">
-          {done && <WeekRing done={week.done} goal={week.goal} size={132} label={t('training.week', { done: week.done, goal: week.goal })} color="#FDE68A" />}
+          {!guest && done && <WeekRing done={week.done} goal={week.goal} size={132} label={t('training.week', { done: week.done, goal: week.goal })} color="#FDE68A" />}
           <h1 className="bfx-rise text-4xl font-extrabold">{done ? t('training.doneTitle') : t('training.quitTitle')}</h1>
-          <p className="text-lg text-white/80">{done ? (week.done >= week.goal ? t('training.weekDone') : t('training.doneBody')) : t('training.quitBody')}</p>
+          <p className="text-lg text-white/80">{guest ? t('common:starterPacks.guest.records') : done ? (week.done >= week.goal ? t('training.weekDone') : t('training.doneBody')) : t('training.quitBody')}</p>
         </div>
 
-        {done && (
+        {!guest && done && (
           <div className="rounded-2xl bg-white/[0.07] border border-white/10 p-4">
             <div className="flex items-baseline justify-between text-base">
               <span className="font-semibold">{courseLabel}</span>
@@ -243,7 +246,7 @@ function SessionEnd({
           <EndStat icon={<Target className="w-5 h-5" aria-hidden="true" />} label={t('summary.accuracy')} value={`${accuracy}%`} />
         </div>
 
-        {levels.length > 0 && (
+        {!guest && levels.length > 0 && (
           <ul className="space-y-2">
             {levels.map(([id, l]) => {
               // A placement stopped part-way has no level yet (its probe levels are not progress):
@@ -323,11 +326,12 @@ function EndStat({ icon, label, value }: { icon: ReactNode; label: string; value
 }
 
 function StopSheet({ onKeep, onStop }: { onKeep: () => void; onStop: () => void }) {
+  const guest = useBrainStore(isGuestBrain)
   const { t } = useTranslation('brain')
   return (
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-slate-950/70 backdrop-blur-md px-6 text-white" role="dialog" aria-modal="true" aria-labelledby="brain-training-stop-title">
       <p id="brain-training-stop-title" className="text-2xl font-extrabold">{t('play.stopTitle')}</p>
-      <p className="text-base text-white/80 max-w-xs text-center">{t('training.stopBody')}</p>
+      <p className="text-base text-white/80 max-w-xs text-center">{guest ? t('common:starterPacks.guest.records') : t('training.stopBody')}</p>
       <button type="button" onClick={onKeep} className="w-64 min-h-14 rounded-2xl bg-white text-lg font-bold border-none cursor-pointer" style={{ color: TRAINING_THEME.cardTo }} autoFocus>
         {t('play.keepPlaying')}
       </button>

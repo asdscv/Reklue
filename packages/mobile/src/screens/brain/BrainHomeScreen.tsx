@@ -1,3 +1,4 @@
+import { GuestGameLink } from '../../components/GuestGameLink'
 import { useCallback, useState } from 'react'
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native'
 import { Feather } from '@expo/vector-icons'
@@ -24,7 +25,7 @@ import {
   type BrainGameEntry,
 } from '@reklue/shared/lib/brain-games'
 import { useTrainingLineup } from '@reklue/shared/hooks/useTrainingLineup'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { Screen, ScreenHeader } from '../../components/ui'
 import { useTheme } from '../../theme'
 import { testProps } from '../../utils/testProps'
@@ -50,6 +51,7 @@ export function BrainHomeScreen() {
   const { t } = useTranslation('brain')
   const navigation = useNavigation<Nav>()
   const { width } = useWindowDimensions()
+  const guest = useBrainStore(isGuestBrain)
   const ready = useBrainHydrated()
   const { plan: { focus, slots: plan }, progress, today, shuffle } = useTrainingLineup()
   const history = useBrainStore((s) => s.history)
@@ -90,11 +92,14 @@ export function BrainHomeScreen() {
     </Pressable>
   )
 
+  if (!ready) return null
   return (
     <Screen padding={false}>
-      <ScreenHeader title={t('title')} mode="drawer" rightContent={settingsButton} />
+      <ScreenHeader title={t('title')} mode={guest ? 'back' : 'drawer'} rightContent={settingsButton} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>{t('subtitle')}</Text>
+
+        {guest && <GuestGameLink />}
 
         {/* Today's Training — the hero. */}
         <View style={styles.hero} {...testProps('brain-training-card', true)}>
@@ -115,7 +120,7 @@ export function BrainHomeScreen() {
                 {t(`training.focus.${focus}`)}
               </Text>
             </View>
-            <WeekRing done={week.done} goal={week.goal} size={84} label={t('training.week', { done: week.done, goal: week.goal })} />
+            {!guest && <WeekRing done={week.done} goal={week.goal} size={84} label={t('training.week', { done: week.done, goal: week.goal })} />}
           </View>
 
           <View style={styles.lineup} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${t('training.lineup')}: ${plan.map((slot) => t(`games.${slot.gameId}.name`)).join(', ')}`}>
@@ -178,7 +183,7 @@ export function BrainHomeScreen() {
           </View>
 
           <View style={styles.heroFoot}>
-            {courseChip ? (
+            {!guest && courseChip ? (
               <View style={styles.course}>
                 <Text style={styles.courseText} maxFontSizeMultiplier={1.4}>
                   {courseChip}
@@ -218,18 +223,19 @@ export function BrainHomeScreen() {
           ))}
         </View>
 
-        {/* Achievements: every one listed, earned ones in colour — never a count or a total. */}
-        <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, { color: theme.colors.text }]} accessibilityRole="header">
-            {t('achievements.title')}
-          </Text>
-        </View>
-        <View style={styles.achGrid} testID="brain-achievements">
-          {ACHIEVEMENTS.map((id) => (
-            <AchievementTile key={id} id={id} earned={hasAchievement(meta, id)} columns={width >= 600 ? 3 : 2} />
-          ))}
-        </View>
-
+        {!guest && <>
+          {/* Achievements: every one listed, earned ones in colour — never a count or a total. */}
+          <View style={styles.sectionHead}>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]} accessibilityRole="header">
+              {t('achievements.title')}
+            </Text>
+          </View>
+          <View style={styles.achGrid} testID="brain-achievements">
+            {ACHIEVEMENTS.map((id) => (
+              <AchievementTile key={id} id={id} earned={hasAchievement(meta, id)} columns={width >= 600 ? 3 : 2} />
+            ))}
+          </View>
+        </>}
         <Text style={[styles.body, { color: theme.colors.textSecondary }]}>{t('home.howItWorks')}</Text>
 
         <View style={styles.footer}>
@@ -296,7 +302,8 @@ function GameCard({ game, twoUp, levelLabel, onPress, trend }: { game: BrainGame
   const meta = useBrainStore((s) => s.meta)
   const theme = GAME_THEMES[game.id]
   const p = gameProgress(progress, game.id)
-  const played = p.rounds > 0
+  const guest = useBrainStore(isGuestBrain)
+  const played = !guest && p.rounds > 0
   const best = progress.bestRuns[game.id]
   const icon = gameIcon(game.id)
   // This game's tier and the way to the next — per game only, never added up across games.

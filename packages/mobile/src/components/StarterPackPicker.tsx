@@ -5,7 +5,8 @@ import { starterLanguageLabel, starterPackTitle, STARTER_ROUND_SIZE, type Starte
 import { useStarterPacks } from '@reklue/shared/stores/use-starter-packs'
 import { useTheme } from '../theme'
 
-export function StarterPackPicker({ userId, busyId, onPick }: {
+export function StarterPackPicker({ userId, busyId, onPick, limit = STARTER_ROUND_SIZE }: {
+  limit?: number
   userId: string | null
   busyId: string | null
   onPick: (pack: StarterPack) => void
@@ -58,7 +59,7 @@ export function StarterPackPicker({ userId, busyId, onPick }: {
             style={[styles.start, { backgroundColor: theme.colors.buttonPrimary }]}>
             {busyId === recommended.id && <ActivityIndicator color={theme.colors.primaryText} />}
             <Text style={[styles.startLabel, { color: theme.colors.primaryText }]}>
-              {t('starterPacks.tryCount', { count: Math.min(recommended.card_count, STARTER_ROUND_SIZE) })}
+              {t('starterPacks.tryCount', { count: Math.min(recommended.card_count, limit) })}
             </Text>
           </TouchableOpacity>
         </View>
@@ -91,7 +92,7 @@ export function StarterPackPicker({ userId, busyId, onPick }: {
                   {starterPackTitle(pack, picker.explanation)}
                 </Text>
                 <Text style={{ color: theme.colors.textSecondary }}>
-                  {t('starterPacks.tryCount', { count: Math.min(pack.card_count, STARTER_ROUND_SIZE) })}
+                  {t('starterPacks.tryCount', { count: Math.min(pack.card_count, limit) })}
                 </Text>
               </View>
               {busyId === pack.id && <ActivityIndicator color={theme.colors.primary} />}

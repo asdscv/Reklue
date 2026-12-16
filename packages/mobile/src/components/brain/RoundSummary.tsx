@@ -1,3 +1,4 @@
+import { GuestGameLink } from '../GuestGameLink'
 import { useEffect, useState } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -6,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { formatCount } from '@reklue/shared/lib/format-number'
 import { GAME_THEMES, TIER_COUNT, displayLevel, gameHistory, gameProgress, roundStars, type BrainGameId, type GameTheme } from '@reklue/shared/lib/brain-games'
 import type { RoundStats, ScoreParts } from '@reklue/shared/hooks/useBrainRound'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { CanvasButton, Confetti, GameCanvas, StatTile, useCountUp } from './GameCanvas'
 import { Sparkline } from './Sparkline'
 import { celebrateHaptic } from './fx-haptics'
@@ -26,6 +27,7 @@ const PARTS: (keyof ScoreParts)[] = ['base', 'speed', 'combo', 'clear', 'clean']
 export function RoundSummary({ gameId, stats, onAgain, onHome }: { gameId: BrainGameId; stats: RoundStats; onAgain: () => void; onHome: () => void }) {
   const { t } = useTranslation('brain')
   const theme = GAME_THEMES[gameId]
+  const guest = useBrainStore(isGuestBrain)
   const history = useBrainStore((s) => s.history)
   const progress = useBrainStore((s) => s.progress)
   const meta = useBrainStore((s) => s.meta)
@@ -122,7 +124,7 @@ export function RoundSummary({ gameId, stats, onAgain, onHome }: { gameId: Brain
 
         {stats.suggestRelax ? <RelaxCard theme={theme} /> : null}
 
-        {showLevel || played ? (
+        {!guest && (showLevel || played) ? (
           <ProgressCard
             gameId={gameId}
             stats={stats}
@@ -158,6 +160,7 @@ export function RoundSummary({ gameId, stats, onAgain, onHome }: { gameId: Brain
         ) : null}
 
         <View style={styles.actions}>
+          {guest && <GuestGameLink dark />}
           <CanvasButton icon="rotate-ccw" label={t('summary.again')} onPress={onAgain} theme={theme} testID="brain-again" />
           <CanvasButton icon="grid" label={t('summary.otherGames')} onPress={onHome} theme={theme} variant="glass" testID="brain-summary-home" />
         </View>

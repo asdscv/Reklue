@@ -6,26 +6,16 @@ import { STARTER_ROUND_SIZE, starterPackLanguages, starterPackTitle, type Starte
 import { fetchStarterPack } from '@reklue/shared/stores/starter-decks'
 import { ContentNav } from '../components/content/ContentNav'
 import { SEOHead } from '../components/content/SEOHead'
-import { TrialStudy, type TrialRow } from '../components/marketplace/TrialStudy'
+import { TrialStudy, GuestLimit } from '../components/marketplace/TrialStudy'
 import { StarterPackPicker } from '../components/onboarding/StarterPackPicker'
 import { useAuthStore } from '../stores/auth-store'
 import { useStarterLaunch } from '../hooks/useStarterLaunch'
 import { supabase } from '../lib/supabase'
 import { isStarterPackId, starterPackPath, STARTER_PACKS_PATH } from '../lib/starter-paths'
+import { starterTrialRows, type TrialRow } from '@reklue/shared/lib/trial-study'
+import { useDailyCards } from '@reklue/shared/hooks/useTrialRound'
+import { guestAllowance } from '../lib/guest-study'
 import type { PublicListingPreview } from '../types/database'
-
-function starterTrialRows(preview: PublicListingPreview): TrialRow[] {
-  return preview.sample_fields.flatMap(({ field_values }) => {
-    const { front, back, reading, example_front, example_back, alt, situation } = field_values
-    if (typeof front !== 'string' || typeof back !== 'string' || !front.trim() || !back.trim()) return []
-    return [{
-      term: typeof reading === 'string' && reading && reading !== front ? front + '（' + reading + '）' : front,
-      meaning: back,
-      example: typeof example_front === 'string' ? example_front : typeof alt === 'string' ? alt : undefined,
-      exampleNote: typeof example_back === 'string' ? example_back : typeof situation === 'string' ? situation : undefined,
-    }]
-  })
-}
 
 function PackSession({ listingId }: { listingId: string }) {
   const { t, i18n } = useTranslation('common')
@@ -97,9 +87,19 @@ function PackSession({ listingId }: { listingId: string }) {
 function StartPicker() {
   const { t } = useTranslation('common')
   const { userId, start, busyId, failed } = useStarterLaunch()
+  const { remaining } = useDailyCards(userId ? null : guestAllowance)
+  if (!remaining) return <GuestLimit href={'/auth/login?redirect=' + encodeURIComponent(STARTER_PACKS_PATH)} />
   return <>
-    <StarterPackPicker userId={userId} busyId={busyId} onPick={start} />
+    <p className="mt-2 text-muted-foreground">{t('starterPacks.description')}</p>
+    {!userId && <p className="text-sm font-semibold text-brand" data-testid="daily-remaining">
+      {t('starterPacks.guest.remaining', { left: remaining })}
+    </p>}
+    <StarterPackPicker limit={remaining} userId={userId} busyId={busyId} onPick={start} />
     {failed && <p role="alert" className="text-sm text-destructive">{t('onboarding.quickStart.failed')}</p>}
+    {!userId && <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand"
+      to={'/auth/login?redirect=' + encodeURIComponent(STARTER_PACKS_PATH)}>
+      {t('starterPacks.signIn')}<ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </Link>}
   </>
 }
 
@@ -116,14 +116,8 @@ export function StarterPacksPage() {
       <main className="mx-auto max-w-xl px-4 py-8 sm:py-12">
         {listingId ? <PackSession key={listingId + (userId ?? '')} listingId={listingId} /> : (
           <div className="space-y-6">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">{t('starterPacks.title')}</h1>
-              <p className="mt-2 text-muted-foreground">{t('starterPacks.description')}</p>
-            </div>
+            <h1 className="text-3xl font-bold text-foreground">{t('starterPacks.title')}</h1>
             <StartPicker key={userId} />
-            {!userId && <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand" to="/auth/login">
-              {t('starterPacks.signIn')}<ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>}
           </div>
         )}
       </main>

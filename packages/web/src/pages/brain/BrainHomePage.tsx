@@ -27,6 +27,7 @@ import { TierBadge, TierBar } from '../../components/brain/TierBadge'
 import { AchievementsGrid } from '../../components/brain/AchievementsGrid'
 import { tierStanding } from '../../components/brain/tier-ui'
 import { useBrainHydrated } from '../../components/brain/useBrainHydrated'
+import { useGuestStudyPrompt } from '../../components/brain/useLearnNudge'
 import { LearnLink } from '../../components/brain/LearnNudge'
 import { useAuthStore } from '../../stores/auth-store'
 import { useSEO } from '../../hooks/useSEO'
@@ -41,6 +42,7 @@ export function BrainHomePage() {
   const { t } = useTranslation('brain')
   const ready = useBrainHydrated()
   const guest = useAuthStore((s) => !s.user && !s.loading)
+  const prompt = useGuestStudyPrompt(guest)
   useSEO({ title: `${t('title')} | ${SEO.BRAND_NAME}`, description: t('seo.homeDescription'), canonicalUrl: `${SEO.SITE_URL}/brain` })
   const { plan: { focus, slots: plan }, progress, today, shuffle } = useTrainingLineup()
   const history = useBrainStore((s) => s.history)
@@ -63,6 +65,7 @@ export function BrainHomePage() {
           : null
   const courseFrac = course.phase === 'booster' && course.booster ? course.booster.done / course.booster.total : course.phase === 'core' ? course.coreDone / course.coreTotal : 1
 
+  if (!ready) return null
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       <div className="flex items-start justify-between gap-3">
@@ -86,7 +89,7 @@ export function BrainHomePage() {
           <ShieldCheck className="hidden sm:block w-6 h-6 text-brand shrink-0" aria-hidden="true" />
           <div className="flex-1 min-w-0">
             <p className="text-base font-semibold text-foreground">{t('guest.title')}</p>
-            <p className="text-sm text-muted-foreground">{t(progress.totalRounds > 0 ? 'guest.bodyPlayed' : 'guest.body', { count: progress.totalRounds })}</p>
+            <p className="text-sm text-muted-foreground">{t('guest.body')}</p>
           </div>
           <Link
             to={`/auth/login?redirect=${encodeURIComponent('/brain')}`}
@@ -112,7 +115,7 @@ export function BrainHomePage() {
             <p className="mt-1 text-base text-white/85">{t('training.desc', { minutes, count: plan.length })}</p>
             <p className="mt-1 text-sm font-semibold text-white/75" data-testid="brain-training-focus">{t(`training.focus.${focus}`)}</p>
           </div>
-          <WeekRing done={week.done} goal={week.goal} size={88} label={t('training.week', { done: week.done, goal: week.goal })} />
+          {!guest && <WeekRing done={week.done} goal={week.goal} size={88} label={t('training.week', { done: week.done, goal: week.goal })} />}
         </div>
 
         <ul className="relative mt-5 flex flex-wrap items-center gap-2" aria-label={t('training.lineup')} aria-live="polite">
@@ -177,7 +180,7 @@ export function BrainHomePage() {
         </div>
 
         <div className="relative mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-          {courseChip && (
+          {!guest && courseChip && (
             <div>
               <p className="font-semibold text-white/90">{courseChip}</p>
               <div className="mt-1.5 h-2 rounded-full bg-white/20 overflow-hidden">
@@ -199,13 +202,13 @@ export function BrainHomePage() {
         </span>
         <div className="flex-1 min-w-0">
           <h2 className="text-lg font-bold text-foreground">{t('nudge.card.title')}</h2>
-          <p className="text-sm text-muted-foreground">{t(guest ? 'nudge.card.bodyGuest' : 'nudge.card.body')}</p>
+          <p className="text-sm text-muted-foreground">{guest ? prompt.body : t('nudge.card.body')}</p>
         </div>
         <LearnLink
           source="brain_home"
           className="inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-2xl bg-brand text-brand-foreground text-base font-bold border-none cursor-pointer no-underline hover:bg-brand-hover shrink-0 disabled:opacity-60"
         >
-          {t(guest ? 'nudge.card.ctaGuest' : 'nudge.card.cta')}
+          {guest ? prompt.label : t('nudge.card.cta')}
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </LearnLink>
       </section>
@@ -222,7 +225,7 @@ export function BrainHomePage() {
             const theme = GAME_THEMES[game.id]
             const p = gameProgress(progress, game.id)
             const standing = tierStanding(game.id, meta, progress)
-            const played = p.rounds > 0 || standing.tier > 0
+            const played = !guest && (p.rounds > 0 || standing.tier > 0)
             // A placement left part-way (n = 0) has no level yet: shown like a game never played —
             // "new", no level and no tier bar — never its interim probe level. A tier earned stays.
             const placing = meta.sk[game.id]?.n === 0
@@ -294,7 +297,7 @@ export function BrainHomePage() {
         </ul>
       </section>
 
-      <AchievementsGrid />
+      {!guest && <AchievementsGrid />}
 
       <p className="text-base text-muted-foreground leading-relaxed">{t('home.howItWorks')}</p>
 

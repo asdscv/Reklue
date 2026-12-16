@@ -304,7 +304,7 @@ function App() {
             {/* Guide — public, no auth required (with Layout for nav) */}
             <Route element={<Layout />}>
               <Route path="/guide" element={<GuidePage />} />
-              {/* Brain games — public: guests play on this device, sign up to keep the record. */}
+              {/* Brain games — public: only signed-in rounds are saved. */}
               <Route path="/brain" element={<BrainHomePage />} />
               <Route path="/brain/research" element={<Navigate to="/brain" replace />} />
             </Route>
@@ -343,8 +343,7 @@ function App() {
             />
 
             {/* Brain-training rounds and Today's Training — outside Layout for the same reason as a
-                quiz: full screen, nothing competing with the board. Open to guests: the record stays
-                in this browser until they sign up, then merges into the account (useBrainHydrated). */}
+                quiz: full screen, nothing competing with the board. Guest rounds use memory only. */}
             <Route
               path="/brain/play/:mode"
               element={

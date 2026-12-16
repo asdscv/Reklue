@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Outlet, Link } from 'react-router-dom'
 import { Menu, BookOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useAuthStore } from '../../stores/auth-store'
 import { useAiHubEventBridge } from '../../hooks/useAiHubEventBridge'
 import { AppDownload } from './AppDownload'
 import { SidebarContent, BottomTabs, MenuSheet } from './AppNav'
@@ -11,6 +12,7 @@ export function Layout() {
   // The one subscriber to the AI hub bus. Layout wraps every authenticated page, so this is
   // the only place it can be mounted once.
   useAiHubEventBridge()
+  const home = useAuthStore(s => s.user ? '/dashboard' : '/')
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
@@ -23,7 +25,7 @@ export function Layout() {
 
       {/* Desktop: the whole menu, always visible. */}
       <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-60 flex-col bg-card border-r border-border" data-testid="sidebar">
-        <Link to="/dashboard" className="flex items-center gap-2 h-16 px-5 shrink-0 no-underline">
+        <Link to={home} className="flex items-center gap-2 h-16 px-5 shrink-0 no-underline">
           <img src="/favicon.png" alt="" className="w-9 h-9 object-contain" />
           <img src="/logo-text.png" alt="Reklue" className="h-9 object-contain dark:brightness-0 dark:invert" />
         </Link>
@@ -35,7 +37,7 @@ export function Layout() {
       {/* Phone / tablet: a slim bar on top, tabs at the bottom, the full menu in a sheet. */}
       <header className="lg:hidden bg-card border-b border-border sticky top-0 z-40">
         <div className="px-2 h-14 flex items-center justify-between">
-          <Link to="/dashboard" className="flex items-center gap-2 px-2 no-underline">
+          <Link to={home} className="flex items-center gap-2 px-2 no-underline">
             <img src="/favicon.png" alt="" className="w-8 h-8 object-contain" />
             <img src="/logo-text.png" alt="Reklue" className="h-8 object-contain dark:brightness-0 dark:invert" />
           </Link>

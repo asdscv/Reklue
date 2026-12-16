@@ -1,3 +1,4 @@
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -50,7 +51,7 @@ export function BrainPlayPage() {
       key={run}
       gameId={gameId}
       onOver={(stats) => {
-        if (stats.trials > 0) trackEvent({ category: 'brain', action: 'round_end', label: `${gameId}:${stats.endedBy}`, value: stats.trials })
+        if (!isGuestBrain(useBrainStore.getState()) && stats.trials > 0) trackEvent({ category: 'brain', action: 'round_end', label: `${gameId}:${stats.endedBy}`, value: stats.trials })
         // Stopping before the first counted trial is backing out, not a round to sum up.
         if (stats.trials === 0 && stats.endedBy === 'stop') return navigate('/brain')
         setFinished(stats)

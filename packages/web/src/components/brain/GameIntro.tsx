@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { X, Play, Trophy, Gauge, Sparkles } from 'lucide-react'
 import { formatCount } from '@reklue/shared/lib/format-number'
 import { GAME_THEMES, brainGame, dayNumber, displayLevel, gameProgress, localDayKey, type BrainGameId } from '@reklue/shared/lib/brain-games'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { BRAIN_ICONS, cardBackground, focusIfKeyboard } from './brain-ui'
 import { DemoPlayer } from './DemoPlayer'
 import { GameCanvas } from './GameCanvas'
@@ -34,13 +34,14 @@ export function GameIntro({
   const theme = GAME_THEMES[gameId]
   const entry = brainGame(gameId)
   const Icon = BRAIN_ICONS[entry.icon]
+  const guest = useBrainStore(isGuestBrain)
   const progress = useBrainStore((s) => s.progress)
   const meta = useBrainStore((s) => s.meta)
   const p = gameProgress(progress, gameId)
   const best = progress.bestRuns[gameId]
   const firstTime = !progress.practiced.includes(gameId)
   const standing = tierStanding(gameId, meta, progress)
-  const played = p.rounds > 0 || standing.tier > 0
+  const played = !guest && (p.rounds > 0 || standing.tier > 0)
   const est = meta.sk[gameId]
   // The round's first trials find the start (the engine's own condition: never played, or a
   // placement left part-way). Match Pairs and the span games start from a guess instead.
@@ -136,7 +137,7 @@ export function GameIntro({
           <TierMeter standing={standing} accent={theme.accent} compact testId="brain-intro-tier" />
         </div>}
 
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        {!guest && <div className="mt-4 grid grid-cols-3 gap-2">
           {/* No level yet for a game never played or a placement left part-way (n = 0) — not its interim probe level. */}
           <IntroStat
             icon={<Gauge className="w-5 h-5" aria-hidden="true" />}
@@ -146,7 +147,7 @@ export function GameIntro({
           />
           <IntroStat icon={<Sparkles className="w-5 h-5" aria-hidden="true" />} label={t('intro.rounds')} value={formatCount(p.rounds)} accent={theme.accent} />
           <IntroStat icon={<Trophy className="w-5 h-5" aria-hidden="true" />} label={t('intro.best')} value={best ? formatCount(best) : '—'} accent={theme.accent} />
-        </div>
+        </div>}
 
         {(firstTime || placementNext || welcomeBack) && (
           <div className="mt-4 space-y-1.5 text-center text-base text-white/80" data-testid="brain-intro-notes">

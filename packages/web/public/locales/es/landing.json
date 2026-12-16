@@ -425,7 +425,7 @@
     "start": "Empezar a estudiar",
     "decksDescription": "Vocabulario, apuntes, temas de examen. Reúne lo que aprendes en un mazo.",
     "reviewDescription": "Recuerda la respuesta y valora cuánto recordaste. Tu valoración fija la próxima fecha de repaso.",
-    "gamesDescription": "Busca números, recuerda patrones y descifra códigos. Inicia sesión para jugar."
+    "gamesDescription": "Disfruta de todos los juegos mentales sin iniciar sesión."
   },
   "brainLanding": {
     "nav": "Entrenamiento mental",
@@ -433,7 +433,7 @@
     "title": "Entre sesiones de estudio,\nun reto diferente.",
     "intro": "Busca números, recuerda posiciones que aparecen un instante y resuelve usando pistas.",
     "cta": "Explorar juegos mentales",
-    "access": "Los 13 juegos se pueden jugar sin cuenta. Regístrate para guardar tu récord en tu cuenta.",
+    "access": "Juega sin límites. Solo se guardan las partidas que juegues después de iniciar sesión.",
     "memory": "Recordar posiciones",
     "reasoning": "Razonar con pistas",
     "search": "Buscar números",

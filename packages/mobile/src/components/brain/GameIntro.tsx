@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { formatCount } from '@reklue/shared/lib/format-number'
 import { GAME_THEMES, displayLevel, gameProgress, type BrainGameId } from '@reklue/shared/lib/brain-games'
-import { useBrainStore } from '@reklue/shared/stores/brain-store'
+import { isGuestBrain, useBrainStore } from '@reklue/shared/stores/brain-store'
 import { CanvasButton, GameCanvas, GradientFill, StatTile } from './GameCanvas'
 import { DemoPlayer } from './DemoPlayer'
 import { useMotion } from './motion'
@@ -39,6 +39,7 @@ export function GameIntro({
   const { t } = useTranslation('brain')
   const cardRecall = gameId === 'cardRecall'
   const theme = GAME_THEMES[gameId]
+  const guest = useBrainStore(isGuestBrain)
   const progress = useBrainStore((s) => s.progress)
   const meta = useBrainStore((s) => s.meta)
   const p = gameProgress(progress, gameId)
@@ -90,7 +91,7 @@ export function GameIntro({
                 {t(`games.${gameId}.name`)}
               </Text>
               {/* This game's tier, and how far toward the next — this game's record only. */}
-              {(!cardRecall || p.rounds > 0) && <View style={styles.tier} accessible accessibilityLabel={`${t('tiers.label')} ${tierA11y(t, standing)}`} testID="brain-intro-tier">
+              {!guest && (!cardRecall || p.rounds > 0) && <View style={styles.tier} accessible accessibilityLabel={`${t('tiers.label')} ${tierA11y(t, standing)}`} testID="brain-intro-tier">
                 <View style={styles.tierChip}>
                   <TierMedal tier={standing.tier} size={22} />
                   <Text style={styles.tierChipText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
@@ -119,7 +120,7 @@ export function GameIntro({
               ) : null}
             </View>
 
-            <View style={styles.stats}>
+            {!guest && <View style={styles.stats}>
               <StatTile
                 icon="activity"
                 label={t('intro.level')}
@@ -137,7 +138,7 @@ export function GameIntro({
                 center
               />
               <StatTile icon="award" label={t('intro.best')} value={best ? formatCount(best) : '—'} accent={theme.accent} center />
-            </View>
+            </View>}
 
             {firstTime || placementNote || welcomeBack ? (
               <View style={styles.notes}>

@@ -161,7 +161,17 @@
     "loadFailed": "Paket kartu gagal dimuat.",
     "retry": "Coba lagi",
     "empty": "Belum ada paket kartu untuk bahasa ini.",
-    "signIn": "Masuk"
+    "signIn": "Masuk",
+    "guest": {
+      "remaining": "Sisa hari ini {{left}}/10 kartu · Diatur ulang tengah malam.",
+      "limit": "Kamu sudah belajar 10 kartu hari ini!",
+      "tomorrow": "Masuk untuk lanjut belajar dan mencatat ulasan, atau kembali besok untuk belajar 10 kartu gratis lagi.",
+      "more": "Masuk untuk lanjut belajar",
+      "play": "Main game otak",
+      "records": "Main sepuasnya. Hanya permainan setelah kamu masuk yang akan disimpan.",
+      "login": "Masuk untuk mencatat game berikutnya",
+      "study": "Belajar 10 kartu per hari tanpa daftar"
+    }
   },
   "onboarding": {
     "skip": "Nanti saja",

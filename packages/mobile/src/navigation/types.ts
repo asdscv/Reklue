@@ -1,3 +1,5 @@
+import type { StarterPack } from '@reklue/shared/lib/starter-decks'
+
 /**
  * Navigation type definitions.
  * 새 화면 추가 시 해당 ParamList에 키를 추가하면 됩니다.
@@ -5,6 +7,9 @@
 
 // Root-level (Auth vs Main 분기)
 export type RootStackParamList = {
+  GuestHome: undefined
+  GuestStudy: { pack: StarterPack }
+  GuestGames: undefined
   Auth: undefined
   Main: undefined
 }

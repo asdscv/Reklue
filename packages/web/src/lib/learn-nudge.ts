@@ -1,6 +1,6 @@
 /**
  * After a brain-game round, now and then, a card that turns the warmed-up attention into a few
- * minutes of word study — and, for a guest, a reminder that the record lives only in this browser.
+ * minutes of word study — and, for a guest, a reminder that future games can be saved after sign-in.
  *
  * Random on purpose (a card every round would be a wall), but bounded so it never nags:
  *   • never after the first round of a visit — let people play first;
@@ -29,7 +29,7 @@ export interface NudgeInput {
   guest: boolean
   /** Rounds finished in this page visit, including the one just finished. */
   roundsThisVisit: number
-  /** Rounds this browser's record holds in all (guest record for a guest). */
+  /** Rounds played this visit for a guest, total otherwise. */
   totalRounds: number
   /** A Today's Training session just ended (rather than one free-practice round). */
   sessionEnd?: boolean

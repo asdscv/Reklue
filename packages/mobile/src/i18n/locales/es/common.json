@@ -129,7 +129,17 @@
     "loadFailed": "No se pudieron cargar los paquetes.",
     "retry": "Reintentar",
     "empty": "Todavía no hay un paquete para este idioma.",
-    "signIn": "Iniciar sesión"
+    "signIn": "Iniciar sesión",
+    "guest": {
+      "remaining": "Te quedan {{left}}/10 tarjetas hoy · Se renuevan a medianoche.",
+      "limit": "¡Has estudiado las 10 tarjetas de hoy!",
+      "tomorrow": "Inicia sesión para seguir estudiando y guardar tus repasos, o vuelve mañana para estudiar otras 10 tarjetas gratis.",
+      "more": "Iniciar sesión y seguir estudiando",
+      "play": "Jugar a juegos mentales",
+      "records": "Juega sin límites. Solo se guardan las partidas que juegues después de iniciar sesión.",
+      "login": "Iniciar sesión para guardar las próximas partidas",
+      "study": "Estudia 10 tarjetas al día sin registrarte"
+    }
   },
   "onboarding": {
     "skip": "Omitir por ahora",
