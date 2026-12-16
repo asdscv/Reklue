@@ -8,6 +8,7 @@ interface StudySummaryProps {
     ratings: Record<string, number>
     totalDurationMs: number
   }
+  quick?: boolean
   summaryType?: SessionSummaryType
   onBackToDeck: () => void
   onStudyAgain: () => void
@@ -23,7 +24,7 @@ interface StudySummaryProps {
 }
 
 export function StudySummary({
-  stats, summaryType = 'complete', onBackToDeck, onStudyAgain, backLabel, againLabel,
+  stats, quick, summaryType = 'complete', onBackToDeck, onStudyAgain, backLabel, againLabel,
 }: StudySummaryProps) {
   const { t } = useTranslation('study')
   const minutes = Math.floor(stats.totalDurationMs / 60000)
@@ -59,7 +60,8 @@ export function StudySummary({
                     key={rating}
                     className={`px-3 py-1 rounded-full text-sm font-medium ${ratingColor(rating)}`}
                   >
-                    {ratingLabel(rating, t)} {count}
+                    {quick && (rating === 'again' || rating === 'good')
+                      ? t(`common:quickRound.${rating}`) : ratingLabel(rating, t)} {count}
                   </span>
                 ))}
               </div>

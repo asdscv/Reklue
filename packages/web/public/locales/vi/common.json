@@ -119,6 +119,17 @@
     "tooltip": "Tài khoản chính thức"
   },
   "guideHelp": "Help",
+  "quickRound": {
+    "review": "Bắt đầu ôn tập",
+    "start": "Học thẻ mới",
+    "choose": "Chọn bộ thẻ hoặc chế độ khác",
+    "reveal": "Xem đáp án",
+    "again": "Ôn lại",
+    "good": "Đã nhớ",
+    "four": "Dùng bốn mức",
+    "two": "Dùng hai mức",
+    "home": "Về trang chủ"
+  },
   "starterPacks": {
     "recall": "Thử nhớ lại nghĩa của từ này.",
     "repeat": "Luyện lại",

@@ -1,5 +1,6 @@
 import { useEffect, useCallback, useState, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { isQuickRound } from '@reklue/shared/lib/quick-round'
 import { STARTER_ROUND_SIZE } from '@reklue/shared/lib/starter-decks'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { X, Undo2, Keyboard, Lock } from 'lucide-react'
@@ -44,6 +45,7 @@ export function StudySessionPage() {
     queue,
     currentIndex,
     isFlipped,
+    isRating,
     sessionStats,
     crammingManager,
     exitDirection,
@@ -57,6 +59,8 @@ export function StudySessionPage() {
     reset,
   } = useStudyStore()
 
+  const quick = isQuickRound(config)
+  const [detailed, setDetailed] = useState(false)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [inputSettings, setInputSettings] = useState<StudyInputSettings>(() => loadSettings())
   const [crammingTimeRemaining, setCrammingTimeRemaining] = useState<number | null>(null)
@@ -143,7 +147,8 @@ export function StudySessionPage() {
   }, [goalId, planDate, deckId, planMatches, planItems, planCards])
 
   /** Where "exit" and "back" go. A plan session came from the plan, not from the deck. */
-  const exitPath = goalId ? `/learning/${goalId}` : `/decks/${deckId}`
+  const exitPath = goalId ? `/learning/${goalId}` : quick ? '/dashboard' : `/decks/${deckId}`
+  const backLabel = goalId ? t('summary.backToPlan') : quick ? t('common:quickRound.home') : undefined
 
   // Initialize session on mount
   useEffect(() => {
@@ -415,15 +420,15 @@ export function StudySessionPage() {
         <NoCardsDue
           mode={config?.mode ?? 'srs'}
           crammingFilter={config?.crammingFilter}
-          backLabel={goalId ? t('summary.backToPlan') : undefined}
-          otherModeLabel={goalId ? null : undefined}
+          backLabel={backLabel}
+          otherModeLabel={goalId ? null : quick ? t('common:quickRound.choose') : undefined}
           onBackToDeck={() => {
             reset()
             navigate(exitPath)
           }}
           onOtherMode={() => {
             reset()
-            navigate(goalId ? exitPath : `/decks/${deckId}/study/setup`)
+            navigate(quick ? '/quick-study' : goalId ? exitPath : `/decks/${deckId}/study/setup`)
           }}
         />
       )
@@ -465,12 +470,13 @@ export function StudySessionPage() {
     return (
       <StudySummary
         stats={sessionStats}
+        quick={quick}
         summaryType={summaryType}
         // A plan session came from the plan and goes back to it. Left as the defaults, this
         // offered "덱으로 돌아가기" and "다시 학습" — two labels, one destination, and neither
         // of them the deck.
-        backLabel={goalId ? t('summary.backToPlan') : undefined}
-        againLabel={goalId ? null : undefined}
+        backLabel={backLabel}
+        againLabel={goalId || quick ? null : undefined}
         onBackToDeck={() => {
           reset()
           navigate(exitPath)
@@ -505,6 +511,19 @@ export function StudySessionPage() {
 
   if (!currentCard) return null
 
+  const undoButton = showUndo && lastRatedCard && (
+    <button
+      type="button"
+      onClick={handleUndo}
+      disabled={undoState === 'pending'}
+      aria-busy={undoState === 'pending'}
+      className="flex items-center gap-2 px-3 py-2 text-sm text-foreground bg-card border border-border rounded-lg shadow-sm hover:bg-muted transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+    >
+      <Undo2 className="w-4 h-4" />
+      {t('session.undo')}
+    </button>
+  )
+
   return (
     <div className="h-[100dvh] bg-background flex flex-col overflow-hidden" style={{ overscrollBehavior: 'contain' }}>
       {/* Branding */}
@@ -533,6 +552,7 @@ export function StudySessionPage() {
             />
           )}
           <div className="flex items-center gap-1 ml-4">
+            {quick && undoButton}
             {/* Keyboard shortcuts button — PC only (hidden on touch devices) */}
             <button
               onClick={handleToggleShortcuts}
@@ -560,6 +580,7 @@ export function StudySessionPage() {
         template={template}
         isFlipped={isFlipped}
         onFlip={handleFlip}
+        hasRevealButton={quick}
         frontTTSFields={frontTTSFields}
         backTTSFields={backTTSFields}
         onSwipeRate={handleRate}
@@ -569,35 +590,34 @@ export function StudySessionPage() {
         ttsOptions={ttsOptions}
       />
 
-      {/* Rating buttons (hidden in swipe mode) */}
-      {shouldShowButtons(inputSettings) && (
+      {/* Short rounds work by tap even when swipe gestures are enabled. */}
+      {(quick || shouldShowButtons(inputSettings)) && (
         <div className="px-3 sm:px-6 py-3 sm:py-6 max-w-2xl mx-auto w-full">
           {isFlipped ? (
             config?.mode === 'cramming' ? (
               <CrammingRatingButtons onRate={handleRate} />
             ) : config?.mode === 'srs' ? (
-              <SrsRatingButtons card={currentCard} srsSettings={srsSettings} onRate={handleRate} />
+              <>
+                <SrsRatingButtons card={currentCard} srsSettings={srsSettings} onRate={handleRate}
+                  simple={quick && !detailed} disabled={isRating} />
+                {quick && <button type="button" onClick={() => setDetailed(!detailed)} disabled={isRating}
+                  className="mx-auto block min-h-11 cursor-pointer px-4 text-sm font-medium text-muted-foreground hover:text-foreground">
+                  {t(detailed ? 'common:quickRound.two' : 'common:quickRound.four')}
+                </button>}
+              </>
             ) : (
               <SimpleRatingButtons mode={config?.mode ?? 'random'} onRate={handleRate} />
             )
+          ) : quick ? (
+            <button type="button" onClick={handleFlip} disabled={isRating}
+              className="w-full min-h-14 rounded-xl bg-brand text-base font-semibold text-brand-foreground cursor-pointer hover:bg-brand-hover">
+              {t('common:quickRound.reveal')}
+            </button>
           ) : null}
         </div>
       )}
 
-      {/* Undo button */}
-      {showUndo && lastRatedCard && (
-        <div className="fixed bottom-6 left-6 z-20">
-          <button
-            onClick={handleUndo}
-            disabled={undoState === 'pending'}
-            aria-busy={undoState === 'pending'}
-            className="flex items-center gap-2 px-4 py-2 text-sm text-foreground bg-card border border-border rounded-lg shadow-md hover:bg-muted transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <Undo2 className="w-4 h-4" />
-            {t('session.undo')}
-          </button>
-        </div>
-      )}
+      {!quick && undoButton && <div className="fixed bottom-6 left-6 z-20">{undoButton}</div>}
 
       {/* Exit confirmation dialog */}
       <ConfirmDialog

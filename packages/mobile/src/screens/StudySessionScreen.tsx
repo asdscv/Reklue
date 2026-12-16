@@ -21,6 +21,7 @@ import { haptics } from '../utils/haptics'
 import { useStudy } from '../hooks/useStudy'
 import { useTranslation } from 'react-i18next'
 import { useTheme, type Theme } from '../theme'
+import { isQuickRound } from '@reklue/shared/lib/quick-round'
 import { ratingColors } from '@reklue/shared/design-tokens/colors'
 import { RNTTS } from '../adapters/rn-tts'
 import { useAuthState } from '../hooks/useAuthState'
@@ -65,9 +66,12 @@ export function StudySessionScreen() {
   const {
     phase, currentCard, isFlipped, isRating, template, config,
     sessionStats, progress, flipCard, rateCard, exitSession,
-    undoLastRating, undoState, lastRatedCard, subscriptionLocked,
+    undoLastRating, undoState, lastRatedCard, subscriptionLocked, reset,
     crammingManager, crammingTimeUp,
   } = useStudy()
+
+  const quick = isQuickRound(config)
+  const [detailed, setDetailed] = useState(false)
 
   // Profile settings (TTS + answer mode)
   const { user } = useAuthState()
@@ -216,8 +220,9 @@ export function StudySessionScreen() {
           await exitSession()
           // exitSession sets phase='completed' → useEffect navigates to Summary
         } else {
-          // No cards studied — just go back
-          navigation.goBack()
+          // The idle effect pops this screen. Do not leave a session to resume.
+          reset()
+          if (quick) navigation.getParent()?.navigate('HomeTab', { screen: 'Dashboard' })
         }
       }},
     ])
@@ -421,7 +426,7 @@ export function StudySessionScreen() {
         )}
 
         {/* Rating area — button mode: buttons, swipe mode: hints */}
-        {isFlipped && isSwipeMode && (
+        {isFlipped && isSwipeMode && !quick && (
           <View style={[styles.swipeRatingHint, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             {/* Labels must match the mode-aware ratings applied in panGesture.onEnd:
                 cramming \u2192 missed/gotIt, srs \u2192 again/good, else \u2192 unknown/known. */}
@@ -430,31 +435,49 @@ export function StudySessionScreen() {
             <Text style={[theme.typography.caption, { color: RATING_COLORS.good }]}>{t(config?.mode === 'cramming' ? 'rating.gotIt' : config?.mode === 'srs' ? 'srsRating.good' : 'rating.known')} {'\u2192'}</Text>
           </View>
         )}
-        {isFlipped && !isSwipeMode && (
-          <View style={[styles.ratingRow, { paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 24) }]}>
-            {config?.mode === 'srs' ? (
-              <>
-                <RatingButton label={t('srsRating.again')} color={RATING_COLORS.again} onPress={() => handleRate('again')} disabled={isRating} rating="again" />
-                <RatingButton label={t('srsRating.hard')} color={RATING_COLORS.hard} onPress={() => handleRate('hard')} disabled={isRating} rating="hard" />
-                <RatingButton label={t('srsRating.good')} color={RATING_COLORS.good} onPress={() => handleRate('good')} disabled={isRating} rating="good" />
-                <RatingButton label={t('srsRating.easy')} color={RATING_COLORS.easy} onPress={() => handleRate('easy')} disabled={isRating} rating="easy" />
-              </>
-            ) : config?.mode === 'cramming' ? (
-              <>
-                <RatingButton label={t('rating.missed')} color={RATING_COLORS.again} onPress={() => handleRate('missed')} disabled={isRating} rating="missed" />
-                <RatingButton label={t('rating.gotIt')} color={RATING_COLORS.good} onPress={() => handleRate('got_it')} disabled={isRating} rating="got_it" />
-              </>
-            ) : (
-              <>
-                <RatingButton label={t('rating.unknown')} color={RATING_COLORS.again} onPress={() => handleRate('unknown')} disabled={isRating} rating="unknown" />
-                <RatingButton label={t('rating.known')} color={RATING_COLORS.good} onPress={() => handleRate('known')} disabled={isRating} rating="known" />
-              </>
-            )}
+        {isFlipped && (!isSwipeMode || quick) && (
+          <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 16) }}>
+            <View style={styles.ratingRow}>
+              {quick && !detailed ? (
+                <>
+                  <RatingButton label={t('common:quickRound.again')} color={RATING_COLORS.again} onPress={() => handleRate('again')} disabled={isRating} rating="again" />
+                  <RatingButton label={t('common:quickRound.good')} color={RATING_COLORS.good} onPress={() => handleRate('good')} disabled={isRating} rating="good" />
+                </>
+              ) : config?.mode === 'srs' ? (
+                <>
+                  <RatingButton label={t('srsRating.again')} color={RATING_COLORS.again} onPress={() => handleRate('again')} disabled={isRating} rating="again" />
+                  <RatingButton label={t('srsRating.hard')} color={RATING_COLORS.hard} onPress={() => handleRate('hard')} disabled={isRating} rating="hard" />
+                  <RatingButton label={t('srsRating.good')} color={RATING_COLORS.good} onPress={() => handleRate('good')} disabled={isRating} rating="good" />
+                  <RatingButton label={t('srsRating.easy')} color={RATING_COLORS.easy} onPress={() => handleRate('easy')} disabled={isRating} rating="easy" />
+                </>
+              ) : config?.mode === 'cramming' ? (
+                <>
+                  <RatingButton label={t('rating.missed')} color={RATING_COLORS.again} onPress={() => handleRate('missed')} disabled={isRating} rating="missed" />
+                  <RatingButton label={t('rating.gotIt')} color={RATING_COLORS.good} onPress={() => handleRate('got_it')} disabled={isRating} rating="got_it" />
+                </>
+              ) : (
+                <>
+                  <RatingButton label={t('rating.unknown')} color={RATING_COLORS.again} onPress={() => handleRate('unknown')} disabled={isRating} rating="unknown" />
+                  <RatingButton label={t('rating.known')} color={RATING_COLORS.good} onPress={() => handleRate('known')} disabled={isRating} rating="known" />
+                </>
+              )}
+            </View>
+            {quick && <TouchableOpacity accessibilityRole="button" disabled={isRating}
+              onPress={() => setDetailed(!detailed)} style={styles.ratingToggle}>
+              <Text style={{ color: theme.colors.textSecondary }}>{t(detailed ? 'common:quickRound.two' : 'common:quickRound.four')}</Text>
+            </TouchableOpacity>}
           </View>
         )}
 
         {/* Tap hint — front face */}
-        {!isFlipped && (
+        {!isFlipped && quick && (
+          <TouchableOpacity accessibilityRole="button" onPress={handleFlip} disabled={isRating}
+            style={[styles.reveal, { backgroundColor: theme.colors.buttonPrimary, marginBottom: Math.max(insets.bottom, 20) }]}
+            testID="quick-round-reveal">
+            <Text style={[theme.typography.body, { fontWeight: '700', color: theme.colors.primaryText }]}>{t('common:quickRound.reveal')}</Text>
+          </TouchableOpacity>
+        )}
+        {!isFlipped && !quick && (
           <View style={styles.bottomHints}>
             <Text style={[theme.typography.caption, { color: theme.colors.textTertiary, textAlign: 'center' }]}>
               {t('session.swipeHint')}
@@ -647,7 +670,9 @@ const styles = StyleSheet.create({
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     borderRadius: 20, zIndex: 10,
   },
-  ratingRow: { flexDirection: 'row', gap: 8, paddingBottom: 24 },
+  ratingRow: { flexDirection: 'row', gap: 8 },
+  ratingToggle: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  reveal: { minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 12, marginHorizontal: 16 },
   ratingBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
   bailoutBtn: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
   ratingLabel: { color: '#fff', fontWeight: '700', fontSize: 14 },

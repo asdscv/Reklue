@@ -89,6 +89,17 @@
     "confirm": "確認"
   },
   "guideHelp": "ヘルプ",
+  "quickRound": {
+    "review": "復習から始める",
+    "start": "新しいカードを学ぶ",
+    "choose": "デッキや学習方法を選ぶ",
+    "reveal": "答えを見る",
+    "again": "もう一度",
+    "good": "覚えている",
+    "four": "4段階で評価",
+    "two": "2段階で評価",
+    "home": "ホームに戻る"
+  },
   "starterPacks": {
     "title": "入門パック",
     "description": "おすすめの単語パックですぐに始められます。",

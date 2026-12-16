@@ -89,6 +89,17 @@
     "confirm": "Xác nhận"
   },
   "guideHelp": "Trợ giúp",
+  "quickRound": {
+    "review": "Bắt đầu ôn tập",
+    "start": "Học thẻ mới",
+    "choose": "Chọn bộ thẻ hoặc chế độ khác",
+    "reveal": "Xem đáp án",
+    "again": "Ôn lại",
+    "good": "Đã nhớ",
+    "four": "Dùng bốn mức",
+    "two": "Dùng hai mức",
+    "home": "Về trang chủ"
+  },
   "starterPacks": {
     "title": "Gói thẻ nhập môn",
     "description": "Bắt đầu với bộ từ gợi ý.",

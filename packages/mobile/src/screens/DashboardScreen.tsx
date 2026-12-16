@@ -1,11 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { View, Text, FlatList, TouchableOpacity, RefreshControl, StyleSheet, Platform } from 'react-native'
+import { Alert, View, Text, FlatList, TouchableOpacity, RefreshControl, StyleSheet, Platform } from 'react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useTranslation } from 'react-i18next'
 import { Screen, ScreenHeader, EmptyState, StatGridSkeleton } from '../components/ui'
 import { TimePeriodSelector, MiniHeatmap, BarChart } from '../components/charts'
 import { LevelCard, StreakFreezeCard, DailyQuestsCard, NextGoalsCard, LevelUpCelebration } from '../components/dashboard'
+import { useQuickRound } from '@reklue/shared/stores/use-quick-round'
+import { hasReview } from '@reklue/shared/lib/quick-round'
+import { STARTER_ROUND_SIZE } from '@reklue/shared/lib/starter-decks'
+import { useStudyStore } from '@reklue/shared/stores/study-store'
 import { useDashboardData } from '../hooks/useDashboardData'
 import { useGamification } from '../hooks/useGamification'
 import { useTheme, palette } from '../theme'
@@ -55,6 +59,42 @@ export function DashboardScreen() {
     return () => { active = false }
   }, [userId, i18n.language, i18n.resolvedLanguage, refresh])
 
+  const round = useQuickRound(userId, decks, stats)
+  const [starting, setStarting] = useState(false)
+  const openSetup = () => tabNav?.navigate('StudyTab', { screen: 'StudySetup' } as never)
+
+  async function studyNow() {
+    if (starting || !tabNav) return
+    if (!decks.length) return setModal('packs')
+    if (!round) return openSetup()
+    const store = useStudyStore.getState()
+    if (store.phase === 'studying' || store.phase === 'loading') {
+      tabNav.navigate('StudyTab', { screen: 'StudySession', initial: false } as never)
+      return
+    }
+    setStarting(true)
+    try {
+      await store.initSession({
+        mode: 'srs', deckId: round.deck_id,
+        batchSize: STARTER_ROUND_SIZE, maxCards: STARTER_ROUND_SIZE,
+      })
+      if (!navigation.isFocused()) return
+      const session = useStudyStore.getState()
+      if (session.phase === 'idle') {
+        Alert.alert(t('study:setup.alertErrorTitle'), t('study:setup.startFailed'))
+      } else if (session.phase === 'completed' && !session.subscriptionLocked) {
+        session.reset()
+        openSetup()
+      } else {
+        tabNav.navigate('StudyTab', { screen: 'StudySession', initial: false } as never)
+      }
+    } catch {
+      Alert.alert(t('study:setup.alertErrorTitle'), t('study:setup.startFailed'))
+    } finally {
+      setStarting(false)
+    }
+  }
+
   // Show level-up celebration only when level actually increases
   const prevLevelRef = useRef(0)
   useEffect(() => {
@@ -102,38 +142,42 @@ export function DashboardScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
-            {/* Title + Period selector */}
-            <View style={styles.titleSection}>
-              <Text style={[theme.typography.h2, { color: theme.colors.text }]}>{t('title')}</Text>
-              <TimePeriodSelector value={period} onChange={setPeriod} testID="dashboard-period" />
-            </View>
-
-            <TouchableOpacity accessibilityRole="button" onPress={() => setModal('packs')}
-              style={styles.starterLink} testID="dashboard-starter-packs">
-              <Text style={[theme.typography.body, { color: theme.colors.primary }]}>
-                {t('common:starterPacks.title')}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Quick Study CTA */}
             <TouchableOpacity
-              onPress={() => tabNav?.navigate('StudyTab', { screen: 'StudySetup' } as any)}
+              accessibilityRole="button"
+              accessibilityState={{ busy: starting, disabled: starting }}
+              disabled={starting}
+              onPress={studyNow}
               activeOpacity={0.8}
               style={styles.quickStudyCard}
-              testID="dashboard-quick-study"
+              testID={decks.length ? 'dashboard-quick-study' : 'dashboard-starter-packs'}
             >
               <View style={styles.quickStudyContent}>
-                <Text style={styles.quickStudyIcon}>{'\u26A1'}</Text>
+                <Text style={styles.quickStudyIcon}>⚡</Text>
                 <View style={styles.quickStudyText}>
-                  <Text style={styles.quickStudyTitle}>{t('quickStudy.title')}</Text>
-                  <Text style={styles.quickStudyDesc}>
-                    {totalDue > 0 ? t('quickStudy.dueToday', { count: totalDue }) : t('quickStudy.startSession')}
+                  <Text style={styles.quickStudyTitle}>
+                    {starting ? t('study:session.loading') : round
+                      ? t(hasReview(round) ? 'common:quickRound.review' : 'common:quickRound.start')
+                      : t(decks.length ? 'quickStudy.title' : 'common:starterPacks.title')}
+                  </Text>
+                  <Text style={styles.quickStudyDesc} numberOfLines={2}>
+                    {round ? round.deck_name : !decks.length ? t('common:starterPacks.description')
+                      : totalDue > 0 ? t('quickStudy.dueToday', { count: totalDue }) : t('quickStudy.startSession')}
                   </Text>
                 </View>
-                <Text style={styles.quickStudyArrow}>{'\u2192'}</Text>
+                <Text style={styles.quickStudyArrow}>→</Text>
               </View>
             </TouchableOpacity>
+            {decks.length > 0 && <View style={styles.studyOptions}>
+              {round && <TouchableOpacity accessibilityRole="button" disabled={starting} onPress={openSetup} style={styles.starterLink}>
+                <Text style={[theme.typography.body, { color: theme.colors.primary }]}>{t('common:quickRound.choose')}</Text>
+              </TouchableOpacity>}
+              <TouchableOpacity accessibilityRole="button" disabled={starting} onPress={() => setModal('packs')}
+                style={styles.starterLink} testID="dashboard-starter-packs">
+                <Text style={[theme.typography.body, { color: theme.colors.primary }]}>{t('common:starterPacks.title')}</Text>
+              </TouchableOpacity>
+            </View>}
 
+            <TimePeriodSelector value={period} onChange={setPeriod} testID="dashboard-period" />
             {/* Stats Summary — 2x2 grid */}
             <View style={[styles.sectionCard, { backgroundColor: theme.colors.surfaceElevated, borderColor: theme.colors.border }]}>
               <View style={styles.statsRow}>
@@ -266,10 +310,10 @@ export function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  studyOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
   starterLink: { minHeight: 44, justifyContent: 'center' },
   list: { paddingHorizontal: 16, paddingBottom: 24 },
   header: { gap: 14, paddingTop: 8, paddingBottom: 12 },
-  titleSection: { gap: 8 },
   // Stats
   sectionCard: { borderRadius: 12, borderWidth: 1, padding: 14, gap: 10 },
   statsRow: { flexDirection: 'row' },

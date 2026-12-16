@@ -89,6 +89,17 @@
     "confirm": "Konfirmasi"
   },
   "guideHelp": "Bantuan",
+  "quickRound": {
+    "review": "Mulai dengan ulasan",
+    "start": "Pelajari kartu baru",
+    "choose": "Pilih dek atau mode lain",
+    "reveal": "Lihat jawaban",
+    "again": "Ulangi",
+    "good": "Saya ingat",
+    "four": "Empat pilihan",
+    "two": "Dua pilihan",
+    "home": "Kembali ke beranda"
+  },
   "starterPacks": {
     "title": "Paket kartu pemula",
     "description": "Mulai dengan paket yang disarankan.",

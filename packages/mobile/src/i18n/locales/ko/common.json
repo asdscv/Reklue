@@ -89,6 +89,17 @@
     "processing": "처리 중...",
     "confirm": "확인"
   },
+  "quickRound": {
+    "review": "복습부터 시작하기",
+    "start": "새 카드 학습하기",
+    "choose": "다른 덱·학습 방식 선택",
+    "reveal": "답 보기",
+    "again": "다시 볼래요",
+    "good": "기억나요",
+    "four": "4단계로 평가",
+    "two": "두 버튼으로 평가",
+    "home": "홈으로 돌아가기"
+  },
   "starterPacks": {
     "title": "맞춤 단어팩",
     "description": "추천 단어팩으로 바로 시작하세요.",

@@ -35,6 +35,7 @@ export interface StudyConfigInput {
   crammingFilter?: unknown
   crammingTimeLimitMinutes?: unknown
   crammingShuffle?: unknown
+  fromGoalId?: unknown
   planSelection?: unknown
   cardSelection?: unknown
 }
@@ -68,6 +69,7 @@ export interface NormalizedStudyConfig {
   crammingFilter?: CrammingFilter
   crammingTimeLimitMinutes?: number | null
   crammingShuffle?: boolean
+  fromGoalId?: string
   planSelection?: NormalizedPlanSelection
   /**
    * Study exactly these cards, in this order, and nothing else.
@@ -273,6 +275,7 @@ export function normalizeStudyConfig(input: StudyConfigInput): NormalizedStudyCo
       throw new StudyValidationError('A plan session must be SRS mode')
     }
     normalized.planSelection = normalizePlanSelection(input.planSelection)
+    normalized.fromGoalId = normalized.planSelection.goalId
   }
 
   // Same SRS-only rule, same reason: a cramming session moves no schedule, so re-studying a
@@ -288,6 +291,11 @@ export function normalizeStudyConfig(input: StudyConfigInput): NormalizedStudyCo
       throw new StudyValidationError('planSelection and cardSelection are mutually exclusive')
     }
     normalized.cardSelection = normalizeCardSelection(input.cardSelection)
+    // The weak-card panel also opens a session from a learning goal. A plain
+    // deck or quiz session must never inherit this destination.
+    if (typeof input.fromGoalId === 'string' && input.fromGoalId.trim()) {
+      normalized.fromGoalId = input.fromGoalId.trim()
+    }
   }
 
   return normalized

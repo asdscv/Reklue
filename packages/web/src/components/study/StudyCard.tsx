@@ -27,6 +27,7 @@ interface StudyCardProps {
   template: CardTemplate | null
   isFlipped: boolean
   onFlip: () => void
+  hasRevealButton?: boolean
   frontTTSFields?: TTSFieldInfo[]
   backTTSFields?: TTSFieldInfo[]
   onSwipeRate?: (rating: string) => void
@@ -44,6 +45,7 @@ export function StudyCard({
   template,
   isFlipped,
   onFlip,
+  hasRevealButton,
   frontTTSFields,
   backTTSFields,
   onSwipeRate,
@@ -463,7 +465,7 @@ export function StudyCard({
         )}
 
         {/* Flip hint */}
-        {!isFlipped && (
+        {!isFlipped && !hasRevealButton && (
           <div className="text-center mt-3 sm:mt-6 text-content-tertiary text-xs sm:text-sm">
             {t('card.tapToReveal')}
           </div>

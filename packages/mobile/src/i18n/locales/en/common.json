@@ -89,6 +89,17 @@
     "processing": "Processing...",
     "confirm": "Confirm"
   },
+  "quickRound": {
+    "review": "Start with review",
+    "start": "Study new cards",
+    "choose": "Choose a deck or mode",
+    "reveal": "Show answer",
+    "again": "Review again",
+    "good": "I remember",
+    "four": "Use four ratings",
+    "two": "Use two ratings",
+    "home": "Back to home"
+  },
   "starterPacks": {
     "title": "Starter packs",
     "description": "Start with the suggested pack.",

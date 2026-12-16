@@ -89,6 +89,17 @@
     "confirm": "确认"
   },
   "guideHelp": "帮助",
+  "quickRound": {
+    "review": "先复习",
+    "start": "学习新卡片",
+    "choose": "选择其他卡组或学习方式",
+    "reveal": "查看答案",
+    "again": "再看一次",
+    "good": "记住了",
+    "four": "四档评分",
+    "two": "两档评分",
+    "home": "返回首页"
+  },
   "starterPacks": {
     "title": "入门词卡包",
     "description": "从推荐的词包开始学习。",

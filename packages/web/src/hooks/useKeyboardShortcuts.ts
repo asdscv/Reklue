@@ -31,6 +31,9 @@ export function useKeyboardShortcuts({
         return
       }
 
+      // Let the focused control handle Enter/Space without also flipping the card.
+      if ((e.key === ' ' || e.key === 'Enter') && e.target instanceof Element && e.target.closest('button, a')) return
+
       const action = resolveKeyAction(e.key, isFlipped, mode, {
         ctrlKey: e.ctrlKey || e.metaKey,
       })

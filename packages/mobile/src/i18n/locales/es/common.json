@@ -89,6 +89,17 @@
     "confirm": "Confirmar"
   },
   "guideHelp": "Ayuda",
+  "quickRound": {
+    "review": "Empezar con un repaso",
+    "start": "Estudiar tarjetas nuevas",
+    "choose": "Elegir otro mazo o modo",
+    "reveal": "Ver respuesta",
+    "again": "Repasar",
+    "good": "Lo recuerdo",
+    "four": "Usar cuatro opciones",
+    "two": "Usar dos opciones",
+    "home": "Volver al inicio"
+  },
   "starterPacks": {
     "title": "Paquetes para empezar",
     "description": "Empieza con el paquete recomendado.",

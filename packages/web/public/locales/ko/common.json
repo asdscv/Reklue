@@ -119,6 +119,17 @@
     "label": "공식",
     "tooltip": "공식 계정"
   },
+  "quickRound": {
+    "review": "복습부터 시작하기",
+    "start": "새 카드 학습하기",
+    "choose": "다른 덱·학습 방식 선택",
+    "reveal": "답 보기",
+    "again": "다시 볼래요",
+    "good": "기억나요",
+    "four": "4단계로 평가",
+    "two": "두 버튼으로 평가",
+    "home": "홈으로 돌아가기"
+  },
   "starterPacks": {
     "recall": "어떤 뜻인지 떠올려 보세요.",
     "repeat": "다시 연습",

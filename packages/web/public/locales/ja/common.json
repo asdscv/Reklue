@@ -119,6 +119,17 @@
     "tooltip": "公式アカウント"
   },
   "guideHelp": "Help",
+  "quickRound": {
+    "review": "復習から始める",
+    "start": "新しいカードを学ぶ",
+    "choose": "デッキや学習方法を選ぶ",
+    "reveal": "答えを見る",
+    "again": "もう一度",
+    "good": "覚えている",
+    "four": "4段階で評価",
+    "two": "2段階で評価",
+    "home": "ホームに戻る"
+  },
   "starterPacks": {
     "recall": "意味を思い出してみましょう。",
     "repeat": "もう一度練習",

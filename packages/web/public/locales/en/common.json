@@ -119,6 +119,17 @@
     "label": "Official",
     "tooltip": "Official account"
   },
+  "quickRound": {
+    "review": "Start with review",
+    "start": "Study new cards",
+    "choose": "Choose a deck or mode",
+    "reveal": "Show answer",
+    "again": "Review again",
+    "good": "I remember",
+    "four": "Use four ratings",
+    "two": "Use two ratings",
+    "home": "Back to home"
+  },
   "starterPacks": {
     "recall": "Try to recall the meaning.",
     "repeat": "Practice again",

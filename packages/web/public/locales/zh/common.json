@@ -119,6 +119,17 @@
     "tooltip": "官方账号"
   },
   "guideHelp": "Help",
+  "quickRound": {
+    "review": "先复习",
+    "start": "学习新卡片",
+    "choose": "选择其他卡组或学习方式",
+    "reveal": "查看答案",
+    "again": "再看一次",
+    "good": "记住了",
+    "four": "四档评分",
+    "two": "两档评分",
+    "home": "返回首页"
+  },
   "starterPacks": {
     "recall": "试着回想它的意思。",
     "repeat": "再练一次",
