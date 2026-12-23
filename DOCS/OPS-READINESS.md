@@ -80,3 +80,40 @@ Verified on prod: cutover RPCs reachable by `authenticated`, `insert_study_log` 
 Prod DB has migs 148–154 applied; the migration **files** live on the `feat/mobile-iap-integration`
 branch (committed) and reconcile to `main` when that branch merges. Web ops changes (Pack A UI,
 C, D) went to `main` via clean PRs (#314, #315) and are deployed. No functional impact.
+
+## 자동 수리 (`scripts/repair_agent.py`)
+
+운영 감시 이상, develop CI 실패, 사람이 넣은 과제 파일을 작업 하나로 접수해 Claude Code 로 고친다. 이 저장소 전용이고 유지 관리자의 컴퓨터에서만 돈다. **기본은 꺼짐.** 이슈·PR·댓글은 신호나 지시로 쓰지 않으며, 공개 저장소이므로 self-hosted runner 를 등록하지 않는다.
+
+흐름: 신호 → 수정(새 워크트리) → 별도 읽기 전용 검토 → `scripts/local_ci.py` → 푸시·PR → 그 커밋의 GitHub CI 통과 → develop 머지 → «운영 릴리스 준비됨» 기록. 모델은 파일만 고치고 git·검사·머지는 실행기가 한다.
+
+| 모드 | 하는 일 |
+|---|---|
+| `off` | 없음(기본) |
+| `diagnose` | 진단만 |
+| `draft` | 검토·로컬 검사를 통과한 로컬 커밋까지 |
+| `develop` | develop 머지까지. main 릴리스는 하지 않는다 |
+
+> ★ **지금은 `develop` 모드도 푸시 직전에 멈춘다.** Cloudflare Git 연동이 develop 뿐 아니라 **기능 브랜치 푸시도 웹 운영에 100% 배포한다**(실측 2026-12-17: #722 의 브랜치 커밋이 머지 전에 운영 버전이 됐다). Cloudflare Workers Builds 에서 운영 브랜치를 `main` 으로 바꾸고 다른 브랜치는 배포하지 않게 한 것을 확인한 뒤에만 `set web_deploys_on '[]'` 로 푼다. develop 은 계속 배포되게 둘 거면 `'["develop"]'` 이고, 그때는 PR 까지만 간다.
+
+```bash
+python3 scripts/repair_agent.py on [모드]         # 켜기(기본 diagnose). 자동 실행 등록까지
+python3 scripts/repair_agent.py off               # 끄기. 재부팅해도 꺼져 있다
+python3 scripts/repair_agent.py status            # 모드·관문·작업·신호 문제
+python3 scripts/repair_agent.py summary           # 끝남·멈춤·결정 필요
+python3 scripts/repair_agent.py set mode draft
+python3 scripts/repair_agent.py set watchdog_kv <감시 상태 KV 네임스페이스 ID>
+python3 scripts/repair_agent.py set claude_config_dir <로그인된 Claude 설정 폴더>
+python3 scripts/repair_agent.py tick              # 한 번 돌기
+python3 scripts/repair_agent.py show|retry|close <작업 ID>
+python3 scripts/repair_agent.py stop|start        # STOP 파일
+python3 scripts/repair_agent.py plist             # launchd(맥)·systemd(WSL) 설정 출력만. 설치는 사람이
+scripts/local_ci.py                               # CI 의 lint·타입·단위·워커·i18n·구조 검사만 로컬에서
+uv run --with pyyaml==6.0.3 python scripts/test_repair_agent.py
+```
+
+- 과제는 `~/.local/share/reklue-repair/inbox/` 에 `.md`·`.txt` 로 넣는다. 장부·로그·요약도 그 폴더에 있다(저장소 밖).
+- AI 는 열린 대화형 Claude Code 가 있고 1분 부하가 CPU 수의 2배 이하일 때만, 구독 로그인으로, 하루 10회까지 부른다. 사건마다 수정은 2번까지다.
+- 결제·크레딧·가격·권한·인증·RLS·`supabase/`·비밀값·워크플로·의존성·빌드와 네이티브 설정·`scripts/` 는 고치지 않고 진단만 남긴다. 보안 사건은 PR 을 만들지 않는다.
+- PR·커밋 글은 모델이 쓰지 않는다. 바뀐 경로로 만든 정해진 문장이고, 변경 내용까지 내부 정보 검사를 거친다.
+- DB 검사(Supabase·Postgres)는 로컬에서 돌지 않고 PR 의 GitHub CI 가 맡는다.
